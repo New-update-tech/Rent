@@ -51,7 +51,10 @@ const Onboardings = () => {
           <h1 className="text-white font-bold tracking-wide">RENT MANAGER</h1>
 
           <div className="space-x-3">
-            <button className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition">
+            <button
+              onClick={() => navigate("/login")}
+              className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition"
+            >
               Login
             </button>
 
