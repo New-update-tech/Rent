@@ -1,0 +1,21 @@
+//run backend - npm run start
+//run frontend  - npm run dev
+//backend setup and follows
+>>npm init -y
+>>npm i express dotenv
+>>npm i nodemon
+>>"start": "node backend/server.js",
+  "dev": "nodemon backend/server.js"
+>>install/import/config.env  
+
+
+//frontend setup and follows
+>>npm create vite@latest my-project
+  cd my-project
+>>npm install tailwindcss @tailwindcss/vite  (follow tailwindcss installation guide)
+>>npm install react-router-dom
+>>create pages folder and add Home.jsx and Header.jsx
+
+************follow the code in the video for backend and frontend development************
+>><NavLink to="/">Home</NavLink> 
+>>menu close/open-54
