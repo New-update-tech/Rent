@@ -1,6 +1,18 @@
 //run backend - npm run start
 //run frontend  - npm run dev
 //backend setup and follows
+>>npm i express cors dotenv mongoose cloudinary multer svix stripe
+>>MONGODB_URI from cluster
+>>userSchema and userModel(models-user.js)
+>>npm install @clerk/express - Clerk in Express backend for secure user authentication
+>>npm install svix - svix for handling webhooks 
+==>clerk-dashboard-developer-webhooks-_endpoint-select user- create-new secret key
+>>Frontend → Vercel
+Backend → Render
+Database → MongoDB Atlas
+>>cloudinary-npm install cloudinary multer multer-storage-cloudinary
+
+
 >>npm init -y
 >>npm i express dotenv
 >>npm i nodemon

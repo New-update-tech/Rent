@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-const InputField = ({ label, type = "text" }) => {
-  const [value, setValue] = useState("");
+const InputField = ({ label, type = "text", value, onChange }) => {
   const [focused, setFocused] = useState(false);
 
   const isActive = focused || value;
@@ -12,7 +11,8 @@ const InputField = ({ label, type = "text" }) => {
       <input
         type={type}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={onChange}
+        placeholder={label}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         className="w-full h-12 px-3 border border-gray-300 rounded-md focus:outline-none focus:border-blue-500"

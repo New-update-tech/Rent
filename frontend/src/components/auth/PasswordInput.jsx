@@ -71,7 +71,13 @@ const EyeIcon = ({ visible }) => {
   );
 };
 
-const PasswordInput = ({ label, placeholder = "", type = "password" }) => {
+const PasswordInput = ({
+  label,
+  placeholder = "",
+  type = "password",
+  value,
+  onChange,
+}) => {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -82,6 +88,8 @@ const PasswordInput = ({ label, placeholder = "", type = "password" }) => {
         <input
           type={visible ? "text" : type}
           placeholder={placeholder}
+          value={value}
+          onChange={onChange}
           className={`${inputClasses} pr-12`}
         />
 

@@ -1,9 +1,6 @@
-const defaultAuthImage =
-  "https://www.figma.com/api/mcp/asset/4aa0be81-ffcb-4ff2-a211-89bcbcf15659";
+import authImg from "../../assets/auth.jpeg";
+const defaultAuthImage = authImg;
 
-/**
- * Shared split-screen layout for auth pages.
- */
 const AuthLayout = ({
   children,
   imageSrc = defaultAuthImage,
