@@ -8,8 +8,11 @@
 >>npm install svix - svix for handling webhooks 
 ==>clerk-dashboard-developer-webhooks-_endpoint-select user- create-new secret key
 >>Frontend → Vercel
-Backend → Render
-Database → MongoDB Atlas
+  Backend → Render
+  Database → MongoDB Atlas
+>>git add .
+  git commit -m "feat: update backend APIs"
+  git push--for backend deploy on render
 >>cloudinary-npm install cloudinary multer multer-storage-cloudinary
 
 

@@ -1,4 +1,5 @@
 import app from "./app.js";
+import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import connectDB from "./config/mongodb.js";
@@ -25,6 +26,6 @@ app.get("/", (req, res) => {
   });
 });
 app.listen(port, () => {
-  console.log(`Hi! server running on http://localhost:${port}`);
+  console.log(`Hi! server runninggg on http://localhost:${port}`);
   console.log(process.env.MONGODB_URI);
 });
