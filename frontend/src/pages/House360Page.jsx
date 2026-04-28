@@ -1,5 +1,5 @@
 import React from "react";
-import { useState } from "React";
+import { useState } from "react";
 import Sidebar from "../components/dashboard/Sidebar";
 import NewAllocation from "../components/keyhandover/NewAllocation";
 import Header from "../components/dashboard/Header";
