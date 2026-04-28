@@ -37,7 +37,7 @@ const App = () => {
       <Route path="/tenant-details" element={<TenantDetails />} />
       <Route path="/add-tenant" element={<AddTenant />} />
       <Route path="/home-details" element={<AddHouseDetails />} />
-      <Route path="/dashboard" element={<Dashboard />} />
+
       <Route path="/agreement-details" element={<AgreementDetails />} />
       <Route path="/tenant-summary" element={<TenantSummery />} />
       <Route path="/welcomekey-handover" element={<KeyHandoverPage />} />
