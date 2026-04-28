@@ -31,8 +31,10 @@ const App = () => {
   return (
     <Routes>
       <Route path="/" element={<Onboardings />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUpPage />} />
+      <Route path="/sign-in/*" element={<SignIn />} />
+      <Route path="/sign-up/*" element={<SignUp />} />
+
+      {/* <Route path="/signup" element={<SignUpPage />} /> */}
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/tenant-details" element={<TenantDetails />} />
       <Route path="/add-tenant" element={<AddTenant />} />

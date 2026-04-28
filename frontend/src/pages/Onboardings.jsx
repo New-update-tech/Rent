@@ -52,14 +52,14 @@ const Onboardings = () => {
 
           <div className="space-x-3">
             <button
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/sign-in")}
               className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition"
             >
               Login
             </button>
 
             <button
-              onClick={() => navigate("/signup")}
+              onClick={() => navigate("/sign-up")}
               className="bg-blue-500 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
             >
               Get Started
