@@ -1,7 +1,6 @@
 import OTPInput from "../components/auth/OTPInput";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Lottie from "lottie-react";
 import successAnimation from "../assets/success.json";
 
 const VerifyOtpPage = ({ otp, setOtp, handleVerify, signUp, success }) => {

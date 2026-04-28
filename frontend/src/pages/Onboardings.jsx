@@ -107,7 +107,7 @@ const Onboardings = () => {
           {/* RIGHT IMAGE */}
           <div className="hidden md:flex justify-center -mt-25">
             <img
-              src="public/subtract.svg"
+              src="/Subtract.svg"
               alt="house"
               className="w-100 pointer-events-none"
             />
