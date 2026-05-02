@@ -413,10 +413,10 @@ const TenantSummery = ({ text, fecility }) => {
           />
         </div>
         {/* table */}
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-auto ">
           <table className="min-w-225 border border-gray-300 text-sm text-center">
             {/* Header */}
-            <thead className="bg-[#E2E4FF]">
+            <thead className="bg-[#E2E4FF] sticky top-0  z-10">
               <tr>
                 {headers.map((head, i) => (
                   <th

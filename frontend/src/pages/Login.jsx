@@ -17,15 +17,20 @@ const Login = () => {
     try {
       const result = await signIn.create({
         identifier: email,
-        password: password,
       });
-
+      await signIn.prepareFirstFactor({
+        strategy: "email_code",
+        emailAddressId: result.supportedFirstFactors[0].emailAddressId,
+      });
       await setActive({ session: result.createdSessionId });
+      setTimeout(() => {
+        navigate("/dashboard");
+      }, 100);
 
       navigate("/dashboard");
     } catch (err) {
       console.log(err);
-      alert("Invalid email or password");
+      alert(err.errors?.[0]?.message || "Login failed");
     }
   };
 

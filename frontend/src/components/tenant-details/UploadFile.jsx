@@ -1,29 +1,131 @@
-export default function Example() {
+import React, { useRef, useState } from "react";
+
+export default function UploadFile({ onChange, id }) {
+  const inputRef = useRef(null);
+
+  const [fileName, setFileName] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
+
+  const MAX_SIZE_MB = 5;
+
+  const processFile = (file) => {
+    if (!file) return;
+
+    setError("");
+
+    // Max file size validation
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      setError("File size must be under 5MB");
+      return;
+    }
+
+    onChange(file);
+    setFileName(file.name);
+
+    // Image preview
+    if (file.type.startsWith("image/")) {
+      setPreview(URL.createObjectURL(file));
+    } else {
+      setPreview(null);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    processFile(file);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragging(false);
+
+    const file = e.dataTransfer.files[0];
+    processFile(file);
+  };
+
+  const removeFile = () => {
+    setFileName("");
+    setPreview(null);
+    setError("");
+    onChange(null);
+
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+  };
+
   return (
-    <label
-      htmlFor="fileInput"
-      className="border bg-white rounded-md text-sm w-180 border-indigo-600/60 p-8 flex flex-col items-center gap-4  cursor-pointer hover:border-indigo-500 transition"
-    >
-      <svg
-        width="44"
-        height="44"
-        viewBox="0 0 44 44"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
+    <div className="w-full">
+      {/* Upload Box */}
+      <label
+        htmlFor={id}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center gap-4 cursor-pointer transition
+        ${
+          dragging
+            ? "border-blue-600 bg-blue-50"
+            : "border-indigo-500/50 bg-white hover:border-indigo-500"
+        }`}
       >
-        <path
-          d="M25.665 3.667H11a3.667 3.667 0 0 0-3.667 3.666v29.334A3.667 3.667 0 0 0 11 40.333h22a3.667 3.667 0 0 0 3.666-3.666v-22m-11-11 11 11m-11-11v11h11m-7.333 9.166H14.665m14.667 7.334H14.665M18.332 16.5h-3.667"
-          stroke="#2563EB"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <p className="text-gray-600 text-center">Drag & drop your file here</p>
+
+        <p className="text-gray-400 text-center">
+          Or <span className="text-indigo-500 underline">click</span> to upload
+        </p>
+
+        <p className="text-xs text-gray-400">JPG, PNG, PDF • Max 5MB</p>
+
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          className="hidden"
+          accept=".jpg,.jpeg,.png,.pdf"
+          capture="environment"
+          onChange={handleFileChange}
         />
-      </svg>
-      <p className="text-gray-500">Drag & drop your files here</p>
-      <p className="text-gray-400">
-        Or <span className="text-indigo-500 underline">click</span> to upload
-      </p>
-      <input id="fileInput" type="file" className="hidden" />
-    </label>
+      </label>
+
+      {/* Error */}
+      {error && (
+        <p className="mt-3 text-red-600 text-sm font-medium">❌ {error}</p>
+      )}
+
+      {/* Success Card */}
+      {fileName && !error && (
+        <div className="mt-4 border rounded-xl p-4 bg-green-50">
+          <p className="text-green-700 font-medium">✅ {fileName}</p>
+
+          {/* Image Preview */}
+          {preview && (
+            <img
+              src={preview}
+              alt="preview"
+              className="w-28 h-28 object-cover rounded-lg mt-3"
+            />
+          )}
+
+          {/* PDF Preview */}
+          {!preview && fileName.toLowerCase().endsWith(".pdf") && (
+            <p className="mt-3 text-sm text-gray-600">📄 PDF selected</p>
+          )}
+
+          <button
+            type="button"
+            onClick={removeFile}
+            className="mt-4 px-4 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600"
+          >
+            Remove File
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

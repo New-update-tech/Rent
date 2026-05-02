@@ -13,7 +13,7 @@ import { useState } from "react";
 const TenantDetailsPage = ({ title }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex h-screen bg-[#F3F2F9]">
+    <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col ml-64">
         <Header title="Tenant Details" showBack={true} />

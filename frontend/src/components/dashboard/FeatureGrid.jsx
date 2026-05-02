@@ -13,6 +13,7 @@ const FeatureGrid = () => {
     { title: "Sendoff Key", icon: "📦", path: "/sendoff-key" },
     { title: "Total Refund", icon: "💰" },
     { title: "Maintenance Expense", icon: "⚙️" },
+    { title: "Tenant list", icon: "📋", path: "/tenant-list" },
   ];
   return (
     <div className="bg-white p-4 rounded-xl shadow-md mx-2 ">

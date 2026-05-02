@@ -8,7 +8,7 @@ import FormRow from "../components/auth/FormRow";
 import InputField from "../components/auth/InputField";
 import PasswordInput from "../components/auth/PasswordInput";
 import PrimaryButton from "../components/auth/PrimaryButton";
-import SignupHeader from "../components/auth/SignupHeader";
+// import SignupHeader from "../components/auth/SignupHeader";
 import SocialButtons from "../components/auth/SocialButtons";
 import TermsCheckbox from "../components/auth/TermsCheckbox";
 import VerifyOtpPage from "./VerifyOtpPage";

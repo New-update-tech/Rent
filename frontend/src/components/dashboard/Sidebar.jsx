@@ -6,8 +6,12 @@ import { FaRegUser } from "react-icons/fa";
 import { TbHelpSquare } from "react-icons/tb";
 import { IoSettingsOutline } from "react-icons/io5";
 import { LuSquareArrowRight } from "react-icons/lu";
+import { useUser, useClerk } from "@clerk/clerk-react";
 
 const Sidebar = () => {
+  const { user } = useUser();
+
+  const { openUserProfile } = useClerk();
   return (
     <div className=" flex-col shadow md:flex w-64 bg-[#193948] text-white p-5 h-screen fixed z-10 ">
       <h1 className="text-[22px] font-bold mb-10 font-exo text-[#d9d9d9]">
@@ -63,19 +67,24 @@ const Sidebar = () => {
           </p>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-gray-300 -mx-5 -pt-2 mt-2">
+      <div
+        onClick={() => openUserProfile()}
+        className="flex items-center justify-between border-t border-gray-300 -mx-5 -pt-2 mt-2"
+      >
         <div className="flex items-center">
           <img
-            src="../../public/pro.png"
-            alt="Logo"
-            className="w-10 h-10 mt-4"
+            src={user?.imageUrl || "/pro.png"}
+            alt="Profile"
+            className="w-10 h-10 mt-4 rounded-full"
           />
           <div className="flex flex-col mt-3 pl-3">
-            <div>Jane Doeson</div>
-            <span className="text-xs text-[#acacb0]">janedoeson@gmail.com</span>
+            <div>{user?.fullName || "User"}</div>
+            <span className="text-xs text-[#acacb0]">
+              {user?.primaryEmailAddress?.emailAddress}
+            </span>
           </div>
-          <LuSquareArrowRight className="translate-x-4" />
         </div>
+        <LuSquareArrowRight className=" cursor-pointer" />
       </div>
     </div>
   );

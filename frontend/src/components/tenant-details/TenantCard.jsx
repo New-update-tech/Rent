@@ -1,218 +1,64 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 const TenantCard = () => {
+  const [tenants, setTenants] = useState([]);
+
+  const fetchTenants = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/tenant/all");
+
+      setTenants(res.data.tenants);
+    } catch (error) {
+      if (error.response) {
+        console.error("API error:", error.response.data);
+        console.error("Status:", error.response.status);
+      } else {
+        console.error("Network error:", error.message);
+      }
+    }
+  };
+
+  useEffect(() => {
+    fetchTenants();
+  }, []);
+
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 w-full py-2  border border-gray-200 rounded-2xl bg-white -mt-4">
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
+    <div className="flex flex-wrap gap-2 w-full py-2 border border-gray-200 rounded-2xl bg-white -mt-4 justify-center">
+      {tenants.map((tenant) => (
+        <div
+          key={tenant._id}
+          className="w-70 bg-white rounded-2xl overflow-hidden border border-gray-200 hover:-translate-y-1 transition duration-300 cursor-pointer"
+        >
+          <div className="flex items-center gap-3 p-4">
+            <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
+              <img
+                className="w-full h-full object-cover"
+                src={
+                  tenant.photoFile
+                    ? `http://localhost:5000/uploads/${tenant.photoFile}`
+                    : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
+                }
+                alt="tenant"
+              />
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <p className="font-medium">{tenant.tenantName}</p>
+
+              <p className="text-gray-500 text-xs">{tenant.phone}</p>
+
+              <p className="text-gray-500 text-xs">
+                {tenant.city}, {tenant.state}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-[#E5EDF3] w-full rounded-lg flex justify-end py-1.5 pr-2">
+            <p className="text-gray-600 text-xs">₹ {tenant.monthlyRent}</p>
           </div>
         </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap bg-white rounded-2xl  overflow-hidden border border-gray-200 hover:-translate-y-1 transition       duration-300">
-        <div className="flex items-center gap-3 p-4">
-          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-            <img
-              className="h-32 object-contain object-top"
-              src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-              alt="userImage2"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <p className=" font-medium mt-1.5" text-sm>
-            Kelvin John
-          </p>
-          <p className="text-gray-500 text-xs">+91 12345 67898</p>
-          <p className="text-gray-500 text-xs">Palakad, Kerla</p>
-        </div>
-        <div className="bg-[#E5EDF3] border-gray-200 w-full  rounded-lg flex flex-col items-end py-1.5">
-          <p className="text-gray-600 text-xs pr-2">35 Years</p>
-        </div>
-      </div>
+      ))}
     </div>
   );
 };

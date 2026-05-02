@@ -1,15 +1,102 @@
 import React from "react";
 import { ArrowLeft, Upload } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import UploadFile from "./UploadFile";
 import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
+import axios from "axios";
 
-const AddHouseDetails = ({ onClose, text }) => {
+const AddTenant = ({ onClose, text }) => {
+  const [form, setForm] = useState({
+    tenantName: "",
+    phone: "",
+    relativeNumber: "",
+    houseNumber: "",
+    doorNumber: "",
+    address: "",
+    city: "",
+    state: "",
+    religion: "",
+    workingLocation: "",
+    monthlyRent: "",
+    joinDate: "",
+    nationality: "",
+    maritalStatus: "",
+  });
+
+  const [aadharFile, setAadharFile] = useState(null);
+  const [panFile, setPanFile] = useState(null);
+  const [rationFile, setRationFile] = useState(null);
+  const [idFile, setIdFile] = useState(null);
+  const [photoFile, setPhotoFile] = useState(null);
+
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  };
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => (document.body.style.overflow = "auto");
   }, []);
+
+  const handleSubmit = async () => {
+    try {
+      const formData = new FormData();
+
+      Object.keys(form).forEach((key) => {
+        formData.append(key, form[key]);
+      });
+
+      formData.append("aadharFile", aadharFile);
+      formData.append("panFile", panFile);
+      formData.append("rationFile", rationFile);
+      formData.append("idFile", idFile);
+      formData.append("photoFile", photoFile);
+      console.log("Aadhar:", aadharFile);
+      console.log("PAN:", panFile);
+      console.log("Photo:", photoFile);
+
+      console.log(form);
+
+      const res = await axios.post(
+        "http://localhost:5000/api/tenant/add",
+        formData,
+      );
+
+      setForm({
+        tenantName: "",
+        phone: "",
+        relativeNumber: "",
+        houseNumber: "",
+        doorNumber: "",
+        address: "",
+        city: "",
+        state: "",
+        religion: "",
+        workingLocation: "",
+        monthlyRent: "",
+        joinDate: "",
+        nationality: "",
+        maritalStatus: "",
+      });
+
+      setAadharFile(null);
+      setPanFile(null);
+      setRationFile(null);
+      setIdFile(null);
+      setPhotoFile(null);
+
+      alert("Tenant Added Successfully");
+      onClose();
+    } catch (error) {
+      console.log(error);
+      alert("Error");
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* 🔥 Overlay */}
@@ -38,21 +125,27 @@ const AddHouseDetails = ({ onClose, text }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Name */}
             {[
-              "House Number",
-              "Address",
-              "Door number",
-              "Relative number",
-              "Address",
-              "State",
-              "City",
-              "Religion",
-              "Working location",
-            ].map((field) => (
-              <div key={field}>
-                <label className="text-sm text-gray-600">{field}</label>
+              { label: "Tenant name", name: "tenantName" },
+              { label: "Phone Number", name: "phone" },
+              { label: "Relative number", name: "relativeNumber" },
+              { label: "House number", name: "houseNumber" },
+              { label: "Door number", name: "doorNumber" },
+              { label: "Address", name: "address" },
+              { label: "City", name: "city" },
+              { label: "State", name: "state" },
+              { label: "Religion", name: "religion" },
+              { label: "Working location", name: "workingLocation" },
+              { label: "Monthly Rent", name: "monthlyRent" },
+              { label: "Join Date", name: "joinDate" },
+            ].map((field, index) => (
+              <div key={index}>
+                <label className="text-sm text-gray-600">{field.label}</label>
                 <input
+                  name={field.name}
+                  value={form[field.name]}
+                  onChange={handleChange}
                   className="w-full border rounded-lg p-3 mt-1"
-                  placeholder={`Enter ${field.toLowerCase()}`}
+                  placeholder={`Enter ${field.label}`}
                 />
               </div>
             ))}
@@ -60,13 +153,25 @@ const AddHouseDetails = ({ onClose, text }) => {
             {/* Nationality 2 */}
             <div>
               <label className="text-sm text-gray-600">Nationality</label>
-              <select className="w-full border rounded-lg p-3 mt-1">
+              <select
+                name="nationality"
+                value={form.nationality}
+                onChange={handleChange}
+                className="w-full border rounded-lg p-3 mt-1"
+              >
                 <option>Choose here</option>
+                <option value="Indian">Indian</option>
+                <option value="Other">Other</option>
               </select>
             </div>
             <div>
               <label className="text-sm text-gray-600">Marital Status</label>
-              <select className="w-full border rounded-lg p-3 mt-1 relative z-20">
+              <select
+                name="maritalStatus"
+                value={form.maritalStatus}
+                onChange={handleChange}
+                className="w-full border rounded-lg p-3 mt-1 relative z-20"
+              >
                 <option>Choose here</option>
                 <option>Single</option>
                 <option>Married</option>
@@ -88,7 +193,7 @@ const AddHouseDetails = ({ onClose, text }) => {
             <div className="w-full md:w-[80%]">
               {/* ID Proof uploads*/}
 
-              <UploadFile />
+              <UploadFile id="aadhar" onChange={setAadharFile} />
             </div>
             <p>Or</p>
             <button
@@ -113,7 +218,7 @@ const AddHouseDetails = ({ onClose, text }) => {
             <div className="w-full md:w-[80%]">
               {/* ID Proof uploads*/}
 
-              <UploadFile />
+              <UploadFile id="pan" onChange={setPanFile} />
             </div>
             <p>Or</p>
             <button
@@ -123,9 +228,6 @@ const AddHouseDetails = ({ onClose, text }) => {
               <FaCamera />
               Take photo
             </button>
-          </div>
-          <div className="mt-5">
-            <Button text="Verify PAN" />
           </div>
 
           {/* {Rationcard upload} */}
@@ -138,7 +240,7 @@ const AddHouseDetails = ({ onClose, text }) => {
             <div className="w-full md:w-[80%]">
               {/* ID Proof uploads*/}
 
-              <UploadFile />
+              <UploadFile id="ration" onChange={setRationFile} />
             </div>
             <p>Or</p>
             <button
@@ -148,32 +250,6 @@ const AddHouseDetails = ({ onClose, text }) => {
               <FaCamera />
               Take photo
             </button>
-          </div>
-          <div className="mt-5">
-            <Button text="Verify Ration Card" />
-          </div>
-
-          {/* {Photo upload} */}
-          <div className="right-3.5 top-3.5 mb-4 mt-8">
-            <p className="text-sm text-gray-500 mb-4 mt-1">Upload Photo</p>
-          </div>
-          <div className="mt-8 flex justify-center flex-col items-center gap-4">
-            <div className="w-full md:w-[80%]">
-              {/* ID Proof uploads*/}
-
-              <UploadFile />
-            </div>
-            <p>Or</p>
-            <button
-              type="button"
-              className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-            >
-              <FaCamera />
-              Take photo
-            </button>
-          </div>
-          <div className="mt-5">
-            <Button text="Verify Photo" />
           </div>
 
           {/* {Idcard upload} */}
@@ -184,7 +260,7 @@ const AddHouseDetails = ({ onClose, text }) => {
             <div className="w-full md:w-[80%]">
               {/* ID Proof uploads*/}
 
-              <UploadFile />
+              <UploadFile id="id" onChange={setIdFile} />
             </div>
             <p>Or</p>
             <button
@@ -195,16 +271,37 @@ const AddHouseDetails = ({ onClose, text }) => {
               Take photo
             </button>
           </div>
-          <div className="mt-5">
-            <Button text="Verify ID Card" />
+
+          {/* {Photo upload} */}
+          <div className="right-3.5 top-3.5 mb-4 mt-8">
+            <p className="text-sm text-gray-500 mb-4 mt-1">Upload Photo</p>
           </div>
-          <div className="mt-5">
-            <Button text="Verify documents" />
+          <div className="mt-8 flex justify-center flex-col items-center gap-4">
+            <div className="w-full md:w-[80%]">
+              {/* ID Proof uploads*/}
+
+              <UploadFile id="photo" onChange={setPhotoFile} />
+            </div>
+            <p>Or</p>
+            <button
+              type="button"
+              className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
+            >
+              <FaCamera />
+              Take photo
+            </button>
           </div>
+
+          <button
+            onClick={handleSubmit}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg my-3"
+          >
+            Save Tenant
+          </button>
         </div>
       </div>
     </div>
   );
 };
 
-export default AddHouseDetails;
+export default AddTenant;

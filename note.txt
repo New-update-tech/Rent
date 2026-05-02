@@ -15,6 +15,7 @@
   git push--for backend deploy on render
 >>backend-https://rentapp-api-vxdq.onrender.com
 >>frontend domain-my-rent-manager.vercel.app
+>>events must go to a server endpoint-https://rentapp-api-vxdq.onrender.com/api/clerk
 >>cloudinary-npm install cloudinary multer multer-storage-cloudinary
 
 

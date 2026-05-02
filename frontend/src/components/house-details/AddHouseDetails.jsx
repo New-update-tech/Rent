@@ -1,17 +1,28 @@
 import React from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { useEffect } from "react";
-import UploadFile from "./UploadFile";
+import UploadFile from "../tenant-details/UploadFile";
 import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
 import CheckBox from "../common/Checkbox";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 const AddHouseDetails = ({ text, fecility }) => {
   const navigate = useNavigate();
   const [form, setForm] = useState({
+    houseNumber: "",
+    address: "",
+    doorNumber: "",
+    landmark: "",
+    city: "",
+    ebNumber: "",
+    state: "",
+    propertyTaxNumber: "",
+    pincode: "",
+
     rentType: "",
     vacateIntimate: "",
     advance: "",
@@ -20,12 +31,74 @@ const AddHouseDetails = ({ text, fecility }) => {
     roomType: "",
     maintenance: "",
     suitableFor: "",
+
+    amenities: {
+      drinkingWater: false,
+      roWater: false,
+      corporationWater: false,
+      gasConnection: false,
+      wasteDisposalSystem: false,
+      airConditioning: false,
+      heatingSystem: false,
+      inverter: false,
+      wifi: false,
+      housekeeping: false,
+      security: false,
+      cctv: false,
+      emergencyExit: false,
+      garden: false,
+      parking: false,
+      elevator: false,
+    },
   });
+
+  //input handler
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm({
+      ...form,
+      [name]: value,
+    });
+  };
+
+  //checkbox handler
+  const handleCheckbox = (name, checked) => {
+    setForm({
+      ...form,
+      amenities: {
+        ...form.amenities,
+        [name]: checked,
+      },
+    });
+  };
+
+  //
+
+  const handleSubmit = async () => {
+    try {
+      await axios.post("http://localhost:5000/api/house/add", form, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      alert("House added successfully");
+
+      navigate("/house-list-table");
+    } catch (error) {
+      console.log(error);
+      console.log(error.response?.data);
+
+      alert(error.response?.data?.message || "Error adding house");
+    }
+  };
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => (document.body.style.overflow = "auto");
   }, []);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* 🔥 Overlay */}
@@ -54,21 +127,25 @@ const AddHouseDetails = ({ text, fecility }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Name */}
             {[
-              "House Number",
-              "Address",
-              "Door number",
-              "Landmark",
-              " city",
-              "EB number",
-              " State",
-              "Property tax number",
-              " pincode",
+              { label: "House Number", name: "houseNumber" },
+              { label: "Address", name: "address" },
+              { label: "Door Number", name: "doorNumber" },
+              { label: "Landmark", name: "landmark" },
+              { label: "City", name: "city" },
+              { label: "EB Number", name: "ebNumber" },
+              { label: "State", name: "state" },
+              { label: "Property Tax Number", name: "propertyTaxNumber" },
+              { label: "Pincode", name: "pincode" },
             ].map((field) => (
-              <div key={field}>
-                <label className="text-sm text-gray-600">{field}</label>
+              <div key={field.name}>
+                <label className="text-sm text-gray-600">{field.label}</label>
+
                 <input
+                  name={field.name}
+                  value={form[field.name]}
+                  onChange={handleChange}
                   className="w-full border rounded-lg p-3 mt-1"
-                  placeholder={`Enter ${field.toLowerCase()}`}
+                  placeholder={`Enter ${field.label}`}
                 />
               </div>
             ))}
@@ -192,24 +269,86 @@ const AddHouseDetails = ({ text, fecility }) => {
           <div className="mt-5 mb-2.5">
             <p>Living Facilities</p>
             <div className=" grid grid-cols-2  gap-3 mt-3">
-              <CheckBox fecility="Drinking water" />
-              <CheckBox fecility="RO water hot and cold" />
-              <CheckBox fecility="Corporation water" />
-              <CheckBox fecility="Gas connection" />
-              <CheckBox fecility="Waste disposal system" />
-              <CheckBox fecility="Air conditioning or ceiling fans" />
-              <CheckBox fecility="Heating system" />
-              <CheckBox fecility="Invertor or generator" />
-              <CheckBox fecility="Internet/wifi access" />
-              <CheckBox fecility="House keeping services" />
-              <CheckBox fecility="Safety & Security" />
-              <CheckBox fecility="CCTV surveillance" />
-              <CheckBox fecility="Emergency exit signage" />
-              <CheckBox fecility="Garden or play area" />
-              <CheckBox fecility="Parking space" />
-              <CheckBox fecility="Elevator or lift access" />
+              <CheckBox
+                label="Drinking water"
+                name="drinkingWater"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="RO water hot and cold"
+                name="roWater"
+                onChange={handleCheckbox}
+              />
+              <CheckBox label="Corporation water" name="corporationWater" />
+              <CheckBox label="Gas connection" name="gasConnection" />
+              <CheckBox
+                label="Waste disposal system"
+                name="wasteDisposalSystem"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Air conditioning or ceiling fans"
+                name="airConditioning"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Heating system"
+                name="heatingSystem"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Invertor or generator"
+                name="inverter"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Internet/wifi access"
+                name="wifi"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="House keeping services"
+                name="housekeeping"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Safety & Security"
+                name="security"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="CCTV surveillance"
+                name="cctv"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Emergency exit signage"
+                name="emergencyExit"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Garden or play area"
+                name="garden"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Parking space"
+                name="parking"
+                onChange={handleCheckbox}
+              />
+              <CheckBox
+                label="Elevator or lift access"
+                name="elevator"
+                onChange={handleCheckbox}
+              />
             </div>
           </div>
+          <button
+            onClick={handleSubmit}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg my-3"
+          >
+            Save house
+          </button>
         </div>
       </div>
     </div>

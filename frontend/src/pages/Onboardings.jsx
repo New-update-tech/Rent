@@ -1,6 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import { FaUserCircle } from "react-icons/fa";
+import {
+  useUser,
+  useClerk,
+  UserButton,
+  SignedOut,
+  SignInButton,
+  SignedIn,
+} from "@clerk/clerk-react";
 
 const slides = [
   {
@@ -24,6 +34,7 @@ const slides = [
 const Onboardings = () => {
   const [index, setIndex] = useState(0);
   const navigate = useNavigate();
+  const { openSignIn, openSignUp } = useClerk();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -51,19 +62,29 @@ const Onboardings = () => {
           <h1 className="text-white font-bold tracking-wide">RENT MANAGER</h1>
 
           <div className="space-x-3">
-            <button
-              onClick={() => navigate("/sign-in")}
-              className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition"
+            <SignedOut>
+              <SignInButton
+                className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block"
+                mode="redirect"
+                forceRedirectUrl="/dashboard"
+              />
+            </SignedOut>
+            <SignedIn>
+              <UserButton className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block" />
+            </SignedIn>
+            {/* <Link
+              to="/sign-in"
+              className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block"
             >
               Login
-            </button>
+            </Link> */}
 
-            <button
-              onClick={() => navigate("/sign-up")}
-              className="bg-blue-500 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
+            {/* <Link
+              to="/sign-up"
+              className="bg-blue-500 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition inline-block"
             >
               Get Started
-            </button>
+            </Link> */}
           </div>
         </div>
 
@@ -91,7 +112,7 @@ const Onboardings = () => {
 
             {/* Main Button */}
             <button
-              onClick={() => navigate("/signup")}
+              onClick={openSignUp}
               className="mt-10 bg-blue-500 px-6 py-3 rounded-lg text-white hover:bg-blue-700 transition"
             >
               Get Started

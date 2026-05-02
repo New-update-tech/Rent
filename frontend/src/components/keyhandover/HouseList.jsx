@@ -1,9 +1,77 @@
 import React from "react";
 import Button from "../common/Button";
+import DropDown from "../common/DropDown";
+import { useState } from "react";
+
 const HouseList = ({ text }) => {
+  const [form, setForm] = useState({
+    state: "",
+    district: "",
+    city: "",
+    floor: "",
+    houseNo: "",
+    roomType: "",
+  });
+
   return (
     <>
-      <div className="flex flex-wrap gap-4 justify-center  mx-auto p-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-4">
+      <div className="  mx-auto p-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-4">
+        <div className="grid grid-cols-2 gap-4 mb-10 w-4/5">
+          <DropDown
+            label="State"
+            options={[
+              "Tamilnadu",
+              "Karnataka",
+              "Kerala",
+              "Andhra Pradesh ",
+              "Puducherry",
+            ]}
+            value={form.state}
+            onChange={(val) => setForm({ ...form, state: val })}
+          />
+          <DropDown
+            label="District"
+            options={[
+              "Tiruppur ",
+              "Coimbatore",
+              "Nilgiris ",
+              "Trichy",
+              "Karur",
+              "Erode",
+            ]}
+            value={form.district}
+            onChange={(val) => setForm({ ...form, district: val })}
+          />
+          <DropDown
+            label="City"
+            options={[
+              "Mettupalayam",
+              "Sirumugai",
+              "mahadevpuram",
+              "Teachers colony",
+              "CTC",
+              "Amman nagar",
+            ]}
+            value={form.city}
+            onChange={(val) => setForm({ ...form, city: val })}
+          />
+          <DropDown
+            label="Floor"
+            options={[
+              "Gound",
+              "1st floor",
+              "2nd floor",
+              "3rd floor",
+              "4th floor",
+              "5th floor",
+            ]}
+            value={form.floor}
+            onChange={(val) => setForm({ ...form, floor: val })}
+          />
+        </div>
+      </div>
+
+      {/* <div className="flex flex-wrap gap-4 justify-center  mx-auto p-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-4">
         <div className="bg-blue-800 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-700 cursor-pointer">
           Ground floor
         </div>
@@ -25,7 +93,7 @@ const HouseList = ({ text }) => {
         <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
           6th floor
         </div>
-      </div>
+      </div> */}
       <div className="flex justify-end gap-5 bottom-8 absolute right-1">
         <Button text={"Share"} />
         <div className="flex justify-end pr-4 py-2">
