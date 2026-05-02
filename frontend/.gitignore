@@ -33,6 +33,6 @@ notes.txt
 # Ignore all files inside notes folder
 notes/
 
-# Ignore all text files (optional)
+# Ignore all text files
 *.txt
 Dist
