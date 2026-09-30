@@ -12,6 +12,48 @@ import axios from "axios";
 
 const AddHouseDetails = ({ text, fecility }) => {
   const navigate = useNavigate();
+
+  const tamilNaduDistricts = [
+    "Ariyalur",
+    "Chengalpattu",
+    "Chennai",
+    "Coimbatore",
+    "Cuddalore",
+    "Dharmapuri",
+    "Dindigul",
+    "Erode",
+    "Kallakurichi",
+    "Kanchipuram",
+    "Kanyakumari",
+    "Karur",
+    "Krishnagiri",
+    "Madurai",
+    "Mayiladuthurai",
+    "Nagapattinam",
+    "Namakkal",
+    "Nilgiris",
+    "Perambalur",
+    "Pudukkottai",
+    "Ramanathapuram",
+    "Ranipet",
+    "Salem",
+    "Sivaganga",
+    "Tenkasi",
+    "Thanjavur",
+    "Theni",
+    "Thoothukudi",
+    "Tiruchirappalli",
+    "Tirunelveli",
+    "Tirupattur",
+    "Tiruppur",
+    "Tiruvallur",
+    "Tiruvannamalai",
+    "Tiruvarur",
+    "Vellore",
+    "Viluppuram",
+    "Virudhunagar",
+  ];
+
   const [form, setForm] = useState({
     houseNumber: "",
     address: "",
@@ -19,10 +61,11 @@ const AddHouseDetails = ({ text, fecility }) => {
     landmark: "",
     city: "",
     ebNumber: "",
+    district: "",
     state: "",
     propertyTaxNumber: "",
     pincode: "",
-
+    rentAmount: "",
     rentType: "",
     vacateIntimate: "",
     advance: "",
@@ -56,21 +99,21 @@ const AddHouseDetails = ({ text, fecility }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       [name]: value,
-    });
+    }));
   };
 
   //checkbox handler
   const handleCheckbox = (name, checked) => {
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       amenities: {
-        ...form.amenities,
+        ...prev.amenities,
         [name]: checked,
       },
-    });
+    }));
   };
 
   //
@@ -82,7 +125,7 @@ const AddHouseDetails = ({ text, fecility }) => {
           "Content-Type": "application/json",
         },
       });
-
+      console.log("🏠 FINAL FORM:", form);
       alert("House added successfully");
 
       navigate("/house-list-table");
@@ -136,6 +179,7 @@ const AddHouseDetails = ({ text, fecility }) => {
               { label: "State", name: "state" },
               { label: "Property Tax Number", name: "propertyTaxNumber" },
               { label: "Pincode", name: "pincode" },
+              { label: "Rent Amount", name: "rentAmount" },
             ].map((field) => (
               <div key={field.name}>
                 <label className="text-sm text-gray-600">{field.label}</label>
@@ -149,6 +193,34 @@ const AddHouseDetails = ({ text, fecility }) => {
                 />
               </div>
             ))}
+
+            <DropDown
+              label="Select District"
+              options={tamilNaduDistricts}
+              value={form.district}
+              onChange={(val) => setForm({ ...form, district: val })}
+            />
+
+            <DropDown
+              label="Suitable For"
+              options={[
+                "Nuclear family",
+                "Joint family",
+                "Couples",
+                "Elderly",
+                "Bachelors",
+                "Bachelorette",
+                "Students",
+                "Working professionals",
+                "Shared or group living",
+                "Temporary or short-term stays",
+                "General Interior maintenance",
+              ]}
+              value={form.suitableFor}
+              onChange={(val) =>
+                setForm((prev) => ({ ...prev, suitableFor: val }))
+              }
+            />
 
             {/* Nationality 2 */}
             <DropDown

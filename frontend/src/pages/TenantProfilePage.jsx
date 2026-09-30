@@ -1,0 +1,22 @@
+import React from "react";
+import Header from "../components/dashboard/Header";
+import Sidebar from "../components/dashboard/Sidebar";
+import TenantProfile from "../components/tenant-summary/TenantProfile";
+
+const TenantProfilePage = () => {
+  return (
+    <div className="flex h-screen bg-[#F3F2F9]">
+      <Sidebar />
+
+      <div className="flex-1 flex flex-col ml-64">
+        <Header title="Tenant Summary" showBack={true} />
+
+        <div className="p-6">
+          <TenantProfile />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TenantProfilePage;

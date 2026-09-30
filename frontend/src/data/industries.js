@@ -1,0 +1,17 @@
+export const industries = [
+  "Information Technology",
+  "Healthcare",
+  "Retail",
+  "Hospitality",
+  "Manufacturing",
+  "Banking",
+  "Education",
+  "Logistics",
+  "Real Estate",
+  "Food & Beverage",
+  "Automobile",
+  "Agriculture",
+  "Construction",
+  "Telecommunication",
+  "Other",
+];

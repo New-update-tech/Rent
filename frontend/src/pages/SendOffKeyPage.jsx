@@ -1,5 +1,5 @@
 import React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "../components/dashboard/Sidebar";
 import NewAllocation from "../components/keyhandover/NewAllocation";
 import Header from "../components/dashboard/Header";
@@ -8,141 +8,452 @@ import DropDown from "../components/common/DropDown";
 import { MdOutlineFileDownload } from "react-icons/md";
 import { FaRegShareSquare } from "react-icons/fa";
 import Button from "../components/common/Button";
+import axios from "axios";
+import * as XLSX from "xlsx";
+import DatePicker from "react-datepicker";
+import toast from "react-hot-toast";
+import SendOffTable from "../components/sendoff/SendOffTable";
+import Swal from "sweetalert2";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const SendOffKeyPage = (text) => {
-  const data = [["50,000", "12,500", "37,500"]];
+  const [sendOffs, setSendOffs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [handoverDate, setHandoverDate] = useState(new Date());
+  const formattedDate = handoverDate
+    ? handoverDate.toLocaleDateString("en-GB")
+    : "";
 
-  const headers = ["Advance", "Tenant payable", "Tenant collectible"];
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(amount);
+
+  const [allocations, setAllocations] = useState([]);
   const [form, setForm] = useState({
-    houseLocation: "",
     tenantName: "",
     vacantHouseNumber: "",
+    houseLocation: "",
+    handoverDate: "",
+    advanceGiven: "",
+    rentBalance: "",
+    drainage: "",
+    expensePaidBy: "",
   });
+
+  const advance = Number(form.advanceGiven || 0);
+  const rentBalance = Number(form.rentBalance || 0);
+  const drainage = Number(form.drainage || 0);
+
+  // tenant payable
+  const tenantPayable = rentBalance + drainage;
+
+  // remaining amount
+  //const tenantCollectible = Math.max(advance - tenantPayable, 0);
+  const tenantCollectible = advance - tenantPayable;
+
+  const data = [
+    [
+      form.tenantName,
+      form.vacantHouseNumber,
+      form.houseLocation,
+      formattedDate,
+      form.expensePaidBy,
+      formatCurrency(advance),
+      formatCurrency(rentBalance),
+      formatCurrency(tenantPayable),
+      formatCurrency(tenantCollectible),
+      <span
+        className={`px-2 py-1 rounded text-sm ${
+          tenantCollectible > 0
+            ? "bg-green-100 text-green-700"
+            : "bg-red-100 text-red-700"
+        }`}
+      >
+        {tenantCollectible > 0 ? "Completed" : "Pending"}
+      </span>,
+    ],
+  ];
+
+  useEffect(() => {
+    fetchAllocations();
+    fetchSendOffs();
+  }, []);
+
+  const headers = [
+    "Name",
+    "House No",
+    "House Location",
+    "key handover Date",
+    "Expense paid by",
+    "Advance",
+    "Rent Balance",
+    "Tenant payable",
+    "Tenant collectible",
+    "Status",
+  ];
+
+  const fetchAllocations = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/allocation/all");
+
+      setAllocations(res.data.data || []);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "";
+
+    const d = new Date(date);
+
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+
+    return `${day}/${month}/${year}`;
+  };
+
+  const tableData = [
+    {
+      tenantName: form.tenantName,
+      houseNumber: form.vacantHouseNumber,
+      houseLocation: form.houseLocation,
+      handoverDate: formattedDate,
+      expensePaidBy: form.expensePaidBy,
+      advance,
+      rentBalance,
+      tenantPayable,
+      tenantCollectible,
+    },
+  ];
+
+  /* ----------------HANDLE DOWNLOAD OPTIONS ---------------- */
+  const handleDownloadOptions = async () => {
+    const result = await Swal.fire({
+      title: "Download File 📥",
+      text: "Choose format",
+      showDenyButton: true,
+      showCancelButton: true,
+
+      confirmButtonText: "PDF",
+      denyButtonText: "Excel",
+      cancelButtonText: "Text",
+    });
+
+    if (result.isConfirmed) {
+      downloadPDF();
+    } else if (result.isDenied) {
+      downloadExcel();
+    } else if (result.dismiss === Swal.DismissReason.cancel) {
+      downloadText();
+    }
+  };
+
+  /* ----------------PDF DOWNLOAD ---------------- */
+  const downloadPDF = () => {
+    const doc = new jsPDF();
+
+    doc.text("Allocation List", 14, 15);
+
+    const rows = tableData.map((item) => [
+      item.tenantName,
+      item.phone,
+      item.houseNumber,
+      item.rentAmount,
+      item.advanceAmount,
+      item.status,
+    ]);
+
+    autoTable(doc, {
+      startY: 25,
+      head: [["Tenant", "Phone", "House", "Rent", "Advance", "Status"]],
+      body: rows,
+    });
+
+    doc.save("Allocation_List.pdf");
+  };
+
+  /* ----------------Text DOWNLOAD ---------------- */
+  const downloadText = () => {
+    const content = tableData
+      .map(
+        (item) =>
+          `Tenant: ${item.tenantName}
+Phone: ${item.phone}
+House: ${item.houseNumber}
+Rent: ${item.rentAmount}
+Advance: ${item.advanceAmount}
+Status: ${item.status}`,
+      )
+      .join("\n\n");
+
+    const blob = new Blob([content], {
+      type: "text/plain",
+    });
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+
+    link.download = "Allocation_List.txt";
+
+    link.click();
+  };
+
+  /* ----------------Excel DOWNLOAD ---------------- */
+  const downloadExcel = () => {
+    const ws = XLSX.utils.json_to_sheet(tableData);
+
+    const wb = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(wb, ws, "Allocations");
+
+    XLSX.writeFile(wb, "Allocation_List.xlsx");
+  };
+
+  /* ---------------- SHARE ---------------- */
+  const handleShare = () => {
+    const text = `
+🏠 Send Off Details
+
+👤 Tenant: ${form.tenantName}
+🏡 House: ${form.vacantHouseNumber}
+💰 Advance: ₹${advance}
+📌 Payable: ₹${tenantPayable}
+✅ Collectible: ₹${tenantCollectible}
+📅 Date: ${formattedDate}
+`;
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+  };
+
+  const fetchSendOffs = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/sendoff/all");
+
+      setSendOffs(res.data.data || []);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const handleSubmit = async () => {
+    // validations
+    if (!form.tenantName) {
+      toast.error("Select tenant");
+      return;
+    }
+
+    if (!handoverDate) {
+      toast.error("Select handover date");
+      return;
+    }
+    if (!form.expensePaidBy) {
+      toast.error("Select expense payer");
+      return;
+    }
+
+    try {
+      console.log("Submitted");
+      const payload = {
+        tenantId: form.tenantId,
+        tenantName: form.tenantName,
+        houseNumber: form.vacantHouseNumber,
+        houseLocation: form.houseLocation,
+        handoverDate,
+        expensePaidBy: form.expensePaidBy,
+        advance,
+        rentBalance,
+        drainage,
+        expenseNote: form.expenseNote,
+        tenantPayable,
+        tenantCollectible,
+      };
+
+      await axios.post("http://localhost:5000/api/sendoff/create", payload);
+
+      await fetchSendOffs();
+
+      toast.success("Send off saved");
+      setForm({
+        tenantId: "",
+        tenantName: "",
+        vacantHouseNumber: "",
+        houseLocation: "",
+        advanceGiven: "",
+        rentBalance: "",
+        drainage: "",
+        expensePaidBy: "",
+      });
+
+      setHandoverDate(new Date());
+    } catch (error) {
+      console.log(error);
+      toast.error("Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col ml-64">
         <Header title="Sendoff key handover" showBack={true} />
-        <div className="  mx-auto pl-6 pt-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-2">
-          <div className="flex flex-col gap-4 w-2/5">
-            <DropDown
-              label="House Location"
-              options={[
-                "Mettupalayam",
-                "Karamadai",
-                "Sirumugai",
-                "MGR Nagar",
-                "Teachers colony",
-                "Annur",
-              ]}
-              value={form.houseLocation}
-              onChange={(val) => setForm({ ...form, houseLocation: val })}
-            />
+        <div className="  mx-auto pl-6 pt-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
+          <div className="grid grid-cols-2 gap-6">
             <DropDown
               label="Tenant Name"
-              options={["Arun", "Bala", "Karhtik", "MGR", "Siva", "Anu"]}
-              value={form.tenantName}
-              onChange={(val) => setForm({ ...form, tenantName: val })}
+              options={allocations.map((item) => ({
+                label: item.tenantName,
+                value: item._id,
+              }))}
+              value={form.tenantId}
+              onChange={(id) => {
+                const selected = allocations.find((item) => item._id === id);
+
+                if (!selected) return;
+                console.log("SELECTED:", selected);
+                console.log("HOUSE ID:", selected.houseId);
+                setForm((prev) => ({
+                  ...prev,
+                  tenantId: selected._id,
+                  tenantName: selected.tenantName,
+                  vacantHouseNumber: selected.houseId?.houseNumber || "",
+                  houseLocation: selected.houseLocation,
+                  advanceGiven: selected.advanceAmount || "",
+                  rentBalance: selected.rentAmount || "",
+                }));
+              }}
             />
+            <div>
+              <label className="text-sm text-gray-600">House Number</label>
+              <input
+                value={form.vacantHouseNumber || ""}
+                readOnly
+                className="w-full border rounded-lg p-3 mt-1 bg-gray-100"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600">House Location</label>
+              <input
+                value={form.houseLocation}
+                readOnly
+                className="w-full border rounded-lg p-3 mt-1 bg-gray-100"
+              />
+            </div>
+
             <DropDown
-              label="Vacant House Number"
-              options={["001", "002", "003", "004", "005", "006"]}
-              value={form.vacantHouseNumber}
-              onChange={(val) => setForm({ ...form, vacantHouseNumber: val })}
+              label="Expense paid by"
+              options={[
+                { label: "Owner", value: "owner" },
+                { label: "Tenant", value: "tenant" },
+              ]}
+              value={form.expensePaidBy}
+              onChange={(value) =>
+                setForm((prev) => ({
+                  ...prev,
+                  expensePaidBy: value,
+                }))
+              }
+            />
+
+            {[
+              {
+                label: "Advance Amount",
+                key: "advanceGiven",
+                readOnly: true,
+              },
+              {
+                label: "Rent balance",
+                key: "rentBalance",
+                readOnly: true,
+              },
+              {
+                label: "Drainage",
+                key: "drainage",
+              },
+            ].map((field, index) => (
+              <div key={`${field.key}-${index}`} className="flex flex-col m-2">
+                <label className="text-sm text-gray-600">{field.label}</label>
+
+                <input
+                  value={form[field.key] || ""}
+                  readOnly={field.readOnly || false}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      [field.key]: e.target.value,
+                    }))
+                  }
+                  className={`w-full border rounded-lg p-3 mt-1 ${
+                    field.readOnly ? "bg-gray-100" : ""
+                  }`}
+                  placeholder={`Enter ${field.label.toLowerCase()}`}
+                />
+              </div>
+            ))}
+            <div>
+              <label className="text-sm text-gray-600">Expense Notes</label>
+
+              <textarea
+                rows="3"
+                placeholder="Enter expense details..."
+                value={form.expenseNote}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    expenseNote: e.target.value,
+                  }))
+                }
+                className="w-full border rounded-lg p-3 mt-1"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-600">Key Handover Date</label>
+
+            <DatePicker
+              selected={handoverDate}
+              onChange={(date) => setHandoverDate(date)}
+              dateFormat="dd/MM/yyyy"
+              className="w-full border rounded-lg p-3 mt-1"
             />
           </div>
-          <div className="flex gap-4 right-85 bottom- absolute  ">
-            <div className=" border-blue-400 border-2 p-2 rounded-sm hover:bg-gray-100">
+
+          <div className="flex gap-4 right-15 bottom-50 absolute  ">
+            <div
+              onClick={handleDownloadOptions}
+              className=" border-blue-400 border-2 p-2 rounded-sm hover:bg-gray-100"
+            >
               <MdOutlineFileDownload color="#2696E7" size={16} />
             </div>
             <div className="border-2 border-blue-400 p-2 rounded-sm hover:bg-gray-100">
-              <FaRegShareSquare color="#2696E7" size={14} />
-            </div>
-          </div>
-          <div className="w-full overflow-x-auto my-10 mb-4">
-            <table className="min-w-225 border border-gray-300 text-sm text-center">
-              {/* Header */}
-              <thead className="bg-[#E2E4FF]">
-                <tr>
-                  {headers.map((head, i) => (
-                    <th
-                      key={i}
-                      className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap"
-                    >
-                      {head}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-
-              {/* Body */}
-              <tbody>
-                {data.map((row, i) => (
-                  <tr key={i} className="bg-white hover:bg-blue-100">
-                    {row.map((cell, j) => (
-                      <td
-                        key={j}
-                        className="border border-gray-300 px-4 py-1.5 whitespace-nowrap"
-                      >
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {[
-            "Advance given",
-            "Rent balanace",
-            "Drainage",
-            "Expense paid by tenant",
-            "Expense paid by owner",
-            "Rent balanace",
-          ].map((field) => (
-            <div key={field} className="flex flex-col m-2">
-              <label className="text-sm text-gray-600 mt-2">{field}</label>
-              <input
-                className="w-1/3 border rounded-lg p-3 mt-1"
-                placeholder={`Enter ${field.toLowerCase()}`}
+              <FaRegShareSquare
+                color="#2696E7"
+                size={14}
+                onClick={handleShare}
               />
             </div>
-          ))}
+          </div>
 
-          <table className="min-w-225 border border-gray-300 text-sm text-center my-8">
-            {/* Header */}
-            <thead className="bg-[#E2E4FF]">
-              <tr>
-                {headers.map((head, i) => (
-                  <th
-                    key={i}
-                    className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap"
-                  >
-                    {head}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            {/* Body */}
-            <tbody>
-              {data.map((row, i) => (
-                <tr key={i} className="bg-white hover:bg-blue-100">
-                  {row.map((cell, j) => (
-                    <td
-                      key={j}
-                      className="border border-gray-300 px-4 py-1.5 whitespace-nowrap"
-                    >
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* Table */}
+          <div className="w-full overflow-x-auto my-10">
+            <SendOffTable sendOffs={sendOffs} fetchSendOffs={fetchSendOffs} />
+          </div>
 
           <div className="flex gap-3 justify-end mb-2">
-            <Button text={"Submit"} />
+            <Button
+              text={loading ? "Saving..." : "Submit"}
+              onClick={handleSubmit}
+            />
             <Button text={"Share"} />
             <div className="flex justify-end pr-4 py-2">
               <button className=" group px-4 py-1.5 bg-white outline  outline-blue-400  rounded-sm text-blue-500 cursor-pointer active:scale-95 transition duration-300 hover:bg-blue-700">

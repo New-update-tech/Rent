@@ -7,43 +7,13 @@ import HouseList from "../components/keyhandover/HouseList";
 import houseImg from "../assets/house.png";
 import DropDown from "../components/common/DropDown";
 import Button from "../components/common/Button";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+
+import ExpenseList from "../components/manage-property/ExpenseList";
 
 const ManageProperty = () => {
   const [selected, setSelected] = useState(null);
 
   const [activeTab, setActiveTab] = useState("rent");
-
-  const data = [
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["1st floor", "02", "A/c", "5560", "Arun", "Owner"],
-    ["2nd floor", "12", "Interior", "5050", "Madhu", "Tenant"],
-    ["3rd floor", "11", "Electrical", "630", "Jasmine", "Tenant"],
-    ["4th floor", "05", "Parking", "5500", "Mithun", "Owner"],
-    ["5th floor", "06", "Vehicle", "500", "Prakash", "Tenant"],
-    ["6th floor", "04", "Water", "220", "Mary", "Owner"],
-    ["Ground", "08", "Electronics", "500", "Chris", "Owner"],
-    ["2nd floor", "09", "A/c", "5560", "Jegan", "Tenant"],
-    ["@nd floor", "13", "Fuel", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-    ["Ground", "01", "Plumbing", "500", "Arul", "Owner"],
-  ];
-
-  const headers = [
-    "Floor",
-    "No",
-    "Expense",
-    "Amount",
-    "Tenant name",
-    "Paid by",
-    "Edit",
-    "Delete",
-  ];
 
   const houses = [
     { id: 1, count: 5 },
@@ -213,107 +183,7 @@ const ManageProperty = () => {
             )}
           </div>
 
-          {activeTab === "expense" && (
-            <>
-              <div className="  mx-auto p-6  w-full max-w-310 shadow-sm mt-4">
-                <div className="flex flex-wrap gap-4 justify-center py-3.5">
-                  <div className="bg-blue-800 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-700 cursor-pointer">
-                    Coimbatore
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    Salem
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    Trichy
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    Madurai
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    4th floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    5th floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    6th floor
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-4 justify-center">
-                  <div className="bg-blue-800 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-700 cursor-pointer">
-                    Ground floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    1st floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    2nd floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    3rd floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    4th floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    5th floor
-                  </div>
-                  <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-                    6th floor
-                  </div>
-                </div>
-              </div>
-              <div className="mx-auto w-310 overflow-x-auto py-2 h-[60vh]">
-                <table className="min-w-225 border border-gray-300 text-sm text-center">
-                  {/* Header */}
-                  <thead className="bg-[#E2E4FF]">
-                    <tr>
-                      {headers.map((head, i) => (
-                        <th
-                          key={i}
-                          className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap"
-                        >
-                          {head}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-
-                  {/* Body */}
-                  <tbody>
-                    {data.map((row, i) => (
-                      <tr key={i} className="bg-white hover:bg-blue-100">
-                        {row.map((cell, j) => (
-                          <td
-                            key={j}
-                            className="border border-gray-300 px-4 py-1.5 whitespace-nowrap"
-                          >
-                            {cell}
-                          </td>
-                        ))}
-
-                        {/* ✅ Edit Column */}
-                        <td className="border border-gray-300 text-center">
-                          <FiEdit
-                            className="text-blue-500 cursor-pointer mx-auto hover:scale-110"
-                            onClick={() => handleEdit(i)}
-                          />
-                        </td>
-
-                        {/* ✅ Delete Column */}
-                        <td className="border border-gray-300 text-center">
-                          <FiTrash2
-                            className="text-red-500 cursor-pointer mx-auto hover:scale-110"
-                            onClick={() => handleDelete(i)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+          {activeTab === "expense" && <ExpenseList />}
         </div>
         {/* <div className="flex justify-end gap-5 bottom-1 absolute right-1">
           <div className="flex justify-end pr-4 py-2">

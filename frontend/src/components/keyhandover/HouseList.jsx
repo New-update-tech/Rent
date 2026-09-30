@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
-import { useState } from "react";
 
-const HouseList = ({ text }) => {
+const HouseList = ({ setSelectedHouse }) => {
+  const [houses, setHouses] = useState([]);
+  const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
+
   const [form, setForm] = useState({
     state: "",
     district: "",
@@ -13,114 +16,230 @@ const HouseList = ({ text }) => {
     roomType: "",
   });
 
+  // Fetch houses
+  useEffect(() => {
+    fetchHouses();
+  }, []);
+
+  const fetchHouses = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:5000/api/allocation/houses-status",
+      );
+
+      setHouses(response.data.data);
+    } catch (error) {
+      console.log("Fetch Error:", error.response?.data || error.message);
+    }
+  };
+  // Dynamic dropdown values from DB
+  const stateOptions = [...new Set(houses.map((h) => h.state).filter(Boolean))];
+
+  const districtOptions = [
+    ...new Set(
+      houses
+        .filter((h) => !form.state || h.state === form.state)
+        .map((h) => h.district)
+        .filter(Boolean),
+    ),
+  ];
+
+  const cityOptions = [
+    ...new Set(
+      houses
+        .filter(
+          (h) =>
+            (!form.state || h.state === form.state) &&
+            (!form.district || h.district === form.district),
+        )
+        .map((h) => h.city)
+        .filter(Boolean),
+    ),
+  ];
+
+  const floorOptions = [
+    ...new Set(
+      houses
+        .filter(
+          (h) =>
+            (!form.state || h.state === form.state) &&
+            (!form.district || h.district === form.district) &&
+            (!form.city || h.city === form.city),
+        )
+        .map((h) => h.floor)
+        .filter(Boolean),
+    ),
+  ];
+
+  // Filter cards
+  const filteredHouses = houses.filter((house) => {
+    return (
+      (form.state === "" || house.state === form.state) &&
+      (form.district === "" || house.district === form.district) &&
+      (form.city === "" || house.city === form.city) &&
+      (form.floor === "" || house.floor === form.floor)
+    );
+  });
+
   return (
     <>
-      <div className="  mx-auto p-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-4">
-        <div className="grid grid-cols-2 gap-4 mb-10 w-4/5">
+      <div className="mx-auto p-6 bg-white rounded-md w-full shadow-sm mt-4">
+        {/* Filters */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
           <DropDown
             label="State"
-            options={[
-              "Tamilnadu",
-              "Karnataka",
-              "Kerala",
-              "Andhra Pradesh ",
-              "Puducherry",
-            ]}
+            options={stateOptions}
             value={form.state}
-            onChange={(val) => setForm({ ...form, state: val })}
+            onChange={(val) =>
+              setForm({
+                ...form,
+                state: val,
+                district: "",
+                city: "",
+                floor: "",
+              })
+            }
           />
+
           <DropDown
             label="District"
-            options={[
-              "Tiruppur ",
-              "Coimbatore",
-              "Nilgiris ",
-              "Trichy",
-              "Karur",
-              "Erode",
-            ]}
+            options={districtOptions}
             value={form.district}
-            onChange={(val) => setForm({ ...form, district: val })}
+            onChange={(val) =>
+              setForm({
+                ...form,
+                district: val,
+                city: "",
+                floor: "",
+              })
+            }
           />
+
           <DropDown
             label="City"
-            options={[
-              "Mettupalayam",
-              "Sirumugai",
-              "mahadevpuram",
-              "Teachers colony",
-              "CTC",
-              "Amman nagar",
-            ]}
+            options={cityOptions}
             value={form.city}
-            onChange={(val) => setForm({ ...form, city: val })}
+            onChange={(val) =>
+              setForm({
+                ...form,
+                city: val,
+                floor: "",
+              })
+            }
           />
+
           <DropDown
             label="Floor"
-            options={[
-              "Gound",
-              "1st floor",
-              "2nd floor",
-              "3rd floor",
-              "4th floor",
-              "5th floor",
-            ]}
+            options={floorOptions}
             value={form.floor}
             onChange={(val) => setForm({ ...form, floor: val })}
           />
         </div>
+
+        {/* Layout */}
+        <div className="grid grid-cols-3 gap-6">
+          {/* House Cards */}
+          <div className="col-span-2 grid grid-cols-3 gap-4 items-start">
+            {filteredHouses.length > 0 ? (
+              filteredHouses.map((house) => (
+                <div
+                  key={house._id}
+                  onClick={() => {
+                    setLocalSelectedHouse(house);
+                    setSelectedHouse(house);
+                  }}
+                  className={`cursor-pointer border rounded-xl p-4 text-center shadow transition ${
+                    localSelectedHouse?._id === house._id
+                      ? "border-blue-500 bg-blue-50 "
+                      : "hover:bg-blue-100"
+                  }`}
+                >
+                  {/* 🏠 Icon */}
+                  <div className="text-5xl">🏠</div>
+
+                  {/* House Number */}
+                  <p className="mt-2 font-semibold">{house.houseNumber}</p>
+
+                  {/* Floor */}
+                  <p className="text-sm text-gray-500">{house.floor}</p>
+
+                  {/* ✅ STATUS BADGE */}
+                  <span
+                    className={`inline-block mt-2 px-2 py-1 text-xs rounded-full ${
+                      house.status === "occupied"
+                        ? "bg-red-100 text-red-600"
+                        : "bg-green-100 text-green-600"
+                    }`}
+                  >
+                    {house.status === "occupied" ? "Occupied" : "Vacant"}
+                  </span>
+                  {house.status === "occupied" && house.tenantName && (
+                    <p className="text-xs text-red-500 mt-1">
+                      👤 {house.tenantName}
+                    </p>
+                  )}
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500">No houses found</p>
+            )}
+          </div>
+
+          {/* Right Panel */}
+          <div className="bg-gray-50 rounded-xl p-5 shadow">
+            {localSelectedHouse ? (
+              <>
+                <h2 className="text-xl font-bold mb-4 text-blue-600">
+                  {localSelectedHouse.houseNumber}
+                </h2>
+
+                <div className="space-y-2 text-sm">
+                  <p>
+                    <strong>Address:</strong> {localSelectedHouse.address}
+                  </p>
+                  <p>
+                    <strong>District:</strong> {localSelectedHouse.district}
+                  </p>
+                  <p>
+                    <strong>City:</strong> {localSelectedHouse.city}
+                  </p>
+                  <p>
+                    <strong>State:</strong> {localSelectedHouse.state}
+                  </p>
+                  <p>
+                    <strong>Floor:</strong> {localSelectedHouse.floor}
+                  </p>
+                  <p>
+                    <strong>Room Type:</strong> {localSelectedHouse.roomType}
+                  </p>
+                  <p>
+                    <strong>Rent Type:</strong> {localSelectedHouse.rentType}
+                  </p>
+                  <p>
+                    <strong>Advance:</strong> ₹{localSelectedHouse.advance}
+                  </p>
+                  <p>
+                    <strong>Maintenance:</strong>{" "}
+                    {localSelectedHouse.maintenance}
+                  </p>
+                  <p>
+                    <strong>Suitable For:</strong>{" "}
+                    {localSelectedHouse.suitableFor}
+                  </p>
+                </div>
+
+                <div className="mt-6">
+                  <Button text={"+ Allocate"} />
+                </div>
+              </>
+            ) : (
+              <p className="text-gray-500">Click any house to view details</p>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* <div className="flex flex-wrap gap-4 justify-center  mx-auto p-6 bg-white rounded-md w-full max-w-310 shadow-sm mt-4">
-        <div className="bg-blue-800 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-700 cursor-pointer">
-          Ground floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          1st floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          2nd floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          3rd floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          4th floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          5th floor
-        </div>
-        <div className="bg-blue-400 text-white w-1/8 h-10 rounded-xl flex justify-center items-center hover:bg-blue-300 cursor-pointer">
-          6th floor
-        </div>
-      </div> */}
-      <div className="flex justify-end gap-5 bottom-8 absolute right-1">
-        <Button text={"Share"} />
-        <div className="flex justify-end pr-4 py-2">
-          <button className=" group px-4 py-1.5 bg-white outline  outline-blue-400  rounded-sm text-blue-500 cursor-pointer active:scale-95 transition duration-300 hover:bg-blue-700">
-            <p className="relative h-6 overflow-hidden">
-              <span className="block transition-transform duration-300 group-hover:-translate-y-full">
-                Download
-              </span>
-              <span className="absolute w-full top-full left-1/2 -translate-x-1/2 block transition-transform duration-300 group-hover:-translate-y-full">
-                Download
-              </span>
-            </p>
-          </button>
-        </div>
-        <div className="flex justify-end pr-4 py-2">
-          <button className=" group px-4 py-1.5 bg-white outline  outline-blue-400  rounded-sm text-blue-500 cursor-pointer active:scale-95 transition duration-300 hover:bg-blue-700">
-            <p className="relative h-6 overflow-hidden">
-              <span className="block transition-transform duration-300 group-hover:-translate-y-full">
-                + Allocate
-              </span>
-              <span className="absolute w-full top-full left-1/2 -translate-x-1/2 block transition-transform duration-300 group-hover:-translate-y-full">
-                + Allocate
-              </span>
-            </p>
-          </button>
-        </div>
-      </div>
+      {/* Bottom Buttons */}
     </>
   );
 };

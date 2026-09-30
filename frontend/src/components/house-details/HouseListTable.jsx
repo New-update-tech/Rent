@@ -56,6 +56,9 @@ const HouseList = () => {
                 City
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
+                District
+              </th>
+              <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 State
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
@@ -66,6 +69,9 @@ const HouseList = () => {
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 Pincode
+              </th>
+              <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
+                Rent Amount
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 Rent Type
@@ -104,7 +110,7 @@ const HouseList = () => {
             {houses.map((house) => (
               <tr key={house._id} className="border-t text-center">
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
-                  {house.houseNumber}
+                  {house.houseNumber || "-"}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
                   {house.address}
@@ -119,6 +125,9 @@ const HouseList = () => {
                   {house.city}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
+                  {house.district}
+                </td>
+                <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
                   {house.state}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
@@ -129,6 +138,9 @@ const HouseList = () => {
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
                   {house.pincode}
+                </td>
+                <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
+                  {house.rentAmount}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
                   {house.rentType}

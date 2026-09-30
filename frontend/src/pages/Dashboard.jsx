@@ -5,24 +5,74 @@ import TopBar from "../components/dashboard/TopBar";
 import ImageCarousel from "../components/dashboard/ImageCarousel";
 import StatsCards from "../components/dashboard/StatsCards";
 import FeatureGrid from "../components/dashboard/FeatureGrid";
+import { useState, useEffect } from "react";
+import Overview from "../components/house360/Overview";
+import axios from "axios";
+import BusinessTypeModal from "../components/business/BusinessTypeModal";
+import { useBusiness } from "../context/BusinessContext";
 
 const Dashboard = () => {
-  return (
-    <div className="flex h-screen bg-[#F3F2F9]">
-      {/* sidebar */}
-      <Sidebar />
+  const [houses, setHouses] = useState([]);
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const { businessType, changeBusiness } = useBusiness();
 
-      {/* maincontent */}
-      <div className="flex-1 flex flex-col ml-64">
-        <Header title="Dashboard" />
-        <TopBar />
-        <div className="space-y-3">
-          <ImageCarousel />
-          <StatsCards />
-          <FeatureGrid />
+  useEffect(() => {
+    fetchHouses();
+  }, []);
+
+  const fetchHouses = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:5000/api/allocation/houses-status",
+      );
+
+      setHouses(response.data.data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const filteredHouses = houses.filter((house) => {
+    return selectedDistrict === "" || house.district === selectedDistrict;
+  });
+
+  const handleBusinessSelect = (type) => {
+    changeBusiness(type);
+  };
+
+  return (
+    <>
+      {/* Dashboard */}
+      <div
+        className={`flex h-screen bg-[#F3F2F9] transition-all duration-300 ${
+          !businessType ? "blur-sm pointer-events-none select-none" : ""
+        }`}
+      >
+        {/* Sidebar */}
+        <Sidebar />
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col ml-64">
+          <Header title="Dashboard" />
+
+          <TopBar
+            selectedDistrict={selectedDistrict}
+            setSelectedDistrict={setSelectedDistrict}
+            businessType={businessType}
+            setBusinessType={changeBusiness}
+          />
+
+          <div className="space-y-3">
+            <ImageCarousel />
+            <StatsCards filteredHouses={filteredHouses} />
+            <FeatureGrid />
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Popup (Outside Blur Container) */}
+      {!businessType && <BusinessTypeModal onSelect={handleBusinessSelect} />}
+    </>
   );
 };
 

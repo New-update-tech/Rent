@@ -10,8 +10,9 @@ const TenantList = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/tenant/all");
-      setTenants(res.data.data);
+      const res = await axios.get("http://localhost:5000/api/tenant/list");
+      console.log(res.data);
+      setTenants(res.data);
     } catch (error) {
       console.log(error);
     }
@@ -73,6 +74,7 @@ const TenantList = () => {
               <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
                 Photo
               </th>
+
               <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
                 Tenant Name
               </th>
@@ -86,7 +88,7 @@ const TenantList = () => {
                 House No
               </th>
               <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Door No
+                Door Number
               </th>
               <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
                 Address
@@ -120,9 +122,9 @@ const TenantList = () => {
 
           <tbody>
             {filteredTenants.length > 0 ? (
-              filteredTenants.map((tenant) => (
+              filteredTenants.map((tenant, index) => (
                 <tr
-                  key={tenant._id}
+                  key={`${tenant._id}-${index}`}
                   className="border-t hover:bg-blue-100 transition"
                 >
                   {/* Photo */}

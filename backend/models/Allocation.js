@@ -1,0 +1,124 @@
+import mongoose from "mongoose";
+
+const allocationSchema = new mongoose.Schema(
+  {
+    // Link with tenant collection
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Tenant",
+      required: false,
+      default: null,
+    },
+
+    // Snapshot fields (useful even if tenant later changes)
+    tenantName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    phone: {
+      type: String,
+      trim: true,
+    },
+
+    // House details
+    houseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "House",
+      required: true,
+    },
+
+    houseLocation: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    totalMembers: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+
+    // Financials
+    advanceAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    rentAmount: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    // Rent Due Day
+    rentDueDay: {
+      type: Number,
+      required: true,
+      default: 1,
+      min: 1,
+      max: 31,
+    },
+
+    // Dates
+    keyHandoverDate: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+
+    vacateDate: {
+      type: Date,
+      default: null,
+    },
+
+    // Allocation lifecycle
+    status: {
+      type: String,
+      enum: ["Active", "Vacated"],
+      default: "Active",
+    },
+
+    // Notes
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+  },
+  { timestamps: true },
+);
+
+/* ---------- Index Suggestions ---------- */
+
+// Fast active allocations search
+allocationSchema.index({ status: 1 });
+
+// One house current active allocation check
+allocationSchema.index({
+  houseId: 1,
+  status: 1,
+});
+
+// Tenant history
+allocationSchema.index({
+  tenantId: 1,
+  createdAt: -1,
+});
+
+/* ---------- Optional Auto Logic ---------- */
+
+// If vacateDate added, auto change status
+allocationSchema.pre("save", function () {
+  if (this.vacateDate && this.status === "Active") {
+    this.status = "Vacated";
+  }
+});
+
+const Allocation = mongoose.model("Allocation", allocationSchema);
+
+export default Allocation;

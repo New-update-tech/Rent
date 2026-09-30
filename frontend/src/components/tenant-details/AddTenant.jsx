@@ -5,6 +5,7 @@ import UploadFile from "./UploadFile";
 import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
 import axios from "axios";
+import { useBusiness } from "../../context/BusinessContext";
 
 const AddTenant = ({ onClose, text }) => {
   const [form, setForm] = useState({
@@ -117,7 +118,7 @@ const AddTenant = ({ onClose, text }) => {
             Back
           </button>
 
-          <h2 className="text-base font-medium">Add new tenant</h2>
+          <h2 className="text-base font-medium">🏠 Add New Tenant</h2>
         </div>
 
         {/* Scrollable Form */}
@@ -141,8 +142,9 @@ const AddTenant = ({ onClose, text }) => {
               <div key={index}>
                 <label className="text-sm text-gray-600">{field.label}</label>
                 <input
+                  type={field.type || "text"}
                   name={field.name}
-                  value={form[field.name]}
+                  value={form[field.name] || ""}
                   onChange={handleChange}
                   className="w-full border rounded-lg p-3 mt-1"
                   placeholder={`Enter ${field.label}`}

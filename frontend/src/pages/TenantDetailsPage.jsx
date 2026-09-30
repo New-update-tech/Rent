@@ -12,12 +12,17 @@ import { useState } from "react";
 
 const TenantDetailsPage = ({ title }) => {
   const [open, setOpen] = useState(false);
+  const [selectedDistrict, setSelectedDistrict] = useState("");
   return (
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col ml-64">
         <Header title="Tenant Details" showBack={true} />
-        <TopBar />
+        <TopBar
+          showBusinessSelector={false}
+          selectedDistrict={selectedDistrict}
+          setSelectedDistrict={setSelectedDistrict}
+        />
         <div className="space-y-6">
           <ImageCarousel />
           <StatsCards />

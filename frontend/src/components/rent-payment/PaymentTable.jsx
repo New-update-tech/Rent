@@ -1,0 +1,166 @@
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import SummaryCards from "./SummaryCards";
+import PaymentButton from "./PaymentButton";
+import PaymentDialog from "../payment/PaymentDialog";
+import ReceiptDialog from "../payment/ReceiptDialog";
+
+const PaymentTable = () => {
+  const [payments, setPayments] = useState([]);
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [openDialog, setOpenDialog] = useState(false);
+  const [receipt, setReceipt] = useState(null);
+
+  useEffect(() => {
+    fetchPayments();
+  }, []);
+
+  const fetchPayments = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/rent-payment");
+
+      res.data.data.forEach((payment) => {
+        console.log("Payment ID:", payment._id, payment);
+      });
+
+      setPayments(res.data.data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case "Paid":
+        return (
+          <span className="px-3 py-1 rounded-full bg-green-100 text-green-700 font-medium">
+            ✅ Paid
+          </span>
+        );
+
+      case "Pending":
+        return (
+          <span className="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+            🟡 Pending
+          </span>
+        );
+
+      case "Partial":
+        return (
+          <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 font-medium">
+            🟠 Partial
+          </span>
+        );
+
+      case "Overdue":
+        return (
+          <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 font-medium animate-pulse">
+            🔴 Overdue
+          </span>
+        );
+
+      default:
+        return (
+          <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 font-medium">
+            {status}
+          </span>
+        );
+    }
+  };
+  const handlePayment = (payment) => {
+    setSelectedPayment(payment);
+    setOpenDialog(true);
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-md p-6 mt-6">
+      <SummaryCards payments={payments} />
+      <div className="flex justify-between items-center mb-5 py-5">
+        <h2 className="text-2xl font-bold">Rent Payment Status</h2>
+
+        <p className="text-gray-500">Current Month Collection</p>
+      </div>
+      <table className="w-full">
+        <thead className="border-b bg-gray-100">
+          <tr>
+            <th className="p-3 text-left">Tenant</th>
+            <th className="p-3 text-left">House</th>
+            <th className="p-3 text-left">City</th>
+            <th className="p-3 text-left">Rent</th>
+            <th className="p-3 text-left">Paid</th>
+            <th className="p-3 text-left">Due</th>
+            <th className="p-3 text-left">Status</th>
+            <th className="p-3 text-center">Payment</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {payments.length > 0 ? (
+            payments.map((payment) => (
+              <tr
+                key={payment._id}
+                className="border-b hover:bg-blue-50 transition duration-200"
+              >
+                <td className="p-3">{payment.tenantName}</td>
+
+                <td className="p-3">{payment.houseNumber}</td>
+
+                <td className="p-3">{payment.city}</td>
+
+                <td className="p-3 text-center">₹ {payment.rentAmount}</td>
+
+                <td className="p-3 text-center text-green-600 font-semibold">
+                  ₹ {payment.paidAmount}
+                </td>
+
+                <td className="p-3 text-center text-red-500 font-semibold">
+                  ₹ {payment.dueAmount}
+                </td>
+
+                <td className="p-3 text-center">
+                  {getStatusBadge(payment.status)}
+                </td>
+
+                <td className="p-3 text-center">
+                  <PaymentButton
+                    payment={payment}
+                    onCollect={handlePayment}
+                    onReceipt={(payment) => {
+                      setReceipt(payment);
+                    }}
+                  />
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={8} className="text-center p-8">
+                No Records Found
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      <PaymentDialog
+        open={openDialog}
+        payment={selectedPayment}
+        onClose={() => setOpenDialog(false)}
+        onSuccess={(paymentData) => {
+          fetchPayments();
+
+          setReceipt(paymentData);
+        }}
+      />
+      {receipt && (
+        <ReceiptDialog
+          payment={receipt}
+          tenant={selectedPayment}
+          house={selectedPayment}
+          onClose={() => setReceipt(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default PaymentTable;

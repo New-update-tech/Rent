@@ -12,7 +12,9 @@ const tenantSchema = new mongoose.Schema(
     state: { type: String },
     religion: { type: String },
     workingLocation: { type: String },
-    monthlyRent: { type: Number },
+    monthlyRent: { type: String },
+
+    totalMembers: { type: Number },
     joinDate: { type: String },
     nationality: { type: String },
     maritalStatus: { type: String },

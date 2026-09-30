@@ -5,9 +5,11 @@ import {
   getTenantById,
   updateTenant,
   deleteTenant,
+  getTenantList,
+  getTenantSummary,
 } from "../controllers/tenantController.js";
+
 import upload from "../middleware/upload.js";
-import { getHouseById, updateHouse } from "../controllers/houseController.js";
 
 const router = express.Router();
 
@@ -24,8 +26,13 @@ router.post(
 );
 
 router.get("/all", getAllTenants);
-router.get("/:id", getHouseById);
-router.put("/:id", updateHouse);
+
+// ✅ NEW ROUTE for table
+router.get("/list", getTenantList);
+// Tenant Summary
+router.get("/summary/:id", getTenantSummary);
+router.get("/:id", getTenantById);
+router.put("/:id", updateTenant);
 router.delete("/:id", deleteTenant);
 
 export default router;

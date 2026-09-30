@@ -40,7 +40,7 @@ const ImageCarousel = () => {
                 className="flex-none"
                 style={{ width: `${100 / visibleCount}%` }}
               >
-                <div className="h-45 rounded-xl overflow-hidden">
+                <div className="h-44 rounded-xl overflow-hidden">
                   <img
                     src={img}
                     alt="property"

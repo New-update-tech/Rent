@@ -7,8 +7,7 @@ const TenantCard = () => {
   const fetchTenants = async () => {
     try {
       const res = await axios.get("http://localhost:5000/api/tenant/all");
-
-      setTenants(res.data.tenants);
+      setTenants(res.data.data);
     } catch (error) {
       if (error.response) {
         console.error("API error:", error.response.data);
@@ -18,7 +17,6 @@ const TenantCard = () => {
       }
     }
   };
-
   useEffect(() => {
     fetchTenants();
   }, []);

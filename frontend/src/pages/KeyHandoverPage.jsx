@@ -7,12 +7,14 @@ import HouseList from "../components/keyhandover/HouseList";
 
 const KeyHandoverPage = () => {
   const [activeTab, setActiveTab] = useState("newAllocation");
+  const [selectedHouse, setSelectedHouse] = useState(null);
+
   return (
-    <div className="flex h-screen bg-[#F3F2F9]">
+    <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col ml-64">
         <Header title="Welcome Key Handover" showBack={true} />
-        <div className="flex justify-between px-45 py-2 border-gray-200 rounded-md mt-2 overflow-hidden w-full max-w-310  bg-white mx-auto">
+        <div className="flex justify-between px-45 py-2 border-gray-200 rounded-md mt-2 overflow-visible w-full max-w-310  bg-white mx-auto">
           <button
             onClick={() => setActiveTab("newAllocation")}
             className={`px-6 py-0.5 text-sm font-medium ${
@@ -38,8 +40,13 @@ const KeyHandoverPage = () => {
 
         {/* content */}
         <div>
-          {activeTab === "newAllocation" && <NewAllocation />}
-          {activeTab === "houseList" && <HouseList />}
+          {activeTab === "newAllocation" && (
+            <NewAllocation selectedHouse={selectedHouse} />
+          )}
+
+          {activeTab === "houseList" && (
+            <HouseList setSelectedHouse={setSelectedHouse} />
+          )}
         </div>
       </div>
     </div>

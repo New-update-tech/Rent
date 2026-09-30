@@ -8,6 +8,32 @@ import clerkWebhooks from "./controllers/clerkWebHooks.js";
 
 import tenantRoutes from "./routes/tenantRoutes.js";
 import houseRoutes from "./routes/houseRoutes.js";
+import allocationRoutes from "./routes/allocationRoutes.js";
+import sendOffRoutes from "./routes/sendOffRoutes.js";
+import rentPaymentRoute from "./routes/rentPaymentRoute.js";
+import paymentHistoryRoute from "./routes/paymentHistoryRoute.js";
+import "./cron/rentGenerator.js";
+import "./cron/overdueReminder.js";
+import testRoutes from "./routes/testRoutes.js";
+import notificationRoute from "./routes/notificationRoute.js";
+import commercialPropertyRouter from "./routes/commercialPropertyRoute.js";
+import businessTenantRoute from "./routes/businessTenantRoute.js";
+import commercialRentPaymentRouter from "./routes/commercialRentPaymentRoute.js";
+import commercialDashboardRoutes from "./routes/commercialDashboardRoutes.js";
+import commercialLeaseRoute from "./routes/commercialLeaseRoute.js";
+import commercialKYCRoute from "./routes/commercialKYCRoute.js";
+import commercialReportRoute from "./routes/commercialReportRoute.js";
+import commercialMaintenanceRoute from "./routes/commercialMaintenanceRoute.js";
+
+import hotelRoomRoutes from "./routes/hotelRoomRoutes.js";
+import path from "path";
+
+app.use(express.json());
+
+app.use(
+  "/uploads",
+  express.static(path.join(process.cwd(), "backend", "uploads")),
+);
 
 dotenv.config({ path: "backend/config/config.env" });
 const port = process.env.PORT || 3000;
@@ -16,12 +42,29 @@ app.use(cors());
 //middleware setup
 app.use(express.json());
 app.use(clerkMiddleware()); //clerk middleware for authentication
-//API to listen clerk webhooks
+
 app.use("/api/clerk", clerkWebhooks);
 app.use("/api/tenant", tenantRoutes);
 app.use("/api/house", houseRoutes);
+app.use("/api/allocation", allocationRoutes);
+app.use("/api/sendoff", sendOffRoutes);
 
 app.use("/uploads", express.static("backend/uploads"));
+app.use("/api/rent-payment", rentPaymentRoute);
+app.use("/api/payment-history", paymentHistoryRoute);
+app.use("/api/test", testRoutes);
+app.use("/api/notifications", notificationRoute);
+app.use("/api/commercial-property", commercialPropertyRouter);
+app.use("/api/business-tenant", businessTenantRoute);
+app.use("/api/commercial-rent-payment", commercialRentPaymentRouter);
+app.use("/api/commercial-dashboard", commercialDashboardRoutes);
+
+app.use("/api/commercial-lease", commercialLeaseRoute);
+app.use("/api/commercial-kyc", commercialKYCRoute);
+app.use("/api/commercial-report", commercialReportRoute);
+app.use("/api/commercial-maintenance", commercialMaintenanceRoute);
+
+app.use("/api/hotel/rooms", hotelRoomRoutes);
 
 await connectDB(); //connect to mongodb before starting the server
 
