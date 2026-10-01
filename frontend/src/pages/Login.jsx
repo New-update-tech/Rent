@@ -4,12 +4,12 @@ import { useSignIn } from "@clerk/clerk-react";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { signIn, setActive } = useSignIn();
+  const { signIn } = useSignIn();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  if (!signIn) return null; // important
+  if (!signIn) return null;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -18,18 +18,28 @@ const Login = () => {
       const result = await signIn.create({
         identifier: email,
       });
+
+      const emailFactor = result.supportedFirstFactors?.find(
+        (factor) => factor.strategy === "email_code",
+      );
+
+      if (!emailFactor) {
+        alert("Email OTP is not available for this account.");
+        return;
+      }
+
       await signIn.prepareFirstFactor({
         strategy: "email_code",
-        emailAddressId: result.supportedFirstFactors[0].emailAddressId,
+        emailAddressId: emailFactor.emailAddressId,
       });
-      await setActive({ session: result.createdSessionId });
-      setTimeout(() => {
-        navigate("/dashboard");
-      }, 100);
 
-      navigate("/dashboard");
+      // IMPORTANT:
+      // Do NOT navigate to dashboard yet.
+      // Show OTP verification page here.
+
+      navigate("/verify-otp");
     } catch (err) {
-      console.log(err);
+      console.log("Login error:", err);
       alert(err.errors?.[0]?.message || "Login failed");
     }
   };
@@ -48,6 +58,7 @@ const Login = () => {
           className="w-full mb-4 p-3 rounded-lg bg-white/20 placeholder-gray-300 outline-none"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
         />
 
         <input
@@ -56,6 +67,7 @@ const Login = () => {
           className="w-full mb-6 p-3 rounded-lg bg-white/20 placeholder-gray-300 outline-none"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
         />
 
         <button

@@ -2,8 +2,9 @@ import OTPInput from "../components/auth/OTPInput";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import successAnimation from "../assets/success.json";
+import Lottie from "lottie-react";
 
-const VerifyOtpPage = ({ otp, setOtp, handleVerify, signUp, success }) => {
+const VerifyOtpPage = ({ otp, setOtp, handleVerify, signIn, success }) => {
   const [timer, setTimer] = useState(50);
   const navigate = useNavigate();
 
@@ -101,8 +102,11 @@ const VerifyOtpPage = ({ otp, setOtp, handleVerify, signUp, success }) => {
               className="text-green-400 cursor-pointer hover:underline"
               onClick={async () => {
                 try {
-                  await signUp.prepareEmailAddressVerification({
+                  await signIn.prepareFirstFactor({
                     strategy: "email_code",
+                    emailAddressId: signIn.supportedFirstFactors?.find(
+                      (factor) => factor.strategy === "email_code",
+                    )?.emailAddressId,
                   });
                   setTimer(30);
                 } catch (err) {
