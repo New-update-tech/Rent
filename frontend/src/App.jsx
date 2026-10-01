@@ -58,6 +58,12 @@ import AddMaintenance from "./components/commercial/Maintenance/AddMaintenance";
 import EditMaintenance from "./pages/Commercial/Maintenance/EditMaintenance";
 import ViewMaintenance from "./pages/Commercial/Maintenance/ViewMaintenance";
 import RoomDetails from "./components/hotel/RoomDetails";
+import CheckIn from "./components/hotel/CheckIn";
+import CheckOut from "./components/hotel/CheckOut";
+import Billing from "./components/hotel/Billing";
+import Housekeeping from "./components/hotel/Housekeeping";
+import HotelDashboard from "./components/hotel/HotelDashboard";
+
 const App = () => {
   return (
     <>
@@ -179,6 +185,11 @@ const App = () => {
           element={<ViewMaintenance />}
         />
         <Route path="/hotel/rooms" element={<RoomDetails />} />
+        <Route path="/hotel/check-in" element={<CheckIn />} />
+        <Route path="/hotel/check-out" element={<CheckOut />} />
+        <Route path="/hotel/billing" element={<Billing />} />
+        <Route path="/hotel/housekeeping" element={<Housekeeping />} />
+        <Route path="/hotel/dashboard" element={<HotelDashboard />} />
 
         {/* 🔐 Protected Dashboard */}
         {/* <Route path="/dashboard" element={<Dashboard />} /> */}

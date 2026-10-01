@@ -24,8 +24,15 @@ import commercialLeaseRoute from "./routes/commercialLeaseRoute.js";
 import commercialKYCRoute from "./routes/commercialKYCRoute.js";
 import commercialReportRoute from "./routes/commercialReportRoute.js";
 import commercialMaintenanceRoute from "./routes/commercialMaintenanceRoute.js";
-
+import hotelGuestRoutes from "./routes/hotelGuestRoutes.js";
 import hotelRoomRoutes from "./routes/hotelRoomRoutes.js";
+import hotelBillingRoutes from "./routes/hotelBillingRoutes.js";
+import hotelHousekeepingRoutes from "./routes/hotelHousekeepingRoutes.js";
+import hotelDashboardRoutes from "./routes/hotelDashboardRoutes.js";
+import hotelCheckInRoutes from "./routes/hotelCheckInRoutes.js";
+import hotelCheckOutRoutes from "./routes/hotelCheckOutRoutes.js";
+import hotelPaymentRoute from "./routes/hotelPaymentRoute.js";
+
 import path from "path";
 
 app.use(express.json());
@@ -63,8 +70,15 @@ app.use("/api/commercial-lease", commercialLeaseRoute);
 app.use("/api/commercial-kyc", commercialKYCRoute);
 app.use("/api/commercial-report", commercialReportRoute);
 app.use("/api/commercial-maintenance", commercialMaintenanceRoute);
-
 app.use("/api/hotel/rooms", hotelRoomRoutes);
+app.use("/api/hotel/guests", hotelGuestRoutes);
+app.use("/api/hotel/rooms", hotelRoomRoutes);
+app.use("/api/hotel/billing", hotelBillingRoutes);
+app.use("/api/hotel/housekeeping", hotelHousekeepingRoutes);
+app.use("/api/hotel/dashboard", hotelDashboardRoutes);
+app.use("/api/hotel/check-in", hotelCheckInRoutes);
+app.use("/api/hotel/check-out", hotelCheckOutRoutes);
+app.use("/api/hotel/payment", hotelPaymentRoute);
 
 await connectDB(); //connect to mongodb before starting the server
 

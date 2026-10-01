@@ -1,4 +1,3 @@
-import { Wrench } from "lucide-react";
 export const dashboardFeatures = {
   Residential: [
     {
@@ -115,6 +114,12 @@ export const dashboardFeatures = {
 
   Hotel: [
     {
+      title: "Hotel Overview",
+      icon: "📊",
+      path: "/hotel/dashboard",
+    },
+
+    {
       title: "Room Details",
       icon: "🛏️",
       path: "/rooms",
@@ -127,12 +132,12 @@ export const dashboardFeatures = {
     {
       title: "Check-In",
       icon: "📅",
-      path: "/checkin",
+      path: "/hotel/check-in",
     },
     {
       title: "Check-Out",
       icon: "🚪",
-      path: "/checkout",
+      path: "/hotel/check-out",
     },
     {
       title: "Billing",
