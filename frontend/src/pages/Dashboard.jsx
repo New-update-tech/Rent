@@ -8,7 +8,7 @@ import FeatureGrid from "../components/dashboard/FeatureGrid";
 import { useState, useEffect } from "react";
 import Overview from "../components/house360/Overview";
 import axios from "axios";
-import BusinessTypeModal from "../components/business/BusinessTypeModal";
+import BusinessTypeModal from "../components/Business/BusinessTypeModal";
 import { useBusiness } from "../context/BusinessContext";
 
 const Dashboard = () => {
