@@ -32,7 +32,7 @@ import AllocationList from "./pages/AllocationList";
 import ExpenseList from "./components/manage-property/ExpenseList";
 import TotalRefund from "./pages/TotalRefund";
 import { Toaster } from "react-hot-toast";
-import AddBusinessTenant from "./components/commercial/AddBusinessTenant";
+// import AddBusinessTenant from "./components/commercial/AddBusinessTenant";
 import AddGuest from "./components/hotel/AddGuest";
 import TenantSummaryPage from "./pages/TenantSummaryPage";
 import TenantProfilePage from "./pages/TenantProfilePage";
