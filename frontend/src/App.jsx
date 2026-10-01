@@ -38,7 +38,7 @@ import TenantSummaryPage from "./pages/TenantSummaryPage";
 import TenantProfilePage from "./pages/TenantProfilePage";
 import RentPaymentPage from "./pages/RentPaymentPage";
 import PaymentHistoryPage from "./pages/PaymentHistoryPage";
-import PropertyList from "./components/Commercial/Property/PropertyList";
+import PropertyList from "./components/commercial/Property/PropertyList";
 import AddProperty from "./pages/Commercial/Property/AddProperty";
 import BusinessTenantList from "./pages/Commercial/BusinessTenant/BusinessTenantList";
 import AddBusinessTenants from "./pages/Commercial/BusinessTenant/AddBusinessTenants";
