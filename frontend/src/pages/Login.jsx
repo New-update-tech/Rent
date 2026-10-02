@@ -15,32 +15,45 @@ const Login = () => {
     e.preventDefault();
 
     try {
+      // Step 1: Email + Password
       const result = await signIn.create({
         identifier: email,
+        password,
       });
 
+      console.log("Sign-in result:", result);
+
+      // If password authentication requires email OTP
       const emailFactor = result.supportedFirstFactors?.find(
         (factor) => factor.strategy === "email_code",
       );
 
-      if (!emailFactor) {
-        alert("Email OTP is not available for this account.");
+      if (emailFactor) {
+        await signIn.prepareFirstFactor({
+          strategy: "email_code",
+          emailAddressId: emailFactor.emailAddressId,
+        });
+
+        // Go to OTP page
+        navigate("/verify-otp");
         return;
       }
 
-      await signIn.prepareFirstFactor({
-        strategy: "email_code",
-        emailAddressId: emailFactor.emailAddressId,
-      });
+      // If no OTP is required and login is already complete
+      if (result.status === "complete") {
+        await signIn.setActive({
+          session: result.createdSessionId,
+        });
 
-      // IMPORTANT:
-      // Do NOT navigate to dashboard yet.
-      // Show OTP verification page here.
-
-      navigate("/verify-otp");
+        navigate("/dashboard", { replace: true });
+      }
     } catch (err) {
-      console.log("Login error:", err);
-      alert(err.errors?.[0]?.message || "Login failed");
+      console.error("Login error:", err);
+
+      alert(
+        err.errors?.[0]?.message ||
+          "Login failed. Please check your email and password.",
+      );
     }
   };
 
