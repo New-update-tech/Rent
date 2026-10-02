@@ -1,4 +1,6 @@
 # Environment variables
+backend/config/config.env
+
 .env
 .env.*
 !.env.example
@@ -12,7 +14,3 @@ build/
 
 # Logs
 *.log
-
-# OS files
-.DS_Store
-Thumbs.db
