@@ -16,7 +16,7 @@ const CommercialDashboard = () => {
   const fetchDashboard = async () => {
     try {
       const { data } = await axios.get(
-        "http://localhost:5000/api/commercial-dashboard",
+        "https://rentapp-api-vxdq.onrender.com/api/commercial-dashboard",
       );
 
       setDashboard(data.dashboard);

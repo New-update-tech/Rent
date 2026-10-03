@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/commercial-lease";
+const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-lease";
 
 // Get all leases
 export const getLeases = (params) => axios.get(`${API}/all`, { params });

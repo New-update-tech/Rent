@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000";
+const API_URL = "https://rentapp-api-vxdq.onrender.com";
 
 const DocumentRow = ({ title, file }) => {
   return (

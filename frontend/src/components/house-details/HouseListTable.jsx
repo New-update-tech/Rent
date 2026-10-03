@@ -8,7 +8,9 @@ const HouseList = () => {
   //fetch house
   const fetchHouses = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/house/list");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/house/list",
+      );
 
       setHouses(res.data.data || res.data);
     } catch (error) {
@@ -19,7 +21,9 @@ const HouseList = () => {
   //delete house
   const deleteHouse = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/house/delete/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/house/delete/${id}`,
+      );
 
       // 🔥 remove from UI instantly (no refresh needed)
       setHouses((prev) => prev.filter((h) => h._id !== id));

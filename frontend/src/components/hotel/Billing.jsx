@@ -62,7 +62,7 @@ const Billing = () => {
   const fetchGuests = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/guests",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
       );
 
       setGuests(response.data.data || []);
@@ -77,7 +77,7 @@ const Billing = () => {
   const fetchBills = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/billing",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/billing",
       );
 
       setBills(response.data.data || []);
@@ -274,13 +274,16 @@ const Billing = () => {
 
       if (editingBillId) {
         await axios.put(
-          `http://localhost:5000/api/hotel/billing/${editingBillId}`,
+          `https://rentapp-api-vxdq.onrender.com/api/hotel/billing/${editingBillId}`,
           billData,
         );
 
         alert("Bill updated successfully!");
       } else {
-        await axios.post("http://localhost:5000/api/hotel/billing", billData);
+        await axios.post(
+          "https://rentapp-api-vxdq.onrender.com/api/hotel/billing",
+          billData,
+        );
 
         alert("Bill created successfully!");
       }
@@ -307,7 +310,9 @@ const Billing = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/hotel/billing/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/billing/${id}`,
+      );
 
       alert("Bill deleted successfully!");
 
@@ -371,10 +376,13 @@ const Billing = () => {
     }
 
     try {
-      await axios.put(`http://localhost:5000/api/hotel/payment/${bill._id}`, {
-        paidAmount,
-        paymentMethod: bill.paymentMethod,
-      });
+      await axios.put(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/payment/${bill._id}`,
+        {
+          paidAmount,
+          paymentMethod: bill.paymentMethod,
+        },
+      );
 
       alert("Payment updated successfully");
 

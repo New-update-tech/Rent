@@ -4,7 +4,7 @@ const ProfileCard = ({ tenant, allocation }) => {
   return (
     <div className="bg-white rounded-2xl shadow-md p-6 flex items-center gap-6">
       <img
-        src={`http://localhost:5000/uploads/${tenant.photoFile}`}
+        src={`https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`}
         alt={tenant.tenantName}
         className="w-28 h-28 rounded-full object-cover border-4 border-blue-100"
       />

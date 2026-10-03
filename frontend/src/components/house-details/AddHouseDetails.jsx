@@ -120,11 +120,15 @@ const AddHouseDetails = ({ text, fecility }) => {
 
   const handleSubmit = async () => {
     try {
-      await axios.post("http://localhost:5000/api/house/add", form, {
-        headers: {
-          "Content-Type": "application/json",
+      await axios.post(
+        "https://rentapp-api-vxdq.onrender.com/api/house/add",
+        form,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
         },
-      });
+      );
       console.log("🏠 FINAL FORM:", form);
       alert("House added successfully");
 

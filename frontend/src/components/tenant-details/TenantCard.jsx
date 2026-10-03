@@ -6,7 +6,9 @@ const TenantCard = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/tenant/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
+      );
       setTenants(res.data.data);
     } catch (error) {
       if (error.response) {
@@ -34,7 +36,7 @@ const TenantCard = () => {
                 className="w-full h-full object-cover"
                 src={
                   tenant.photoFile
-                    ? `http://localhost:5000/uploads/${tenant.photoFile}`
+                    ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
                     : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
                 }
                 alt="tenant"

@@ -345,7 +345,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.gstCertificate ? (
                 <a
-                  href={`http://localhost:5000${tenant.gstCertificate}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${tenant.gstCertificate}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline"
@@ -361,7 +361,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.panDocument ? (
                 <a
-                  href={`http://localhost:5000${tenant.panDocument}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${tenant.panDocument}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline"
@@ -377,7 +377,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.incorporationCertificate ? (
                 <a
-                  href={`http://localhost:5000${tenant.incorporationCertificate}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${tenant.incorporationCertificate}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline"
@@ -393,7 +393,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.tradeLicense ? (
                 <a
-                  href={`http://localhost:5000${tenant.tradeLicense}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${tenant.tradeLicense}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline"
@@ -409,7 +409,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.idProofDocument ? (
                 <a
-                  href={`http://localhost:5000${tenant.idProofDocument}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${tenant.idProofDocument}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline"
@@ -425,7 +425,7 @@ const BusinessTenantProfile = () => {
 
               {tenant.companyLogo ? (
                 <img
-                  src={`http://localhost:5000${tenant.companyLogo}`}
+                  src={`https://rentapp-api-vxdq.onrender.com${tenant.companyLogo}`}
                   alt="Company Logo"
                   className="w-40 h-40 object-cover rounded-lg border"
                 />

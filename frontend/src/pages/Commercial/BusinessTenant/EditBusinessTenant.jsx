@@ -77,7 +77,7 @@ const EditBusinessTenant = () => {
   const fetchProperties = async () => {
     try {
       const { data } = await axios.get(
-        "http://localhost:5000/api/commercial-property/all",
+        "https://rentapp-api-vxdq.onrender.com/api/commercial-property/all",
       );
 
       setProperties(data.properties);

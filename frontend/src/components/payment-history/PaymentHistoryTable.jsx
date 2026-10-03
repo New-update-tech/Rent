@@ -16,13 +16,16 @@ const PaymentHistoryTable = () => {
 
   const fetchHistory = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/payment-history", {
-        params: {
-          search,
-          month,
-          paymentMethod: method,
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/payment-history",
+        {
+          params: {
+            search,
+            month,
+            paymentMethod: method,
+          },
         },
-      });
+      );
 
       setPayments(res.data.data);
     } catch (err) {

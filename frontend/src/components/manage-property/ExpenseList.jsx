@@ -38,7 +38,7 @@ const ExpenseList = () => {
   const fetchHouses = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/allocation/houses-status",
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
       );
 
       setHouses(response.data.data);
@@ -49,7 +49,9 @@ const ExpenseList = () => {
 
   const fetchExpenseData = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/sendoff/all");
+      const response = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/sendoff/all",
+      );
 
       setExpenseData(response.data.data);
       console.log(response.data.data);

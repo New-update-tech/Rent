@@ -29,7 +29,7 @@ const AddGuest = () => {
   const fetchGuests = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/guests",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
       );
 
       setGuests(response.data.data || []);
@@ -42,7 +42,9 @@ const AddGuest = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/hotel/rooms");
+      const response = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
+      );
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -119,13 +121,16 @@ const AddGuest = () => {
 
       if (editingGuestId) {
         await axios.put(
-          `http://localhost:5000/api/hotel/guests/${editingGuestId}`,
+          `https://rentapp-api-vxdq.onrender.com/api/hotel/guests/${editingGuestId}`,
           guestData,
         );
 
         alert("Guest updated successfully!");
       } else {
-        await axios.post("http://localhost:5000/api/hotel/guests", guestData);
+        await axios.post(
+          "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
+          guestData,
+        );
 
         alert("Guest added successfully!");
       }
@@ -149,7 +154,9 @@ const AddGuest = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/hotel/guests/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/guests/${id}`,
+      );
 
       alert("Guest deleted successfully!");
 

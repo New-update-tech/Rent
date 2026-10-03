@@ -70,7 +70,9 @@ const NewAllocation = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/tenant/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
+      );
       setTenants(res.data.data || []);
     } catch (error) {
       console.log(error);
@@ -79,7 +81,9 @@ const NewAllocation = () => {
 
   const fetchAllocations = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/allocation/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/all",
+      );
       setAllAllocations(res.data.data || []);
     } catch (error) {
       console.log(error);
@@ -105,7 +109,7 @@ const NewAllocation = () => {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/allocation/tenant/${selected._id}`,
+        `https://rentapp-api-vxdq.onrender.com/api/allocation/tenant/${selected._id}`,
       );
 
       setTableData(res.data.data || []);
@@ -174,7 +178,10 @@ const NewAllocation = () => {
 
       console.log("🚀 PAYLOAD:", payload); // DEBUG
 
-      await axios.post("http://localhost:5000/api/allocation/add", payload);
+      await axios.post(
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/add",
+        payload,
+      );
 
       toast.success("Allocation Added", {
         id: "allocation-success",
@@ -192,7 +199,9 @@ const NewAllocation = () => {
 
   const fetchHouses = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/house/list");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/house/list",
+      );
       setHouses(res.data.data || []);
     } catch (error) {
       console.log(error);
@@ -202,14 +211,16 @@ const NewAllocation = () => {
   /* ---------------- VACATE ---------------- */
   const markVacated = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/allocation/vacate/${id}`);
+      await axios.put(
+        `https://rentapp-api-vxdq.onrender.com/api/allocation/vacate/${id}`,
+      );
 
       toast.success("Tenant Vacated");
 
       fetchAllocations();
 
       const res = await axios.get(
-        `http://localhost:5000/api/allocation/tenant/${form.tenantId}`,
+        `https://rentapp-api-vxdq.onrender.com/api/allocation/tenant/${form.tenantId}`,
       );
 
       setTableData(res.data.data || []);

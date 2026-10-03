@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/commercial-maintenance";
+const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-maintenance";
 
 export const addMaintenance = (data) => axios.post(`${API}/add`, data);
 

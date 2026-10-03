@@ -6,9 +6,12 @@ const TotalRefund = () => {
   const [data, setData] = useState(null);
 
   const handleCalculate = async () => {
-    const res = await axios.post("http://localhost:5000/api/refund/create", {
-      sendoffId,
-    });
+    const res = await axios.post(
+      "https://rentapp-api-vxdq.onrender.com/api/refund/create",
+      {
+        sendoffId,
+      },
+    );
     setData(res.data.data);
   };
 

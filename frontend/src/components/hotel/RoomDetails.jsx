@@ -21,7 +21,9 @@ const RoomDetails = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/hotel/rooms");
+      const response = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
+      );
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -108,7 +110,9 @@ const RoomDetails = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/hotel/rooms/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${id}`,
+      );
 
       alert("Room deleted successfully!");
 
@@ -122,9 +126,12 @@ const RoomDetails = () => {
 
   const handleStatusChange = async (id, status) => {
     try {
-      await axios.put(`http://localhost:5000/api/hotel/rooms/${id}`, {
-        status,
-      });
+      await axios.put(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${id}`,
+        {
+          status,
+        },
+      );
 
       fetchRooms();
     } catch (error) {
@@ -148,14 +155,17 @@ const RoomDetails = () => {
       if (editingRoomId) {
         // UPDATE
         await axios.put(
-          `http://localhost:5000/api/hotel/rooms/${editingRoomId}`,
+          `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${editingRoomId}`,
           roomData,
         );
 
         alert("Room updated successfully!");
       } else {
         // CREATE
-        await axios.post("http://localhost:5000/api/hotel/rooms", roomData);
+        await axios.post(
+          "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
+          roomData,
+        );
 
         alert("Room added successfully!");
       }

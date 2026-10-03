@@ -10,7 +10,9 @@ const AllocationList = () => {
 
   const fetchAllocations = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/allocation/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/all",
+      );
 
       console.log("API DATA:", res.data);
 
@@ -22,7 +24,9 @@ const AllocationList = () => {
 
   const deleteAllocation = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/allocation/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/allocation/${id}`,
+      );
 
       // remove from UI instantly
       setData((prev) => prev.filter((item) => item._id !== id));

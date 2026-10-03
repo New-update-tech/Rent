@@ -139,7 +139,7 @@ const AddProperty = () => {
       // API
       // =========================
       const res = await axios.post(
-        "http://localhost:5000/api/commercial-property/add",
+        "https://rentapp-api-vxdq.onrender.com/api/commercial-property/add",
         data,
         {
           headers: {

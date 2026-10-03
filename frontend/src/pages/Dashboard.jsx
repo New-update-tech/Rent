@@ -23,7 +23,7 @@ const Dashboard = () => {
   const fetchHouses = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/allocation/houses-status",
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
       );
 
       setHouses(response.data.data);

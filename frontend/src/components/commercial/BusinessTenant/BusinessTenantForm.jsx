@@ -492,7 +492,7 @@ const BusinessTenantForm = ({
               formData.gstCertificate &&
               typeof formData.gstCertificate === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.gstCertificate}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.gstCertificate}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"
@@ -522,7 +522,7 @@ const BusinessTenantForm = ({
               formData.incorporationCertificate &&
               typeof formData.incorporationCertificate === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.incorporationCertificate}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.incorporationCertificate}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"
@@ -554,7 +554,7 @@ const BusinessTenantForm = ({
               formData.incorporationCertificate &&
               typeof formData.incorporationCertificate === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.incorporationCertificate}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.incorporationCertificate}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"
@@ -584,7 +584,7 @@ const BusinessTenantForm = ({
               formData.tradeLicense &&
               typeof formData.tradeLicense === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.tradeLicense}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.tradeLicense}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"
@@ -614,7 +614,7 @@ const BusinessTenantForm = ({
               formData.companyLogo &&
               typeof formData.companyLogo === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.companyLogo}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.companyLogo}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"
@@ -645,7 +645,7 @@ const BusinessTenantForm = ({
               formData.idProofDocument &&
               typeof formData.idProofDocument === "string" && (
                 <a
-                  href={`http://localhost:5000${formData.idProofDocument}`}
+                  href={`https://rentapp-api-vxdq.onrender.com${formData.idProofDocument}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 underline block mb-2"

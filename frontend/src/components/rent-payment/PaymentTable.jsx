@@ -17,7 +17,9 @@ const PaymentTable = () => {
 
   const fetchPayments = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/rent-payment");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/rent-payment",
+      );
 
       res.data.data.forEach((payment) => {
         console.log("Payment ID:", payment._id, payment);

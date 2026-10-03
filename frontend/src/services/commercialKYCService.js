@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/commercial-kyc";
+const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-kyc";
 
 export const getAllKYC = () => axios.get(`${API}/all`);
 

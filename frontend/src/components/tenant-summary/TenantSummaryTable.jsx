@@ -19,7 +19,9 @@ const TenantSummaryTable = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/tenant/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
+      );
 
       setTenants(res.data.data);
     } catch (error) {
@@ -114,7 +116,7 @@ const TenantSummaryTable = () => {
                       <img
                         src={
                           tenant.photoFile
-                            ? `http://localhost:5000/uploads/${tenant.photoFile}`
+                            ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
                             : "https://ui-avatars.com/api/?name=" +
                               tenant.tenantName
                         }

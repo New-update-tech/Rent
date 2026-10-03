@@ -10,7 +10,7 @@ const CheckOut = () => {
   const fetchGuests = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/guests",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
       );
 
       setGuests(response.data.data || []);
@@ -34,7 +34,7 @@ const CheckOut = () => {
 
     try {
       await axios.post(
-        `http://localhost:5000/api/hotel/check-out/${guest._id}`,
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/check-out/${guest._id}`,
       );
 
       alert("Guest checked out successfully!");

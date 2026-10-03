@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/commercial-property";
+const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-property";
 
 // Get all properties
 export const getProperties = (params) => axios.get(`${API}/all`, { params });

@@ -30,7 +30,7 @@ const ResidentialPaymentForm = ({ payment, onClose, onSuccess }) => {
   const handleSubmit = async () => {
     try {
       const res = await axios.post(
-        "http://localhost:5000/api/rent-payment/receive",
+        "https://rentapp-api-vxdq.onrender.com/api/rent-payment/receive",
         {
           allocationId: payment.allocationId,
           amount: Number(formData.amount),

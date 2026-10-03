@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/business-tenant";
+const API = "https://rentapp-api-vxdq.onrender.com/api/business-tenant";
 
 export const addBusinessTenant = (data) => {
   return axios.post(`${API}/add`, data);
@@ -22,7 +22,7 @@ export const updateBusinessTenant = async (id, data) => {
 
 // export const deleteBusinessTenant = async (id) => {
 //   return await axios.delete(
-//     `http://localhost:5000/api/business-tenant/delete/${id}`,
+//     `https://rentapp-api-vxdq.onrender.com/api/business-tenant/delete/${id}`,
 //   );
 // };
 

@@ -10,7 +10,9 @@ const TenantList = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/tenant/list");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/tenant/list",
+      );
       console.log(res.data);
       setTenants(res.data);
     } catch (error) {
@@ -22,13 +24,15 @@ const TenantList = () => {
     const confirmDelete = window.confirm("Delete this tenant?");
     if (!confirmDelete) return;
 
-    await axios.delete(`http://localhost:5000/api/tenant/${id}`);
+    await axios.delete(
+      `https://rentapp-api-vxdq.onrender.com/api/tenant/${id}`,
+    );
     fetchTenants();
   };
 
   const handleUpdate = async () => {
     await axios.put(
-      `http://localhost:5000/api/tenant/${editData._id}`,
+      `https://rentapp-api-vxdq.onrender.com/api/tenant/${editData._id}`,
       editData,
     );
 
@@ -132,7 +136,7 @@ const TenantList = () => {
                     <img
                       src={
                         tenant.photoFile
-                          ? `http://localhost:5000/uploads/${tenant.photoFile}`
+                          ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
                           : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
                       }
                       alt="tenant"

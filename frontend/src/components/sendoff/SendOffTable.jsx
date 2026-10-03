@@ -98,7 +98,9 @@ Status: ${item.status}
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/sendoff/delete/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/sendoff/delete/${id}`,
+      );
 
       toast.success("Deleted successfully");
 

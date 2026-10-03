@@ -19,7 +19,7 @@ const HotelDashboard = () => {
   const fetchDashboard = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/dashboard",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/dashboard",
       );
 
       setDashboard(response.data.data);

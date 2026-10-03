@@ -1,5 +1,5 @@
 import axios from "axios";
 
-const API = "http://localhost:5000/api/commercial-report";
+const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-report";
 
 export const getCommercialDashboard = () => axios.get(`${API}/dashboard`);

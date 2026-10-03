@@ -26,7 +26,7 @@ const Housekeeping = () => {
   const fetchTasks = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/hotel/housekeeping",
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping",
       );
 
       setTasks(response.data.data || []);
@@ -39,7 +39,9 @@ const Housekeeping = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get("http://localhost:5000/api/hotel/rooms");
+      const response = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
+      );
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -101,14 +103,14 @@ const Housekeeping = () => {
     try {
       if (editingTaskId) {
         await axios.put(
-          `http://localhost:5000/api/hotel/housekeeping/${editingTaskId}`,
+          `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${editingTaskId}`,
           formData,
         );
 
         alert("Housekeeping task updated successfully!");
       } else {
         await axios.post(
-          "http://localhost:5000/api/hotel/housekeeping",
+          "https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping",
           formData,
         );
 
@@ -137,7 +139,9 @@ const Housekeeping = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/hotel/housekeeping/${id}`);
+      await axios.delete(
+        `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${id}`,
+      );
 
       alert("Task deleted successfully!");
 
@@ -294,7 +298,7 @@ const Housekeeping = () => {
                         onChange={async (e) => {
                           try {
                             await axios.put(
-                              `http://localhost:5000/api/hotel/housekeeping/${task._id}`,
+                              `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${task._id}`,
                               {
                                 status: e.target.value,
                               },

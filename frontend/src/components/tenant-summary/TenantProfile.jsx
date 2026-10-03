@@ -18,7 +18,7 @@ const TenantProfile = () => {
   const fetchSummary = async () => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/tenant/summary/${id}`,
+        `https://rentapp-api-vxdq.onrender.com/api/tenant/summary/${id}`,
       );
 
       setSummary(res.data.data);
@@ -78,7 +78,7 @@ const TenantProfile = () => {
           <img
             src={
               tenant.photoFile
-                ? `http://localhost:5000/uploads/${tenant.photoFile}`
+                ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
                 : "https://ui-avatars.com/api/?name=" + tenant.tenantName
             }
             alt=""
@@ -285,7 +285,7 @@ const TenantProfile = () => {
               {doc.file ? (
                 <div className="flex gap-3 mt-4">
                   <a
-                    href={`http://localhost:5000/uploads/${doc.file}`}
+                    href={`https://rentapp-api-vxdq.onrender.com/uploads/${doc.file}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
@@ -294,7 +294,7 @@ const TenantProfile = () => {
                   </a>
 
                   <a
-                    href={`http://localhost:5000/uploads/${doc.file}`}
+                    href={`https://rentapp-api-vxdq.onrender.com/uploads/${doc.file}`}
                     download
                     className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
                   >

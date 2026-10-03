@@ -210,7 +210,7 @@ export const updateAllocation = async (req, res) => {
 //   if (!window.confirm("Are you sure you want to delete?")) return;
 
 //   try {
-//     await axios.delete(`http://localhost:5000/api/allocation/delete/${id}`);
+//     await axios.delete(`https://rentapp-api-vxdq.onrender.com/api/allocation/delete/${id}`);
 
 //     toast.success("Deleted successfully");
 //     fetchAllocations();

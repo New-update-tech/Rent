@@ -98,7 +98,9 @@ const SendOffKeyPage = (text) => {
 
   const fetchAllocations = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/allocation/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/allocation/all",
+      );
 
       setAllocations(res.data.data || []);
     } catch (error) {
@@ -234,7 +236,9 @@ Status: ${item.status}`,
 
   const fetchSendOffs = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/sendoff/all");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/sendoff/all",
+      );
 
       setSendOffs(res.data.data || []);
     } catch (error) {
@@ -275,7 +279,10 @@ Status: ${item.status}`,
         tenantCollectible,
       };
 
-      await axios.post("http://localhost:5000/api/sendoff/create", payload);
+      await axios.post(
+        "https://rentapp-api-vxdq.onrender.com/api/sendoff/create",
+        payload,
+      );
 
       await fetchSendOffs();
 

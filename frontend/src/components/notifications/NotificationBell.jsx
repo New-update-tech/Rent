@@ -8,7 +8,9 @@ const NotificationBell = () => {
 
   const fetchNotifications = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/notifications");
+      const res = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/notifications",
+      );
 
       setNotifications(res.data.notifications);
     } catch (err) {
@@ -24,7 +26,9 @@ const NotificationBell = () => {
 
   const markAsRead = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/notifications/${id}/read`);
+      await axios.put(
+        `https://rentapp-api-vxdq.onrender.com/api/notifications/${id}/read`,
+      );
 
       // Update UI instantly
       setNotifications((prev) =>

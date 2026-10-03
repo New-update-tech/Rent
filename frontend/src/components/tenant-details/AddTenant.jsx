@@ -63,7 +63,7 @@ const AddTenant = ({ onClose, text }) => {
       console.log(form);
 
       const res = await axios.post(
-        "http://localhost:5000/api/tenant/add",
+        "https://rentapp-api-vxdq.onrender.com/api/tenant/add",
         formData,
       );
 
