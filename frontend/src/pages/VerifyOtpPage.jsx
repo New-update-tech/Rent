@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSignIn } from "@clerk/clerk-react";
 import successAnimation from "../assets/success.json";
-import Lottie from "lottie-react";
+import { Lottie } from "lottie-react";
 
 const VerifyOtpPage = () => {
   const navigate = useNavigate();
