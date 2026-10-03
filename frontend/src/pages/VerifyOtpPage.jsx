@@ -2,8 +2,8 @@ import OTPInput from "../components/auth/OTPInput";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSignIn } from "@clerk/clerk-react";
-import successAnimation from "../assets/success.json";
-import { Lottie } from "lottie-react";
+// import successAnimation from "../assets/success.json";
+// import { Lottie } from "lottie-react";
 
 const VerifyOtpPage = () => {
   const navigate = useNavigate();
@@ -11,7 +11,7 @@ const VerifyOtpPage = () => {
 
   const [otp, setOtp] = useState([]);
   const [timer, setTimer] = useState(50);
-  const [success, setSuccess] = useState(false);
+  // const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     if (timer === 0) return;
@@ -51,7 +51,7 @@ const VerifyOtpPage = () => {
           session: result.createdSessionId,
         });
 
-        setSuccess(true);
+        // setSuccess(true);
 
         setTimeout(() => {
           navigate("/dashboard", {
@@ -93,23 +93,23 @@ const VerifyOtpPage = () => {
     }
   };
 
-  if (success) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen text-center">
-        <div className="w-44 h-44">
-          <Lottie animationData={successAnimation} loop={false} />
-        </div>
+  // if (success) {
+  //   return (
+  //     <div className="flex flex-col items-center justify-center min-h-screen text-center">
+  //       <div className="w-44 h-44">
+  //         <Lottie animationData={successAnimation} loop={false} />
+  //       </div>
 
-        <h2 className="text-2xl font-bold mt-4 text-white">
-          Verification Successful 🎉
-        </h2>
+  //       <h2 className="text-2xl font-bold mt-4 text-white">
+  //         Verification Successful 🎉
+  //       </h2>
 
-        <p className="text-gray-400 text-sm mt-2">
-          Redirecting to dashboard...
-        </p>
-      </div>
-    );
-  }
+  //       <p className="text-gray-400 text-sm mt-2">
+  //         Redirecting to dashboard...
+  //       </p>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#1e3c42] px-4">
