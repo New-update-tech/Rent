@@ -3,9 +3,23 @@ import Allocation from "../models/Allocation.js";
 import House from "../models/House.js";
 import { createNotification } from "../utils/createNotification.js";
 
+// =====================================================
+// ADD TENANT
+// =====================================================
 export const addTenant = async (req, res) => {
   try {
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
     const newTenant = new Tenant({
+      userId,
+
       tenantName: req.body.tenantName,
       phone: req.body.phone,
       relativeNumber: req.body.relativeNumber,
@@ -31,12 +45,14 @@ export const addTenant = async (req, res) => {
     });
 
     await newTenant.save();
-    await { createNotification }({
+
+    await createNotification({
       title: "New Tenant Added",
       message: `${newTenant.tenantName} has been added successfully.`,
       type: "Tenant",
       priority: "Low",
       tenantId: newTenant._id,
+      userId,
     });
 
     res.status(201).json({
@@ -44,10 +60,12 @@ export const addTenant = async (req, res) => {
       message: "Tenant Added Successfully",
       data: newTenant,
     });
+
     console.log(req.body);
     console.log(req.files);
   } catch (error) {
     console.log("🔥 MESSAGE:", error.message);
+
     res.status(500).json({
       success: false,
       message: error.message,
@@ -55,9 +73,27 @@ export const addTenant = async (req, res) => {
   }
 };
 
+// =====================================================
+// GET TENANT LIST
+// =====================================================
 export const getTenantList = async (req, res) => {
   try {
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
     const tenants = await Tenant.aggregate([
+      {
+        $match: {
+          userId,
+        },
+      },
+
       {
         $lookup: {
           from: "allocations",
@@ -66,35 +102,59 @@ export const getTenantList = async (req, res) => {
           as: "allocation",
         },
       },
+
       {
         $unwind: {
           path: "$allocation",
           preserveNullAndEmptyArrays: true,
         },
       },
+
       {
         $addFields: {
           totalMembers: "$allocation.totalMembers",
           rentAmount: "$allocation.rentAmount",
         },
       },
+
       {
         $project: {
           allocation: 0,
         },
       },
     ]);
-    console.log(JSON.stringify(tenants, null, 2));
-    res.json(tenants);
+
+    res.status(200).json({
+      success: true,
+      data: tenants,
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
   }
 };
 
-//get all tenants
+// =====================================================
+// GET ALL TENANTS
+// =====================================================
 export const getAllTenants = async (req, res) => {
   try {
-    const tenants = await Tenant.find().sort({ createdAt: -1 });
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const tenants = await Tenant.find({ userId }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({
       success: true,
@@ -108,15 +168,29 @@ export const getAllTenants = async (req, res) => {
   }
 };
 
-//get single tenant
+// =====================================================
+// GET SINGLE TENANT
+// =====================================================
 export const getTenantById = async (req, res) => {
   try {
-    const tenant = await Tenant.findById(req.params.id);
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const tenant = await Tenant.findOne({
+      _id: req.params.id,
+      userId,
+    });
 
     if (!tenant) {
       return res.status(404).json({
         success: false,
-        message: "tenant not found",
+        message: "Tenant not found",
       });
     }
 
@@ -132,13 +206,33 @@ export const getTenantById = async (req, res) => {
   }
 };
 
-//update tenant
+// =====================================================
+// UPDATE TENANT
+// =====================================================
 export const updateTenant = async (req, res) => {
   try {
-    const updatedTenant = await Tenant.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true },
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const updatedTenant = await Tenant.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId,
+      },
+      {
+        ...req.body,
+        userId,
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
     );
 
     if (!updatedTenant) {
@@ -161,10 +255,24 @@ export const updateTenant = async (req, res) => {
   }
 };
 
-//delete tenant
+// =====================================================
+// DELETE TENANT
+// =====================================================
 export const deleteTenant = async (req, res) => {
   try {
-    const deletedTenant = await Tenant.findByIdAndDelete(req.params.id);
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const deletedTenant = await Tenant.findOneAndDelete({
+      _id: req.params.id,
+      userId,
+    });
 
     if (!deletedTenant) {
       return res.status(404).json({
@@ -185,13 +293,26 @@ export const deleteTenant = async (req, res) => {
   }
 };
 
-// Get complete tenant summary
+// =====================================================
+// GET COMPLETE TENANT SUMMARY
+// =====================================================
 export const getTenantSummary = async (req, res) => {
   try {
+    const userId = req.auth?.userId;
     const { id } = req.params;
 
-    // Get Tenant
-    const tenant = await Tenant.findById(id);
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    // Get only the logged-in user's tenant
+    const tenant = await Tenant.findOne({
+      _id: id,
+      userId,
+    });
 
     if (!tenant) {
       return res.status(404).json({
@@ -200,7 +321,7 @@ export const getTenantSummary = async (req, res) => {
       });
     }
 
-    // Get Allocation + House
+    // Get allocation belonging to this tenant
     const allocation = await Allocation.findOne({
       tenantId: id,
     }).populate("houseId");

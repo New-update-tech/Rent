@@ -1,16 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "react-router-dom";
-import { FaUserCircle } from "react-icons/fa";
-import {
-  useUser,
-  useClerk,
-  UserButton,
-  SignedOut,
-  SignInButton,
-  SignedIn,
-} from "@clerk/clerk-react";
+import { useUser, UserButton, SignedOut, SignedIn } from "@clerk/clerk-react";
 
 const slides = [
   {
@@ -34,18 +25,19 @@ const slides = [
 const Onboardings = () => {
   const [index, setIndex] = useState(0);
   const navigate = useNavigate();
-  const { openSignIn, openSignUp } = useClerk();
+  const { isSignedIn } = useUser();
 
   useEffect(() => {
     const interval = setInterval(() => {
       setIndex((prev) => (prev + 1) % slides.length);
     }, 2500);
+
     return () => clearInterval(interval);
   }, []);
 
   return (
     <div className="relative min-h-screen bg-linear-to-br from-[#1e3c42] to-[#2c5364] overflow-hidden">
-      {/* ✅ Background Image (SAFE) */}
+      {/* Background Image */}
       <div
         className="absolute inset-0 opacity-30 pointer-events-none"
         style={{
@@ -55,36 +47,27 @@ const Onboardings = () => {
         }}
       ></div>
 
-      {/* ✅ MAIN CONTENT (Always Clickable) */}
+      {/* Main Content */}
       <div className="relative z-10 px-10 py-6">
         {/* Navbar */}
         <div className="flex justify-between items-center">
           <h1 className="text-white font-bold tracking-wide">RENT MANAGER</h1>
 
           <div className="space-x-3">
-            <SignedOut>
-              <SignInButton
-                className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block"
-                mode="redirect"
-                forceRedirectUrl="/dashboard"
-              />
-            </SignedOut>
+            {/* User already logged in */}
             <SignedIn>
-              <UserButton className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block" />
+              <UserButton />
             </SignedIn>
-            {/* <Link
-              to="/sign-in"
-              className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition inline-block"
-            >
-              Login
-            </Link> */}
 
-            {/* <Link
-              to="/sign-up"
-              className="bg-blue-500 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition inline-block"
-            >
-              Get Started
-            </Link> */}
+            {/* User not logged in */}
+            <SignedOut>
+              <button
+                onClick={() => navigate("/login")}
+                className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition"
+              >
+                Login
+              </button>
+            </SignedOut>
           </div>
         </div>
 
@@ -112,14 +95,16 @@ const Onboardings = () => {
 
             {/* Main Button */}
             <button
-              onClick={openSignUp}
+              onClick={() => navigate("/login")}
               className="mt-10 bg-blue-500 px-6 py-3 rounded-lg text-white hover:bg-blue-700 transition"
             >
               Get Started
             </button>
+
             <div className="flex justify-center items-center">
               <img
                 src="/house.svg"
+                alt="House"
                 className="w-130 h-90 translate-y-5 pointer-events-none"
               />
             </div>

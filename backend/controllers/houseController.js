@@ -1,11 +1,26 @@
 import House from "../models/House.js";
 
-//add house
+// ===============================
+// ADD HOUSE
+// ===============================
 export const addHouse = async (req, res) => {
   try {
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
     const houseData = req.body;
 
-    const newHouse = new House(houseData);
+    const newHouse = new House({
+      ...houseData,
+      userId,
+    });
+
     await newHouse.save();
 
     res.status(201).json({
@@ -21,10 +36,23 @@ export const addHouse = async (req, res) => {
   }
 };
 
-//get all house
+// ===============================
+// GET ALL HOUSES FOR LOGGED-IN USER
+// ===============================
 export const getAllHouses = async (req, res) => {
   try {
-    const houses = await House.find().sort({ createdAt: -1 });
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const houses = await House.find({ userId }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({
       success: true,
@@ -38,10 +66,24 @@ export const getAllHouses = async (req, res) => {
   }
 };
 
-//get single house
+// ===============================
+// GET SINGLE HOUSE
+// ===============================
 export const getHouseById = async (req, res) => {
   try {
-    const house = await House.findById(req.params.id);
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const house = await House.findOne({
+      _id: req.params.id,
+      userId,
+    });
 
     if (!house) {
       return res.status(404).json({
@@ -62,13 +104,33 @@ export const getHouseById = async (req, res) => {
   }
 };
 
-//update house
+// ===============================
+// UPDATE HOUSE
+// ===============================
 export const updateHouse = async (req, res) => {
   try {
-    const updatedHouse = await House.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true },
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const updatedHouse = await House.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId,
+      },
+      {
+        ...req.body,
+        userId, // 🔐 prevent changing owner
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
     );
 
     if (!updatedHouse) {
@@ -91,10 +153,24 @@ export const updateHouse = async (req, res) => {
   }
 };
 
-//delete house
+// ===============================
+// DELETE HOUSE
+// ===============================
 export const deleteHouse = async (req, res) => {
   try {
-    const deletedHouse = await House.findByIdAndDelete(req.params.id);
+    const userId = req.auth?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please login.",
+      });
+    }
+
+    const deletedHouse = await House.findOneAndDelete({
+      _id: req.params.id,
+      userId,
+    });
 
     if (!deletedHouse) {
       return res.status(404).json({
@@ -114,4 +190,3 @@ export const deleteHouse = async (req, res) => {
     });
   }
 };
-// export { addHouse, getAllHouses, getHouseById, updateHouse, deleteHouse };

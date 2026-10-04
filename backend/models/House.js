@@ -2,6 +2,13 @@ import mongoose from "mongoose";
 
 const houseSchema = new mongoose.Schema(
   {
+    // 🔐 Owner of this house
+    userId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+
     houseNumber: { type: String, required: true },
     address: { type: String, required: true },
     doorNumber: { type: String, required: true },

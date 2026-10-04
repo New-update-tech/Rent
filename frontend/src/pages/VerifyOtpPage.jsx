@@ -39,7 +39,7 @@ const VerifyOtpPage = () => {
         return;
       }
 
-      const result = await signIn.attemptFirstFactor({
+      const result = await signIn.attemptSecondFactor({
         strategy: "email_code",
         code,
       });
@@ -70,7 +70,7 @@ const VerifyOtpPage = () => {
     try {
       if (!signIn) return;
 
-      const emailFactor = signIn.supportedFirstFactors?.find(
+      const emailFactor = signIn.supportedSecondFactors?.find(
         (factor) => factor.strategy === "email_code",
       );
 

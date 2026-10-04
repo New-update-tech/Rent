@@ -70,8 +70,8 @@ const App = () => {
       <Toaster position="top-right" />
       <Routes>
         <Route path="/" element={<Onboardings />} />
-        {/* <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUpPage />} /> */}
+
+        {/* <Route path="/signup" element={<SignUpPage />} /> */}
         <Route
           path="/sign-in/*"
           element={

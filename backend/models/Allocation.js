@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const allocationSchema = new mongoose.Schema(
   {
+    userId: {
+      type: String,
+      required: true,
+      index: true,
+    },
     // Link with tenant collection
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,

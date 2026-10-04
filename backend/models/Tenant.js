@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const tenantSchema = new mongoose.Schema(
   {
+    // 🔐 Owner of this tenant record
+    userId: {
+      type: String,
+      required: true,
+      index: true,
+    },
     tenantName: { type: String, required: true },
     phone: { type: String, required: true },
     relativeNumber: { type: String },

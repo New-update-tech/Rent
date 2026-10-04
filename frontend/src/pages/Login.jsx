@@ -23,13 +23,13 @@ const Login = () => {
 
       console.log("Sign-in result:", result);
 
-      // If password authentication requires email OTP
-      const emailFactor = result.supportedFirstFactors?.find(
+      // Step 2: Check whether Email OTP is required
+      const emailFactor = result.supportedSecondFactors?.find(
         (factor) => factor.strategy === "email_code",
       );
 
       if (emailFactor) {
-        await signIn.prepareFirstFactor({
+        await signIn.prepareSecondFactor({
           strategy: "email_code",
           emailAddressId: emailFactor.emailAddressId,
         });
@@ -39,13 +39,15 @@ const Login = () => {
         return;
       }
 
-      // If no OTP is required and login is already complete
+      // Step 3: If no OTP is required
       if (result.status === "complete") {
         await signIn.setActive({
           session: result.createdSessionId,
         });
 
-        navigate("/dashboard", { replace: true });
+        navigate("/dashboard", {
+          replace: true,
+        });
       }
     } catch (err) {
       console.error("Login error:", err);
