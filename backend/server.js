@@ -32,23 +32,27 @@ import hotelDashboardRoutes from "./routes/hotelDashboardRoutes.js";
 import hotelCheckInRoutes from "./routes/hotelCheckInRoutes.js";
 import hotelCheckOutRoutes from "./routes/hotelCheckOutRoutes.js";
 import hotelPaymentRoute from "./routes/hotelPaymentRoute.js";
-
 import path from "path";
 
+dotenv.config({ path: "backend/config/config.env" });
+const port = process.env.PORT || 3000;
+app.use(cors());
 app.use(express.json());
+app.use(clerkMiddleware()); //clerk middleware for authentication
+app.use((req, res, next) => {
+  console.log("🔥 AFTER CLERK:", {
+    path: req.path,
+    method: req.method,
+    userId: req.auth?.userId,
+  });
+
+  next();
+});
 
 app.use(
   "/uploads",
   express.static(path.join(process.cwd(), "backend", "uploads")),
 );
-
-dotenv.config({ path: "backend/config/config.env" });
-const port = process.env.PORT || 3000;
-
-app.use(cors());
-//middleware setup
-app.use(express.json());
-app.use(clerkMiddleware()); //clerk middleware for authentication
 
 app.use("/api/clerk", clerkWebhooks);
 app.use("/api/tenant", tenantRoutes);
