@@ -42,13 +42,15 @@ app.use(express.json());
 app.use(clerkMiddleware()); //clerk middleware for authentication
 app.get("/api/auth-test", (req, res) => {
   console.log("🔥 AUTH TEST CALLED");
-  console.log("🔥 AUTH OBJECT:", req.auth);
-  console.log("🔥 AUTH USER ID:", req.auth?.userId);
+
+  const { userId } = req.auth();
+
+  console.log("🔥 AUTH USER ID:", userId);
 
   res.json({
     success: true,
-    userId: req.auth?.userId || null,
-    authenticated: !!req.auth?.userId,
+    userId: userId || null,
+    authenticated: !!userId,
   });
 });
 app.use((req, res, next) => {

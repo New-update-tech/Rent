@@ -8,8 +8,8 @@ import { createNotification } from "../utils/createNotification.js";
 // =====================================================
 export const addTenant = async (req, res) => {
   try {
-    console.log("AUTH:", req.auth);
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    console.log("🔥 AUTH USER ID:", userId);
 
     if (!userId) {
       return res.status(401).json({
@@ -79,7 +79,7 @@ export const addTenant = async (req, res) => {
 // =====================================================
 export const getTenantList = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
@@ -144,10 +144,11 @@ export const getTenantList = async (req, res) => {
 // =====================================================
 export const getAllTenants = async (req, res) => {
   console.log("🔥 getAllTenants CALLED");
-  console.log("🔥 AUTH:", req.auth);
-  console.log("🔥 AUTH USER ID:", req.auth?.userId);
+
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+
+    console.log("🔥 AUTH USER ID:", userId);
 
     if (!userId) {
       return res.status(401).json({
@@ -165,6 +166,8 @@ export const getAllTenants = async (req, res) => {
       data: tenants,
     });
   } catch (error) {
+    console.error("Get all tenants error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message,
@@ -177,7 +180,7 @@ export const getAllTenants = async (req, res) => {
 // =====================================================
 export const getTenantById = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
@@ -215,7 +218,7 @@ export const getTenantById = async (req, res) => {
 // =====================================================
 export const updateTenant = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
@@ -302,7 +305,7 @@ export const deleteTenant = async (req, res) => {
 // =====================================================
 export const getTenantSummary = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
     const { id } = req.params;
 
     if (!userId) {
@@ -328,8 +331,8 @@ export const getTenantSummary = async (req, res) => {
     // Get allocation belonging to this tenant
     const allocation = await Allocation.findOne({
       tenantId: id,
+      userId,
     }).populate("houseId");
-
     res.status(200).json({
       success: true,
       data: {
