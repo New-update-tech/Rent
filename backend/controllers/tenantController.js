@@ -143,8 +143,10 @@ export const getTenantList = async (req, res) => {
 // GET ALL TENANTS
 // =====================================================
 export const getAllTenants = async (req, res) => {
+  console.log("🔥 getAllTenants CALLED");
+  console.log("🔥 AUTH:", req.auth);
+  console.log("🔥 AUTH USER ID:", req.auth?.userId);
   try {
-    console.log("AUTH:", req.auth);
     const userId = req.auth?.userId;
 
     if (!userId) {
