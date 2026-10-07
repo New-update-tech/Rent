@@ -40,11 +40,8 @@ app.use(cors());
 app.use(express.json());
 app.use(clerkMiddleware()); //clerk middleware for authentication
 app.use((req, res, next) => {
-  console.log("🔥 AFTER CLERK:", {
-    path: req.path,
-    method: req.method,
-    userId: req.auth?.userId,
-  });
+  console.log("🔥 REQUEST:", req.method, req.originalUrl);
+  console.log("🔥 USER:", req.auth?.userId);
 
   next();
 });
