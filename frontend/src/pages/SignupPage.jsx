@@ -191,7 +191,7 @@ const SignupPage = () => {
               Already have an account?{" "}
               <span
                 className="text-green-400 cursor-pointer underline"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/sign-in")}
               >
                 Login
               </span>
@@ -203,7 +203,7 @@ const SignupPage = () => {
             Already have an account?{" "}
             <span
               className="text-green-400 cursor-pointer"
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/sign-in")}
             >
               Login
             </span>

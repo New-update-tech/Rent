@@ -62,7 +62,7 @@ const Onboardings = () => {
             {/* User not logged in */}
             <SignedOut>
               <button
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/sign-in")}
                 className="border border-white text-white px-5 py-2 rounded-lg hover:bg-white hover:text-black transition"
               >
                 Login
@@ -95,7 +95,7 @@ const Onboardings = () => {
 
             {/* Main Button */}
             <button
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/sign-in")}
               className="mt-10 bg-blue-500 px-6 py-3 rounded-lg text-white hover:bg-blue-700 transition"
             >
               Get Started
