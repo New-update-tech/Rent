@@ -35,6 +35,7 @@ import hotelPaymentRoute from "./routes/hotelPaymentRoute.js";
 import path from "path";
 
 dotenv.config({ path: "backend/config/config.env" });
+console.log("🔥 CLERK SECRET EXISTS:", !!process.env.CLERK_SECRET_KEY);
 const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
