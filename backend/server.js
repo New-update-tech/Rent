@@ -40,6 +40,17 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 app.use(clerkMiddleware()); //clerk middleware for authentication
+app.get("/api/auth-test", (req, res) => {
+  console.log("🔥 AUTH TEST CALLED");
+  console.log("🔥 AUTH OBJECT:", req.auth);
+  console.log("🔥 AUTH USER ID:", req.auth?.userId);
+
+  res.json({
+    success: true,
+    userId: req.auth?.userId || null,
+    authenticated: !!req.auth?.userId,
+  });
+});
 app.use((req, res, next) => {
   console.log("🔥 REQUEST:", req.method, req.originalUrl);
   console.log("🔥 USER:", req.auth?.userId);

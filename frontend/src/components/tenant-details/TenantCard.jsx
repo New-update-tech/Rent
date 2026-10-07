@@ -10,6 +10,19 @@ const TenantCard = () => {
     try {
       const token = await getToken();
 
+      console.log("🔥 TOKEN EXISTS:", !!token);
+
+      const authTest = await axios.get(
+        "https://rentapp-api-vxdq.onrender.com/api/auth-test",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      console.log("🔥 AUTH TEST RESPONSE:", authTest.data);
+
       console.log("Clerk token exists:", !!token);
 
       const res = await axios.get(
