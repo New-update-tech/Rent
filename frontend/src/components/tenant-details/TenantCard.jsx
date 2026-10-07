@@ -1,14 +1,26 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useAuth } from "@clerk/clerk-react";
 
 const TenantCard = () => {
   const [tenants, setTenants] = useState([]);
+  const { getToken } = useAuth();
 
   const fetchTenants = async () => {
     try {
+      const token = await getToken();
+
+      console.log("Clerk token exists:", !!token);
+
       const res = await axios.get(
         "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
       );
+
       setTenants(res.data.data);
     } catch (error) {
       if (error.response) {
@@ -19,6 +31,7 @@ const TenantCard = () => {
       }
     }
   };
+
   useEffect(() => {
     fetchTenants();
   }, []);

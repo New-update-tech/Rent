@@ -5,7 +5,7 @@ import UploadFile from "./UploadFile";
 import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
 import axios from "axios";
-import { useBusiness } from "../../context/BusinessContext";
+import { useAuth } from "@clerk/clerk-react";
 
 const AddTenant = ({ onClose, text }) => {
   const [form, setForm] = useState({
@@ -30,6 +30,7 @@ const AddTenant = ({ onClose, text }) => {
   const [rationFile, setRationFile] = useState(null);
   const [idFile, setIdFile] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
+  const { getToken } = useAuth();
 
   const handleChange = (e) => {
     setForm({
@@ -56,15 +57,17 @@ const AddTenant = ({ onClose, text }) => {
       formData.append("rationFile", rationFile);
       formData.append("idFile", idFile);
       formData.append("photoFile", photoFile);
-      console.log("Aadhar:", aadharFile);
-      console.log("PAN:", panFile);
-      console.log("Photo:", photoFile);
 
-      console.log(form);
-
+      const token = await getToken();
+      console.log("Clerk token exists:", !!token);
       const res = await axios.post(
         "https://rentapp-api-vxdq.onrender.com/api/tenant/add",
         formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
       );
 
       setForm({

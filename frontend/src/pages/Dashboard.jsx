@@ -10,20 +10,29 @@ import Overview from "../components/house360/Overview";
 import axios from "axios";
 import BusinessTypeModal from "../components/Business/BusinessTypeModal";
 import { useBusiness } from "../context/BusinessContext";
+import { useAuth } from "@clerk/clerk-react";
 
 const Dashboard = () => {
   const [houses, setHouses] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState("");
   const { businessType, changeBusiness } = useBusiness();
+  const { getToken } = useAuth();
 
   useEffect(() => {
     fetchHouses();
-  }, []);
+  }, [getToken]);
 
   const fetchHouses = async () => {
     try {
+      const token = await getToken();
+
       const response = await axios.get(
         "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
       );
 
       setHouses(response.data.data);

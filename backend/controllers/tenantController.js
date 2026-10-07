@@ -8,6 +8,7 @@ import { createNotification } from "../utils/createNotification.js";
 // =====================================================
 export const addTenant = async (req, res) => {
   try {
+    console.log("AUTH:", req.auth);
     const userId = req.auth?.userId;
 
     if (!userId) {
