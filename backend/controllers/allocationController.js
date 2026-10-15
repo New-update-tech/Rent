@@ -431,7 +431,14 @@ export const getByTenant = async (req, res) => {
 ----------------------------------- */
 export const getHousesWithStatus = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const auth = req.auth();
+
+    console.log("HOUSES STATUS AUTH:", {
+      userId: auth?.userId ?? null,
+      hasAuthHeader: Boolean(req.headers.authorization),
+    });
+
+    const userId = auth?.userId;
 
     if (!userId) {
       return res.status(401).json({

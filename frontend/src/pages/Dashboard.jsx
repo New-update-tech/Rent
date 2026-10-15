@@ -16,7 +16,7 @@ const Dashboard = () => {
   const [houses, setHouses] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState("");
   const { businessType, changeBusiness } = useBusiness();
-  const { getToken } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
