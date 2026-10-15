@@ -19,27 +19,38 @@ const Dashboard = () => {
   const { getToken } = useAuth();
 
   useEffect(() => {
-    fetchHouses();
-  }, [getToken]);
+    if (!isLoaded || !isSignedIn) return;
 
-  const fetchHouses = async () => {
-    try {
-      const token = await getToken();
+    const fetchHouses = async () => {
+      try {
+        const token = await getToken();
 
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
+        if (!token) {
+          console.error("Clerk session token is missing.");
+          return;
+        }
+
+        const response = await axios.get(
+          "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
           },
-        },
-      );
+        );
 
-      setHouses(response.data.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
+        setHouses(response.data.data ?? []);
+      } catch (error) {
+        console.error(
+          "Failed to fetch houses:",
+          error.response?.status,
+          error.response?.data ?? error.message,
+        );
+      }
+    };
+
+    fetchHouses();
+  }, [isLoaded, isSignedIn, getToken]);
 
   const filteredHouses = houses.filter((house) => {
     return selectedDistrict === "" || house.district === selectedDistrict;
