@@ -1,4 +1,3 @@
-// TenantList.jsx
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Pencil, Trash2, Search } from "lucide-react";
@@ -75,52 +74,30 @@ const TenantList = () => {
         <table className="min-w-225 text-sm border border-gray-300 text-center">
           <thead className="bg-gray-100 text-gray-600 sticky top-0 z-10">
             <tr>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Photo
-              </th>
+              <th className="px-4 py-3 border border-gray-300">Photo</th>
+              <th className="px-4 py-3 border border-gray-300">Tenant Name</th>
+              <th className="px-4 py-3 border border-gray-300">Door Number</th>
+              <th className="px-4 py-3 border border-gray-300">Street</th>
+              <th className="px-4 py-3 border border-gray-300">City</th>
+              <th className="px-4 py-3 border border-gray-300">State</th>
 
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Tenant Name
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Phone
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
+              {/* Optional details */}
+              <th className="px-4 py-3 border border-gray-300">Phone</th>
+              <th className="px-4 py-3 border border-gray-300">
                 Relative Phone
               </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                House No
+              <th className="px-4 py-3 border border-gray-300">House No</th>
+              <th className="px-4 py-3 border border-gray-300">Religion</th>
+              <th className="px-4 py-3 border border-gray-300">
+                Working Location
               </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Door Number
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Address
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                City
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Religion
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Working location
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Rent
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Join Date
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Nationality
-              </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
+              <th className="px-4 py-3 border border-gray-300">Rent</th>
+              <th className="px-4 py-3 border border-gray-300">Join Date</th>
+              <th className="px-4 py-3 border border-gray-300">Nationality</th>
+              <th className="px-4 py-3 border border-gray-300">
                 Marital Status
               </th>
-              <th className="px-4 py-3 text-center border border-gray-300 font-semibold whitespace-nowrap">
-                Actions
-              </th>
+              <th className="px-4 py-3 border border-gray-300">Actions</th>
             </tr>
           </thead>
 
@@ -144,69 +121,62 @@ const TenantList = () => {
                     />
                   </td>
 
-                  {/* Name */}
-                  <td className="px-4 py-3 font-medium border border-gray-300 whitespace-nowrap">
-                    {tenant.tenantName}
+                  {/* Required details */}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.tenantName || ""}
                   </td>
 
-                  {/* Phone */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.phone}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.doorNumber || ""}
                   </td>
 
-                  {/* Relative Phone */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.relativeNumber}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.address || ""}
                   </td>
 
-                  {/* House */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.houseNumber}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.city || ""}
                   </td>
 
-                  {/* Door */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.doorNumber}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.state || ""}
                   </td>
 
-                  {/* Address */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.address}
+                  {/* Optional details */}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.phone || ""}
                   </td>
 
-                  {/* City */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.city}, {tenant.state}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.relativeNumber || ""}
                   </td>
 
-                  {/* Religion */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.religion}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.houseNumber || ""}
                   </td>
 
-                  {/* Address */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.workingLocation}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.religion || ""}
                   </td>
 
-                  {/* Rent */}
-                  <td className="px-4 py-3 font-medium text-green-600 border border-gray-300 whitespace-nowrap">
-                    ₹ {tenant.monthlyRent}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.workingLocation || ""}
                   </td>
 
-                  {/* Join Date */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.joinDate}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.monthlyRent ? `₹ ${tenant.monthlyRent}` : ""}
                   </td>
 
-                  {/* Religion */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.nationality}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.joinDate || ""}
                   </td>
 
-                  {/* Religion */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.maritalStatus}
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.nationality || ""}
+                  </td>
+
+                  <td className="px-4 py-3 border border-gray-300">
+                    {tenant.maritalStatus || ""}
                   </td>
 
                   {/* Actions */}
@@ -231,7 +201,7 @@ const TenantList = () => {
               ))
             ) : (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-400">
+                <td colSpan="16" className="text-center py-8 text-gray-400">
                   No tenants found
                 </td>
               </tr>

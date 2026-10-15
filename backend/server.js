@@ -53,9 +53,16 @@ app.get("/api/auth-test", (req, res) => {
     authenticated: !!userId,
   });
 });
+
 app.use((req, res, next) => {
   console.log("🔥 REQUEST:", req.method, req.originalUrl);
-  console.log("🔥 USER:", req.auth?.userId);
+
+  try {
+    const auth = req.auth();
+    console.log("🔥 CLERK USER ID:", auth?.userId ?? null);
+  } catch (error) {
+    console.log("🔥 AUTH ERROR:", error.message);
+  }
 
   next();
 });
