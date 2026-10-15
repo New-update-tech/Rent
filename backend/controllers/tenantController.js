@@ -137,41 +137,37 @@ export const getTenantList = async (req, res) => {
 // =====================================================
 
 export const getAllTenants = async (req, res) => {
-  console.log("🔥 getAllTenants CALLED");
-
   try {
     const { userId } = getAuth(req);
-
-    console.log("🔥 VERIFIED CLERK USER ID:", userId);
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Please sign in again.",
       });
     }
 
-    // Count all tenant records without changing any data.
-    const totalTenants = await Tenant.countDocuments();
+    // Diagnostic information: no records are changed.
+    console.log("📦 Connected database:", Tenant.db.name);
+    console.log("📁 Tenant collection:", Tenant.collection.name);
+    console.log("👤 Current Clerk user:", userId);
 
-    // Count records belonging to the currently signed-in user.
-    const matchingTenants = await Tenant.countDocuments({ userId });
+    const total = await Tenant.countDocuments({});
+    const matching = await Tenant.countDocuments({ userId });
 
-    console.log("📦 Total tenant records:", totalTenants);
-    console.log("👤 Tenants for current user:", matchingTenants);
+    console.log("📊 Total tenants in this collection:", total);
+    console.log("📊 Tenants matching this user:", matching);
 
     const tenants = await Tenant.find({ userId }).sort({
       createdAt: -1,
     });
-
-    console.log("✅ Tenants returned:", tenants.length);
 
     return res.status(200).json({
       success: true,
       data: tenants,
     });
   } catch (error) {
-    console.error("❌ Get all tenants error:", error.message);
+    console.error("Get tenants error:", error.message);
 
     return res.status(500).json({
       success: false,
