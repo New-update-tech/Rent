@@ -143,11 +143,10 @@ export const getAllTenants = async (req, res) => {
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Please sign in again.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
 
-    // Diagnostic information: no records are changed.
     console.log("📦 Connected database:", Tenant.db.name);
     console.log("📁 Tenant collection:", Tenant.collection.name);
     console.log("👤 Current Clerk user:", userId);
@@ -155,8 +154,8 @@ export const getAllTenants = async (req, res) => {
     const total = await Tenant.countDocuments({});
     const matching = await Tenant.countDocuments({ userId });
 
-    console.log("📊 Total tenants in this collection:", total);
-    console.log("📊 Tenants matching this user:", matching);
+    console.log("📊 Total tenants in collection:", total);
+    console.log("📊 Tenants matching current user:", matching);
 
     const tenants = await Tenant.find({ userId }).sort({
       createdAt: -1,
@@ -167,11 +166,11 @@ export const getAllTenants = async (req, res) => {
       data: tenants,
     });
   } catch (error) {
-    console.error("Get tenants error:", error.message);
+    console.error("❌ getAllTenants error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch tenants.",
     });
   }
 };
