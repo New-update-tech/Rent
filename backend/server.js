@@ -41,17 +41,29 @@ app.use(cors());
 app.use(express.json());
 app.use(clerkMiddleware()); //clerk middleware for authentication
 app.get("/api/auth-test", (req, res) => {
-  console.log("🔥 AUTH TEST CALLED");
+  try {
+    const auth = req.auth();
 
-  const { userId } = req.auth();
+    console.log("AUTH TEST:", {
+      hasAuthorization: !!req.headers.authorization,
+      userId: auth?.userId ?? null,
+      sessionId: auth?.sessionId ?? null,
+    });
 
-  console.log("🔥 AUTH USER ID:", userId);
+    res.json({
+      success: true,
+      hasAuthorization: !!req.headers.authorization,
+      authenticated: !!auth?.userId,
+      userId: auth?.userId ?? null,
+    });
+  } catch (error) {
+    console.error("AUTH TEST ERROR:", error.message);
 
-  res.json({
-    success: true,
-    userId: userId || null,
-    authenticated: !!userId,
-  });
+    res.status(500).json({
+      success: false,
+      message: "Authentication diagnostic failed",
+    });
+  }
 });
 
 app.use((req, res, next) => {

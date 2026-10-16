@@ -139,6 +139,8 @@ export const getTenantList = async (req, res) => {
 export const getAllTenants = async (req, res) => {
   try {
     const { userId } = getAuth(req);
+    console.log("AUTHORIZATION HEADER EXISTS:", !!req.headers.authorization);
+    console.log("AUTH FUNCTION EXISTS:", typeof req.auth);
 
     if (!userId) {
       return res.status(401).json({
