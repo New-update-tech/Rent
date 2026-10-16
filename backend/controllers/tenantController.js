@@ -2,25 +2,22 @@ import Tenant from "../models/Tenant.js";
 import Allocation from "../models/Allocation.js";
 import House from "../models/House.js";
 import { createNotification } from "../utils/createNotification.js";
+import { getAuth } from "@clerk/express";
 
-// =====================================================
-// ADD TENANT
-// =====================================================
 export const addTenant = async (req, res) => {
   try {
-    const { userId } = req.auth();
-    console.log("🔥 AUTH USER ID:", userId);
+    const { userId } = getAuth(req);
+
+    console.log("🔥 VERIFIED CLERK USER ID:", userId);
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Authentication required. Please sign in again.",
       });
     }
-
     const newTenant = new Tenant({
       userId,
-
       tenantName: req.body.tenantName,
       phone: req.body.phone,
       relativeNumber: req.body.relativeNumber,
@@ -46,14 +43,12 @@ export const addTenant = async (req, res) => {
     });
 
     await newTenant.save();
-
     await createNotification({
       title: "New Tenant Added",
       message: `${newTenant.tenantName} has been added successfully.`,
       type: "Tenant",
       priority: "Low",
       tenantId: newTenant._id,
-      userId,
     });
 
     res.status(201).json({
@@ -61,12 +56,10 @@ export const addTenant = async (req, res) => {
       message: "Tenant Added Successfully",
       data: newTenant,
     });
-
-    console.log(req.body);
-    console.log(req.files);
+    req.body;
+    req.files;
   } catch (error) {
-    console.log("🔥 MESSAGE:", error.message);
-
+    ("🔥 MESSAGE:", error.message);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -142,35 +135,42 @@ export const getTenantList = async (req, res) => {
 // =====================================================
 // GET ALL TENANTS
 // =====================================================
+
 export const getAllTenants = async (req, res) => {
-  console.log("🔥 getAllTenants CALLED");
-
   try {
-    const { userId } = req.auth();
-
-    console.log("🔥 AUTH USER ID:", userId);
+    const { userId } = getAuth(req);
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
+
+    console.log("📦 Connected database:", Tenant.db.name);
+    console.log("📁 Tenant collection:", Tenant.collection.name);
+    console.log("👤 Current Clerk user:", userId);
+
+    const total = await Tenant.countDocuments({});
+    const matching = await Tenant.countDocuments({ userId });
+
+    console.log("📊 Total tenants in collection:", total);
+    console.log("📊 Tenants matching current user:", matching);
 
     const tenants = await Tenant.find({ userId }).sort({
       createdAt: -1,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: tenants,
     });
   } catch (error) {
-    console.error("Get all tenants error:", error);
+    console.error("❌ getAllTenants error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch tenants.",
     });
   }
 };

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-
 import UploadFile from "./UploadFile";
 import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
@@ -13,7 +12,7 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
   const [saving, setSaving] = useState(false);
   const submittingRef = useRef(false);
 
-  const [form, setForm] = useState({
+  const initialForm = {
     tenantName: "",
     phone: "",
     relativeNumber: "",
@@ -28,7 +27,9 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
     joinDate: "",
     nationality: "",
     maritalStatus: "",
-  });
+  };
+
+  const [form, setForm] = useState(initialForm);
 
   const [aadharFile, setAadharFile] = useState(null);
   const [panFile, setPanFile] = useState(null);
@@ -37,18 +38,25 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
   const [photoFile, setPhotoFile] = useState(null);
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => (document.body.style.overflow = "auto");
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, []);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event?.preventDefault?.();
+
     const requiredFields = [
       ["tenantName", "Tenant Name"],
       ["doorNumber", "Door Number"],
@@ -59,12 +67,11 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
 
     for (const [name, label] of requiredFields) {
       if (!form[name]?.trim()) {
-        alert(`${label} is required.`);
+        toast.error(`${label} is required.`);
         return;
       }
     }
 
-    // Prevent duplicate submissions
     if (submittingRef.current) return;
 
     submittingRef.current = true;
@@ -83,35 +90,76 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
       if (idFile) formData.append("idFile", idFile);
       if (photoFile) formData.append("photoFile", photoFile);
 
-      const res = await api.post("/api/tenant/add", formData);
-      // Refresh the tenant cards
+      // useApi supplies the configured API base URL and authentication behavior.
+      const response = await api.post("/api/tenant/add", formData);
+
       if (onTenantAdded) {
         await onTenantAdded();
       }
-      toast.success("Tenant added successfully!");
-      onClose();
+
+      setForm({ ...initialForm });
+      setAadharFile(null);
+      setPanFile(null);
+      setRationFile(null);
+      setIdFile(null);
+      setPhotoFile(null);
+
+      toast.success(response?.data?.message || "Tenant added successfully!");
+      onClose?.();
     } catch (error) {
-      console.error(error.response?.data || error);
-      toast.error(error.response?.data?.message || "Unable to add tenant.");
+      console.error("Unable to add tenant:", error.response?.data || error);
+      toast.error(
+        error.response?.data?.message || "Unable to add tenant. Please try again."
+      );
     } finally {
       submittingRef.current = false;
       setSaving(false);
     }
   };
 
+  const uploadSection = (title, id, onChange, required = false) => (
+    <section className="mt-8">
+      <p className="text-sm text-gray-600 mb-4">
+        Upload {title}{" "}
+        {required && <span className="text-red-600">(Required)</span>}
+      </p>
+
+      <div className="flex flex-col items-center justify-center gap-4">
+        <div className="w-full md:w-[80%]">
+          <UploadFile id={id} onChange={onChange} />
+        </div>
+        <p className="text-sm text-gray-500">Or</p>
+        <button
+          type="button"
+          onClick={() =>
+            toast("Camera capture is not connected yet. Please upload a file.")
+          }
+          className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
+        >
+          <FaCamera />
+          Take photo
+        </button>
+      </div>
+    </section>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* 🔥 Overlay */}
       <div
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
         onClick={onClose}
-      ></div>
+        aria-hidden="true"
+      />
 
-      {/* 🔥 Main Container */}
-      <div className="relative bg-white w-[95%] max-w-5xl h-[90vh] rounded-2xl shadow-xl z-10 flex flex-col overflow-hidden">
-        {/* Header */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-tenant-title"
+        className="relative bg-white w-[95%] max-w-5xl h-[90vh] rounded-2xl shadow-xl z-10 flex flex-col overflow-hidden"
+      >
         <div className="flex items-center gap-4 px-6 py-4 border-b">
           <button
+            type="button"
             onClick={onClose}
             className="flex items-center gap-2 px-3 py-1 border rounded-lg hover:bg-gray-100"
           >
@@ -119,12 +167,15 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
             Back
           </button>
 
-          <h2 className="text-base font-medium">🏠 Add New Tenant</h2>
+          <h2 id="add-tenant-title" className="text-base font-medium">
+            🏠 Add New Tenant
+          </h2>
         </div>
 
-        {/* Scrollable Form */}
-        <div className="flex-1 overflow-y-auto overflow-x-visible p-6 scroll-smooth">
-          {/* Main Tenant Details - Always Visible */}
+        <form
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-visible p-6 scroll-smooth"
+          onSubmit={handleSubmit}
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
               { label: "Tenant Name", name: "tenantName" },
@@ -134,11 +185,11 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
               { label: "State", name: "state" },
             ].map((field) => (
               <div key={field.name}>
-                <label className="text-sm text-gray-600">
+                <label className="text-sm text-gray-600" htmlFor={field.name}>
                   {field.label} <span className="text-red-500">*</span>
                 </label>
-
                 <input
+                  id={field.name}
                   type="text"
                   name={field.name}
                   value={form[field.name]}
@@ -151,15 +202,12 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
             ))}
           </div>
 
-          {/* Expandable More Details */}
           <div className="mt-6 border-t border-gray-200 pt-4">
             <button
               type="button"
-              onClick={() => setShowMoreDetails((prev) => !prev)}
+              onClick={() => setShowMoreDetails((previous) => !previous)}
               aria-expanded={showMoreDetails}
-              className="flex w-full items-center justify-between rounded-lg
-               bg-gray-50 px-4 py-3 text-left font-semibold
-               text-gray-800 hover:bg-gray-100"
+              className="flex w-full items-center justify-between rounded-lg bg-gray-50 px-4 py-3 text-left font-semibold text-gray-800 hover:bg-gray-100"
             >
               <span>More Details (Optional)</span>
               <span className="text-xl">{showMoreDetails ? "−" : "+"}</span>
@@ -169,28 +217,28 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
               <div className="mt-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {[
-                    { label: "Phone Number", name: "phone" },
-                    { label: "Relative Number", name: "relativeNumber" },
+                    { label: "Phone Number", name: "phone", type: "tel" },
+                    { label: "Relative Number", name: "relativeNumber", type: "tel" },
                     { label: "House Number", name: "houseNumber" },
                     { label: "Religion", name: "religion" },
                     { label: "Working Location", name: "workingLocation" },
-                    {
-                      label: "Monthly Rent",
-                      name: "monthlyRent",
-                      type: "number",
-                    },
+                    { label: "Monthly Rent", name: "monthlyRent", type: "number" },
                     { label: "Join Date", name: "joinDate", type: "date" },
                   ].map((field) => (
                     <div key={field.name}>
-                      <label className="text-sm text-gray-600">
+                      <label
+                        className="text-sm text-gray-600"
+                        htmlFor={field.name}
+                      >
                         {field.label}
                       </label>
-
                       <input
+                        id={field.name}
                         type={field.type || "text"}
                         name={field.name}
                         value={form[field.name]}
                         onChange={handleChange}
+                        min={field.type === "number" ? "0" : undefined}
                         className="w-full border rounded-lg p-3 mt-1"
                         placeholder={
                           field.type === "date"
@@ -201,11 +249,15 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                     </div>
                   ))}
 
-                  {/* Nationality */}
                   <div>
-                    <label className="text-sm text-gray-600">Nationality</label>
-
+                    <label
+                      className="text-sm text-gray-600"
+                      htmlFor="nationality"
+                    >
+                      Nationality
+                    </label>
                     <select
+                      id="nationality"
                       name="nationality"
                       value={form.nationality}
                       onChange={handleChange}
@@ -217,13 +269,15 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                     </select>
                   </div>
 
-                  {/* Marital Status */}
                   <div>
-                    <label className="text-sm text-gray-600">
+                    <label
+                      className="text-sm text-gray-600"
+                      htmlFor="maritalStatus"
+                    >
                       Marital Status
                     </label>
-
                     <select
+                      id="maritalStatus"
                       name="maritalStatus"
                       value={form.maritalStatus}
                       onChange={handleChange}
@@ -236,139 +290,33 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                   </div>
                 </div>
 
-                {/* {Aadhar upload} */}
-                <div className="right-3.5 top-3.5 mb-4 mt-7">
-                  <h3 className="text-md font-semibold mb-2">
-                    Verify Identity
-                  </h3>
-                  <p className="text-sm text-gray-500 mb-4">
-                    Upload document for verification
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4 mt-1">
-                    Upload Aadhar{" "}
-                    <span className="text-red-600">(Required)</span>
+                <div className="mt-7">
+                  <h3 className="text-md font-semibold mb-2">Verify Identity</h3>
+                  <p className="text-sm text-gray-500">
+                    Upload documents for verification.
                   </p>
                 </div>
-                <div className="mt-8 flex justify-center flex-col items-center gap-4">
-                  <div className="w-full md:w-[80%]">
-                    {/* ID Proof uploads*/}
 
-                    <UploadFile id="aadhar" onChange={setAadharFile} />
-                  </div>
-                  <p>Or</p>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-                  >
-                    <FaCamera />
-                    Take photo
-                  </button>
-                </div>
+                {uploadSection("Aadhar", "aadhar", setAadharFile, true)}
                 <div className="mt-5">
                   <Button text="Verify Aadhar" />
                 </div>
-
-                {/* {Pan upload} */}
-                <div className="right-3.5 top-3.5 mb-4 mt-8">
-                  <p className="text-sm text-gray-500 mb-4 mt-1">
-                    Upload PAN <span className="text-red-600">(Required)</span>
-                  </p>
-                </div>
-                <div className="mt-8 flex justify-center flex-col items-center gap-4">
-                  <div className="w-full md:w-[80%]">
-                    {/* ID Proof uploads*/}
-
-                    <UploadFile id="pan" onChange={setPanFile} />
-                  </div>
-                  <p>Or</p>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-                  >
-                    <FaCamera />
-                    Take photo
-                  </button>
-                </div>
-
-                {/* {Rationcard upload} */}
-                <div className="right-3.5 top-3.5 mb-4 mt-8">
-                  <p className="text-sm text-gray-500 mb-4 mt-1">
-                    Upload Ration Card
-                  </p>
-                </div>
-                <div className="mt-8 flex justify-center flex-col items-center gap-4">
-                  <div className="w-full md:w-[80%]">
-                    {/* ID Proof uploads*/}
-
-                    <UploadFile id="ration" onChange={setRationFile} />
-                  </div>
-                  <p>Or</p>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-                  >
-                    <FaCamera />
-                    Take photo
-                  </button>
-                </div>
-
-                {/* {Idcard upload} */}
-                <div className="right-3.5 top-3.5 mb-4 mt-8">
-                  <p className="text-sm text-gray-500 mb-4 mt-1">
-                    Upload ID Card
-                  </p>
-                </div>
-                <div className="mt-8 flex justify-center flex-col items-center gap-4">
-                  <div className="w-full md:w-[80%]">
-                    {/* ID Proof uploads*/}
-
-                    <UploadFile id="id" onChange={setIdFile} />
-                  </div>
-                  <p>Or</p>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-                  >
-                    <FaCamera />
-                    Take photo
-                  </button>
-                </div>
-
-                {/* {Photo upload} */}
-                <div className="right-3.5 top-3.5 mb-4 mt-8">
-                  <p className="text-sm text-gray-500 mb-4 mt-1">
-                    Upload Photo
-                  </p>
-                </div>
-                <div className="mt-8 flex justify-center flex-col items-center gap-4">
-                  <div className="w-full md:w-[80%]">
-                    {/* ID Proof uploads*/}
-
-                    <UploadFile id="photo" onChange={setPhotoFile} />
-                  </div>
-                  <p>Or</p>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-6 py-2 active:scale-95 transition bg-gray-500/15 border border-blue-500 rounded text-blue-500 text-sm font-medium"
-                  >
-                    <FaCamera />
-                    Take photo
-                  </button>
-                </div>
+                {uploadSection("PAN", "pan", setPanFile, true)}
+                {uploadSection("Ration Card", "ration", setRationFile)}
+                {uploadSection("ID Card", "id", setIdFile)}
+                {uploadSection("Photo", "photo", setPhotoFile)}
               </div>
             )}
           </div>
 
           <button
-            type="button"
-            onClick={handleSubmit}
+            type="submit"
             disabled={saving}
-            className="w-full bg-blue-600 text-white py-3 rounded-lg my-3
-    disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-blue-600 text-white py-3 rounded-lg my-3 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Saving Tenant..." : "Save Tenant"}
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );

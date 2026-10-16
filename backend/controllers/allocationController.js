@@ -431,8 +431,19 @@ export const getByTenant = async (req, res) => {
 ----------------------------------- */
 export const getHousesWithStatus = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    // Get the signed-in Clerk user
+    const auth = req.auth();
+    const userId = auth?.userId;
 
+    // Debug information
+    console.log("HOUSES STATUS DEBUG:", {
+      userId: userId ?? null,
+      hasAuthHeader: Boolean(req.headers.authorization),
+      database: House.db.name,
+      collection: House.collection.name,
+    });
+
+    // Check authentication
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -440,11 +451,12 @@ export const getHousesWithStatus = async (req, res) => {
       });
     }
 
-    // 🔐 Only this user's houses
-    const houses = await House.find({
-      userId,
-    });
+    // Find only houses belonging to this user
+    const houses = await House.find({ userId });
 
+    console.log("HOUSES FOUND:", houses.length);
+
+    // Get each house's active allocation
     const result = await Promise.all(
       houses.map(async (house) => {
         const allocation = await Allocation.findOne({
@@ -461,14 +473,14 @@ export const getHousesWithStatus = async (req, res) => {
       }),
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error fetching houses with status:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });

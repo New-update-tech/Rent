@@ -1,22 +1,58 @@
-// TenantList.jsx
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Pencil, Trash2, Search } from "lucide-react";
+import { useAuth } from "@clerk/clerk-react";
 
 const TenantList = () => {
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   const [tenants, setTenants] = useState([]);
   const [search, setSearch] = useState("");
   const [editData, setEditData] = useState(null);
 
   const fetchTenants = async () => {
+    if (!isLoaded) return;
+
+    if (!isSignedIn) {
+      console.error("Please sign in to view tenants.");
+      return;
+    }
+
     try {
+      const token = await getToken();
+
+      if (!token) {
+        console.error("Clerk session token is missing.");
+        return;
+      }
+
       const res = await axios.get(
         "https://rentapp-api-vxdq.onrender.com/api/tenant/list",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Cache-Control": "no-cache",
+          },
+          params: {
+            _t: Date.now(),
+          },
+        },
       );
-      console.log(res.data);
-      setTenants(res.data);
+
+      console.log("Full API response:", res);
+      console.log("Tenant response data:", res.data);
+
+      setTenants(res.data.data ?? []);
+
+      console.log("Tenant API response:", res.data);
+
+      // Your backend returns { success: true, data: [...] }
+      setTenants(res.data.data ?? []);
     } catch (error) {
-      console.log(error);
+      console.error(
+        "Failed to fetch tenants:",
+        error.response?.status,
+        error.response?.data ?? error.message,
+      );
     }
   };
 
@@ -41,8 +77,10 @@ const TenantList = () => {
   };
 
   useEffect(() => {
-    fetchTenants();
-  }, []);
+    if (isLoaded && isSignedIn) {
+      fetchTenants();
+    }
+  }, [isLoaded, isSignedIn]);
 
   const filteredTenants = tenants.filter((tenant) =>
     tenant.tenantName.toLowerCase().includes(search.toLowerCase()),
