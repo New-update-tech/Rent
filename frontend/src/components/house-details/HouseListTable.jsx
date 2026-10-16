@@ -1,44 +1,117 @@
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import { useState, useEffect } from "react";
+import { useAuth } from "@clerk/clerk-react";
 
 const HouseList = () => {
   const [houses, setHouses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  //fetch house
-  const fetchHouses = async () => {
-    try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/house/list",
-      );
+  const { getToken, isLoaded, isSignedIn } = useAuth();
 
-      setHouses(res.data.data || res.data);
-    } catch (error) {
-      console.log(error);
+  const API_URL = "https://rentapp-api-vxdq.onrender.com/api/house";
+
+  // Fetch houses using the Clerk authentication token
+  const fetchHouses = useCallback(async () => {
+    if (!isLoaded) return;
+
+    if (!isSignedIn) {
+      setErrorMessage("Please log in to view your houses.");
+      setLoading(false);
+      return;
     }
-  };
 
-  //delete house
-  const deleteHouse = async (id) => {
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/house/delete/${id}`,
+      setLoading(true);
+      setErrorMessage("");
+
+      const token = await getToken();
+
+      if (!token) {
+        setErrorMessage("Unable to get your login token. Please log in again.");
+        return;
+      }
+
+      const res = await axios.get(`${API_URL}/list`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const houseData = res.data?.data;
+
+      if (!Array.isArray(houseData)) {
+        throw new Error("The API did not return a valid house list.");
+      }
+
+      setHouses(houseData);
+      console.log("Houses fetched successfully:", houseData.length);
+    } catch (error) {
+      console.error(
+        "Error fetching houses:",
+        error.response?.data || error.message,
       );
 
-      // 🔥 remove from UI instantly (no refresh needed)
-      setHouses((prev) => prev.filter((h) => h._id !== id));
+      setErrorMessage(
+        error.response?.data?.message ||
+          "Unable to load houses. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [getToken, isLoaded, isSignedIn]);
+
+  // Delete a house using the Clerk authentication token
+  const deleteHouse = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this house?")) {
+      return;
+    }
+
+    try {
+      setErrorMessage("");
+
+      const token = await getToken();
+
+      if (!token) {
+        setErrorMessage("Please log in again to delete a house.");
+        return;
+      }
+
+      await axios.delete(`${API_URL}/delete/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setHouses((prev) => prev.filter((house) => house._id !== id));
     } catch (error) {
-      console.log(error);
+      console.error(
+        "Error deleting house:",
+        error.response?.data || error.message,
+      );
+
+      setErrorMessage(
+        error.response?.data?.message || "Unable to delete this house.",
+      );
     }
   };
 
   useEffect(() => {
     fetchHouses();
-  }, []);
+  }, [fetchHouses]);
 
   return (
     <div className="p-5">
       <h2 className="text-xl font-bold mb-4">House List</h2>
+      {loading && <p className="mb-4 text-gray-600">Loading houses...</p>}
+
+      {errorMessage && <p className="mb-4 text-red-600">{errorMessage}</p>}
+
+      {!loading && !errorMessage && houses.length === 0 && (
+        <p className="mb-4 text-gray-600">
+          No houses found. Add a house to see it here.
+        </p>
+      )}
 
       <div className="overflow-x-auto rounded-2xl shadow ">
         <table className="w-full min-w-350 bg-white text-sm  border border-gray-200 border-spacing-y-2 text-center ">
