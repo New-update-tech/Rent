@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
 
-const TenantCard = () => {
+const TenantCard = ({ refreshRef }) => {
   const [tenants, setTenants] = useState([]);
   const { getToken } = useAuth();
 
@@ -46,7 +46,17 @@ const TenantCard = () => {
   };
 
   useEffect(() => {
+    if (refreshRef) {
+      refreshRef.current = fetchTenants;
+    }
+
     fetchTenants();
+
+    return () => {
+      if (refreshRef) {
+        refreshRef.current = null;
+      }
+    };
   }, []);
 
   return (

@@ -9,10 +9,12 @@ import TenantCard from "../components/tenant-details/TenantCard";
 import Button from "../components/common/Button";
 import AddTenant from "../components/tenant-details/AddTenant";
 import { useState } from "react";
+import { useRef } from "react";
 
 const TenantDetailsPage = ({ title }) => {
   const [open, setOpen] = useState(false);
   const [selectedDistrict, setSelectedDistrict] = useState("");
+  const tenantRefreshRef = useRef(null);
   return (
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
@@ -26,10 +28,15 @@ const TenantDetailsPage = ({ title }) => {
         <div className="space-y-6">
           <ImageCarousel />
           <StatsCards />
-          <TenantCard />
+          <TenantCard refreshRef={tenantRefreshRef} />
           <Button onClick={() => setOpen(true)} />
           {/* Show Add Tenant Component */}
-          {open && <AddTenant onClose={() => setOpen(false)} />}
+          {open && (
+            <AddTenant
+              onClose={() => setOpen(false)}
+              onTenantAdded={() => tenantRefreshRef.current?.()}
+            />
+          )}
           {/* <FeatureGrid /> */}
         </div>
       </div>

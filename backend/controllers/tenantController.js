@@ -267,7 +267,7 @@ export const updateTenant = async (req, res) => {
 // =====================================================
 export const deleteTenant = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const userId = req.auth().userId;
 
     if (!userId) {
       return res.status(401).json({

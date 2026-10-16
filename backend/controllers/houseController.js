@@ -3,9 +3,11 @@ import House from "../models/House.js";
 // ===============================
 // ADD HOUSE
 // ===============================
+
 export const addHouse = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    // Correctly read the authenticated Clerk user
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
@@ -23,13 +25,15 @@ export const addHouse = async (req, res) => {
 
     await newHouse.save();
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "House created successfully",
       data: newHouse,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Error adding house:", error.message);
+
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
