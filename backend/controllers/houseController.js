@@ -6,7 +6,6 @@ import House from "../models/House.js";
 
 export const addHouse = async (req, res) => {
   try {
-    // Correctly read the authenticated Clerk user
     const { userId } = req.auth();
 
     if (!userId) {
@@ -16,10 +15,36 @@ export const addHouse = async (req, res) => {
       });
     }
 
-    const houseData = req.body;
+    const { houseNumber, doorNumber, city, district, state, rentAmount } =
+      req.body;
+
+    // Validate the six mandatory fields
+    const requiredFields = {
+      houseNumber,
+      doorNumber,
+      city,
+      district,
+      state,
+      rentAmount,
+    };
+
+    const missingFields = Object.entries(requiredFields)
+      .filter(
+        ([, value]) =>
+          value === undefined || value === null || String(value).trim() === "",
+      )
+      .map(([field]) => field);
+
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please fill in all mandatory fields.",
+        missingFields,
+      });
+    }
 
     const newHouse = new House({
-      ...houseData,
+      ...req.body,
       userId,
     });
 
@@ -31,11 +56,18 @@ export const addHouse = async (req, res) => {
       data: newHouse,
     });
   } catch (error) {
-    console.error("Error adding house:", error.message);
+    console.error("Error adding house:", error);
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to create house.",
     });
   }
 };

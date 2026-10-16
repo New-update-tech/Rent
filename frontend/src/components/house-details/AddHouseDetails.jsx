@@ -133,13 +133,15 @@ const AddHouseDetails = () => {
     e.preventDefault();
 
     // Validate the required fields.
+
+    // Validate only the six mandatory fields.
     const requiredFields = [
       ["houseNumber", "House Number"],
       ["doorNumber", "Door Number"],
-      ["address", "Street / Address"],
       ["city", "City"],
       ["district", "District"],
       ["state", "State"],
+      ["rentAmount", "Rent Amount"],
     ];
 
     for (const [name, label] of requiredFields) {
@@ -220,18 +222,24 @@ const AddHouseDetails = () => {
       placeholder: "Enter Door Number",
     },
     {
-      label: "Street / Address",
-      name: "address",
-      placeholder: "Enter Street / Address",
-    },
-    {
       label: "City",
       name: "city",
       placeholder: "Enter City",
     },
+    {
+      label: "Rent Amount",
+      name: "rentAmount",
+      placeholder: "Enter Rent Amount",
+      type: "number",
+    },
   ];
 
   const optionalFields = [
+    {
+      label: "Street / Address",
+      name: "address",
+      placeholder: "Enter Street / Address",
+    },
     {
       label: "Landmark",
       name: "landmark",
@@ -251,11 +259,6 @@ const AddHouseDetails = () => {
       label: "Pincode",
       name: "pincode",
       placeholder: "Enter Pincode",
-    },
-    {
-      label: "Rent Amount",
-      name: "rentAmount",
-      placeholder: "Enter Rent Amount",
     },
   ];
 
@@ -316,6 +319,9 @@ const AddHouseDetails = () => {
                 <input
                   id={field.name}
                   name={field.name}
+                  type={field.type || "text"}
+                  min={field.type === "number" ? "0" : undefined}
+                  step={field.type === "number" ? "any" : undefined}
                   value={form[field.name]}
                   onChange={handleChange}
                   placeholder={field.placeholder}

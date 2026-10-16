@@ -2,33 +2,59 @@ import mongoose from "mongoose";
 
 const houseSchema = new mongoose.Schema(
   {
-    // 🔐 Owner of this house
+    // System-required: authenticated owner
     userId: {
       type: String,
       required: true,
       index: true,
     },
 
-    houseNumber: { type: String, required: true },
-    address: { type: String, required: true },
-    doorNumber: { type: String, required: true },
-    landmark: { type: String },
-    city: { type: String, required: true },
-    district: { type: String, required: true },
-    state: { type: String, required: true },
-    pincode: { type: String, required: true },
+    // Mandatory property fields
+    houseNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    doorNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    city: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    district: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    state: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    rentAmount: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-    ebNumber: { type: String },
-    propertyTaxNumber: { type: String },
-    rentAmount: { type: String, required: true },
-    rentType: { type: String, required: true },
-    vacateIntimate: { type: String },
-    advance: { type: String },
-    direction: { type: String },
-    floor: { type: String },
-    roomType: { type: String, required: true },
-    maintenance: { type: String },
-    suitableFor: { type: String },
+    // Optional property details
+    address: { type: String, trim: true },
+    landmark: { type: String, trim: true },
+    pincode: { type: String, trim: true },
+    ebNumber: { type: String, trim: true },
+    propertyTaxNumber: { type: String, trim: true },
+    rentType: { type: String, trim: true },
+    vacateIntimate: { type: String, trim: true },
+    advance: { type: String, trim: true },
+    direction: { type: String, trim: true },
+    floor: { type: String, trim: true },
+    roomType: { type: String, trim: true },
+    maintenance: { type: String, trim: true },
+    suitableFor: { type: String, trim: true },
 
     amenities: {
       drinkingWater: Boolean,
