@@ -186,18 +186,14 @@ export const markVacated = async (req, res) => {
 
 export const getAllAllocations = async (req, res) => {
   try {
-    console.log("ALLOCATION REQUEST RECEIVED");
-    console.log(
-      "AUTHORIZATION HEADER EXISTS:",
-      Boolean(req.headers.authorization),
-    );
-
-    const auth = getAuth(req);
-
-    console.log("ALLOCATION AUTH DATA:", auth);
-    console.log("ALLOCATION USER ID:", auth?.userId);
-
+    // Use the same Clerk authentication pattern as addAllocation
+    const auth = req.auth();
     const userId = auth?.userId;
+
+    console.log("📦 GET ALL ALLOCATIONS:", {
+      userId: userId ?? null,
+      hasAuthorization: Boolean(req.headers.authorization),
+    });
 
     if (!userId) {
       return res.status(401).json({
@@ -206,17 +202,10 @@ export const getAllAllocations = async (req, res) => {
       });
     }
 
-    const totalAllocations = await Allocation.countDocuments({});
-    const userAllocations = await Allocation.countDocuments({ userId });
-
-    console.log("TOTAL ALLOCATIONS:", totalAllocations);
-    console.log("ALLOCATIONS FOR CURRENT USER:", userAllocations);
-
+    // Return only this user's allocations
     const allocations = await Allocation.find({ userId })
       .populate("houseId", "houseNumber city")
       .sort({ createdAt: -1 });
-
-    console.log("ALLOCATIONS RETURNED:", allocations.length);
 
     return res.status(200).json({
       success: true,
