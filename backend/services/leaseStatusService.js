@@ -21,7 +21,7 @@ export const updateLeaseStatus = async () => {
 
           await tenant.save();
 
-          await { createNotification }({
+          await createNotification({
             title: "Lease Expired",
             message: `${tenant.companyName}'s lease has expired.`,
             type: "warning",
@@ -38,7 +38,7 @@ export const updateLeaseStatus = async () => {
 
           await tenant.save();
 
-          await { createNotification }({
+          await createNotification({
             title: "Lease Expiring Soon",
             message: `${tenant.companyName}'s lease expires in ${diffDays} day(s).`,
             type: "info",

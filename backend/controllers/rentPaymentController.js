@@ -108,7 +108,7 @@ export const receivePayment = async (req, res) => {
 
     await payment.save();
 
-    await { createNotification }({
+    await createNotification({
       title: "Rent Payment Received",
       message: `${allocation.tenantName} paid ₹${amount}`,
       type: "Payment",

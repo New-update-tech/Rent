@@ -52,7 +52,7 @@ export const generateCommercialMonthlyRent = async () => {
       });
 
       // Create notification
-      await { createNotification }({
+      await createNotification({
         title: "Commercial Rent Generated",
         message: `${tenant.companyName} rent generated for ${currentMonth}/${currentYear}`,
         type: "info",

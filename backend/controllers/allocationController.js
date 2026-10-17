@@ -106,10 +106,13 @@ export const addAllocation = async (req, res) => {
     await newAllocation.save();
 
     await createNotification({
-      title: "New House Allocation",
-      message: `${parsedData.tenantName} occupied House ${parsedData.houseNumber}`,
-      type: "success",
       userId,
+      title: "New House Allocation",
+      message: `${parsedData.tenantName} allocated to House ${parsedData.houseNumber}`,
+      type: "success",
+      priority: "Medium",
+      tenantId: parsedData.tenantId,
+      houseId: parsedData.houseId,
     });
 
     res.status(201).json({

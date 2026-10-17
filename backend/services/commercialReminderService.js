@@ -15,7 +15,7 @@ export const checkCommercialOverduePayments = async () => {
         payment.status = "Overdue";
         await payment.save();
 
-        await { createNotification }({
+        await createNotification({
           title: "Commercial Rent Overdue",
           message: `${payment.companyId.companyName} has overdue rent for ${payment.month}/${payment.year}.`,
           type: "warning",

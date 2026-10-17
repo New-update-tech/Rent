@@ -53,7 +53,7 @@ export const generateMonthlyRent = async () => {
         month: "long",
       });
 
-      await { createNotification }({
+      await createNotification({
         title: "Monthly Rent Generated",
         message: `${generatedCount} rent record(s) generated for ${monthName}.`,
         type: "Rent",
