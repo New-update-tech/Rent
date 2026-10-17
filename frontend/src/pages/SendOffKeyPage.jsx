@@ -84,6 +84,22 @@ const SendOffKeyPage = (text) => {
     fetchAllocations();
     fetchSendOffs();
   }, []);
+  useEffect(() => {
+    const testAuth = async () => {
+      try {
+        const response = await api.get("/api/auth-test");
+        console.log("AUTH TEST SUCCESS:", response.data);
+      } catch (error) {
+        console.error(
+          "AUTH TEST FAILED:",
+          error.response?.status,
+          error.response?.data,
+        );
+      }
+    };
+
+    testAuth();
+  }, []);
 
   const headers = [
     "Name",

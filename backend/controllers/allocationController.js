@@ -2,6 +2,7 @@ import House from "../models/House.js";
 import Tenant from "../models/Tenant.js";
 import Allocation from "../models/Allocation.js";
 import { createNotification } from "../services/notificationService.js";
+import { getAuth } from "@clerk/express";
 
 /* ----------------------------------
    ADD NEW ALLOCATION
@@ -175,29 +176,41 @@ export const markVacated = async (req, res) => {
 /* ----------------------------------
    GET ALL ALLOCATIONS
 ----------------------------------- */
+
 export const getAllAllocations = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    console.log("ALLOCATION REQUEST RECEIVED");
+    console.log(
+      "AUTHORIZATION HEADER EXISTS:",
+      Boolean(req.headers.authorization),
+    );
+
+    const auth = getAuth(req);
+
+    console.log("ALLOCATION AUTH DATA:", auth);
+    console.log("ALLOCATION USER ID:", auth?.userId);
+
+    const userId = auth?.userId;
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
 
-    const allocations = await Allocation.find({
-      userId,
-    })
+    const allocations = await Allocation.find({ userId })
       .populate("houseId", "houseNumber city")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: allocations,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get all allocations error:", error);
+
+    return res.status(500).json({
       success: false,
       message: error.message,
     });

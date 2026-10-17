@@ -65,6 +65,8 @@ const NewAllocation = () => {
   console.log("HOUSES:", houses);
   /* ---------------- LOAD DATA ---------------- */
   useEffect(() => {
+    console.log("Key Allocation useEffect executed");
+
     fetchTenants();
     fetchAllocations();
     fetchHouses();
@@ -72,6 +74,7 @@ const NewAllocation = () => {
 
   const fetchTenants = async () => {
     try {
+      console.log("Fetching tenants from API");
       const res = await api.get("/api/tenant/all");
       setTenants(res.data.data || []);
     } catch (error) {

@@ -23,6 +23,8 @@ const useApi = () => {
         }
 
         const token = await getToken();
+        console.log("API request URL:", config.url);
+        console.log("Clerk token exists:", Boolean(token));
 
         if (!token) {
           console.error("Clerk returned no session token.");
