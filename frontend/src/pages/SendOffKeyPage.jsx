@@ -16,8 +16,10 @@ import SendOffTable from "../components/sendoff/SendOffTable";
 import Swal from "sweetalert2";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import useApi from "../hook/useApi";
 
 const SendOffKeyPage = (text) => {
+  const api = useApi();
   const [sendOffs, setSendOffs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [handoverDate, setHandoverDate] = useState(new Date());
@@ -98,9 +100,7 @@ const SendOffKeyPage = (text) => {
 
   const fetchAllocations = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/all",
-      );
+      const res = await api.get("/api/allocation/all");
 
       setAllocations(res.data.data || []);
     } catch (error) {
@@ -236,9 +236,7 @@ Status: ${item.status}`,
 
   const fetchSendOffs = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/sendoff/all",
-      );
+      const res = await api.get("/api/sendoff/all");
 
       setSendOffs(res.data.data || []);
     } catch (error) {
@@ -279,10 +277,7 @@ Status: ${item.status}`,
         tenantCollectible,
       };
 
-      await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/sendoff/create",
-        payload,
-      );
+      await api.post("/api/sendoff/create", payload);
 
       await fetchSendOffs();
 

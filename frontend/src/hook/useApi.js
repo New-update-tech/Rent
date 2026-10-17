@@ -1,24 +1,55 @@
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
+import { useMemo } from "react";
 
 const API_URL = "https://rentapp-api-vxdq.onrender.com";
 
 const useApi = () => {
-  const { getToken } = useAuth();
+  const { getToken, isSignedIn, isLoaded } = useAuth();
 
-  const api = axios.create({
-    baseURL: API_URL,
-  });
+  const api = useMemo(() => {
+    const instance = axios.create({
+      baseURL: API_URL,
+    });
 
-  api.interceptors.request.use(async (config) => {
-    const token = await getToken();
+    instance.interceptors.request.use(
+      async (config) => {
+        if (!isLoaded || !isSignedIn) {
+          console.error("Clerk session is not ready or user is signed out.");
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+          return Promise.reject(
+            new Error("Please wait for Clerk authentication."),
+          );
+        }
 
-    return config;
-  });
+        const token = await getToken();
+
+        if (!token) {
+          console.error("Clerk returned no session token.");
+
+          return Promise.reject(
+            new Error("Unable to obtain Clerk session token."),
+          );
+        }
+
+        config.headers = config.headers || {};
+        config.headers.Authorization = `Bearer ${token}`;
+
+        console.log(
+          "API request authenticated:",
+          config.method?.toUpperCase(),
+          config.url,
+          "Token attached:",
+          Boolean(config.headers.Authorization),
+        );
+
+        return config;
+      },
+      (error) => Promise.reject(error),
+    );
+
+    return instance;
+  }, [getToken, isLoaded, isSignedIn]);
 
   return api;
 };
