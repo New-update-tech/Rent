@@ -9,7 +9,7 @@ import { getAuth } from "@clerk/express";
 ----------------------------------- */
 export const addAllocation = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
