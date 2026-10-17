@@ -199,9 +199,17 @@ export const getAllAllocations = async (req, res) => {
       });
     }
 
+    const totalAllocations = await Allocation.countDocuments({});
+    const userAllocations = await Allocation.countDocuments({ userId });
+
+    console.log("TOTAL ALLOCATIONS:", totalAllocations);
+    console.log("ALLOCATIONS FOR CURRENT USER:", userAllocations);
+
     const allocations = await Allocation.find({ userId })
       .populate("houseId", "houseNumber city")
       .sort({ createdAt: -1 });
+
+    console.log("ALLOCATIONS RETURNED:", allocations.length);
 
     return res.status(200).json({
       success: true,
@@ -397,18 +405,22 @@ export const deleteAllocation = async (req, res) => {
 /* ----------------------------------
    GET ALLOCATIONS BY TENANT
 ----------------------------------- */
+
 export const getByTenant = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = getAuth(req);
+
+    console.log("GET BY TENANT USER ID:", userId);
+    console.log("TENANT ID:", req.params.id);
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
 
-    // First verify tenant belongs to this user
+    // Verify the selected tenant belongs to the logged-in user
     const tenant = await Tenant.findOne({
       _id: req.params.id,
       userId,
@@ -421,19 +433,24 @@ export const getByTenant = async (req, res) => {
       });
     }
 
+    // Find this tenant's allocation history for this user
     const data = await Allocation.find({
       tenantId: req.params.id,
       userId,
     })
       .populate("tenantId", "tenantName phone")
-      .populate("houseId", "houseNumber city");
+      .populate("houseId", "houseNumber city")
+      .sort({ createdAt: -1 });
 
-    res.json({
+    return res.status(200).json({
       success: true,
       data,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get allocations by tenant error:", error);
+
+    return res.status(500).json({
+      success: false,
       message: error.message,
     });
   }
