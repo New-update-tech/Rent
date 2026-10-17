@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Pencil, Trash2, Search } from "lucide-react";
 import { useAuth } from "@clerk/clerk-react";
+import useApi from "../../hook/useApi";
 
 const TenantList = () => {
+  const api = useApi();
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const [tenants, setTenants] = useState([]);
   const [search, setSearch] = useState("");
@@ -25,18 +27,15 @@ const TenantList = () => {
         return;
       }
 
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/tenant/list",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Cache-Control": "no-cache",
-          },
-          params: {
-            _t: Date.now(),
-          },
+      const res = await api.get("/api/tenant/list", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache",
         },
-      );
+        params: {
+          _t: Date.now(),
+        },
+      });
 
       console.log("Full API response:", res);
       console.log("Tenant response data:", res.data);
@@ -60,17 +59,12 @@ const TenantList = () => {
     const confirmDelete = window.confirm("Delete this tenant?");
     if (!confirmDelete) return;
 
-    await axios.delete(
-      `https://rentapp-api-vxdq.onrender.com/api/tenant/${id}`,
-    );
+    await api.delete(`/api/tenant/${id}`);
     fetchTenants();
   };
 
   const handleUpdate = async () => {
-    await axios.put(
-      `https://rentapp-api-vxdq.onrender.com/api/tenant/${editData._id}`,
-      editData,
-    );
+    await api.put(`/api/tenant/${editData._id}`, editData);
 
     setEditData(null);
     fetchTenants();
@@ -152,7 +146,7 @@ const TenantList = () => {
                     <img
                       src={
                         tenant.photoFile
-                          ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
+                          ? `/uploads/${tenant.photoFile}`
                           : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
                       }
                       alt="tenant"

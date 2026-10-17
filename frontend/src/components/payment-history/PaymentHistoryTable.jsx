@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import ReceiptDialog from "../payment/ReceiptDialog";
+import useApi from "../../hook/useApi";
 
 const PaymentHistoryTable = () => {
+  const api = useApi();
   const [payments, setPayments] = useState([]);
   const [search, setSearch] = useState("");
   const [month, setMonth] = useState("");
@@ -16,16 +18,13 @@ const PaymentHistoryTable = () => {
 
   const fetchHistory = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/payment-history",
-        {
-          params: {
-            search,
-            month,
-            paymentMethod: method,
-          },
+      const res = await api.get("/api/payment-history", {
+        params: {
+          search,
+          month,
+          paymentMethod: method,
         },
-      );
+      });
 
       setPayments(res.data.data);
     } catch (err) {

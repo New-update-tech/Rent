@@ -3,6 +3,7 @@ import { businessTypes } from "../../../data/businessTypes";
 import { industries } from "../../../data/industries";
 import { indianStates } from "../../../constants/indianStates";
 import { locationData } from "../../../constants/locationData";
+import useApi from "../../hook/useApi";
 
 const BusinessTenantForm = ({
   formData,
@@ -13,6 +14,7 @@ const BusinessTenantForm = ({
   properties = [],
   isEdit = false,
 }) => {
+  const api = useApi();
   const navigate = useNavigate();
 
   return (

@@ -1,19 +1,20 @@
 import axios from "axios";
+import useApi from "../../hook/useApi";
 
-const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-rent-payment";
+const API = "/api/commercial-rent-payment";
+const api = useApi();
 
 export const getCommercialRentPayments = (params) =>
-  axios.get(`${API}`, { params });
+  api.get(`${API}`, { params });
 
-export const getCommercialPaymentById = (id) => axios.get(`${API}/${id}`);
+export const getCommercialPaymentById = (id) => api.get(`${API}/${id}`);
 
 export const receiveCommercialRent = (id, data) =>
-  axios.put(`${API}/receive/${id}`, data);
+  api.put(`${API}/receive/${id}`, data);
 
-export const deleteCommercialPayment = (id) => axios.delete(`${API}/${id}`);
+export const deleteCommercialPayment = (id) => api.delete(`${API}/${id}`);
 
-export const generateMonthlyCommercialRent = () =>
-  axios.post(`${API}/generate`);
+export const generateMonthlyCommercialRent = () => api.post(`${API}/generate`);
 
 export const getCommercialPaymentHistory = (id) =>
-  axios.get(`${API}/history/${id}`);
+  api.get(`${API}/history/${id}`);

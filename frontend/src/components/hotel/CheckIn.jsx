@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Search, LogIn, User, BedDouble, CalendarDays } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const CheckIn = () => {
+  const api = useApi();
   const [guests, setGuests] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
   const fetchGuests = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
-      );
+      const response = await api.get("/api/hotel/guests");
 
       setGuests(response.data.data || []);
     } catch (error) {
@@ -35,18 +35,15 @@ const CheckIn = () => {
         return;
       }
 
-      await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/check-in",
-        {
-          guestName: guest.guestName,
-          phone: guest.phone,
-          email: guest.email,
-          roomId: roomId,
-          numberOfGuests: guest.numberOfGuests,
-          checkInDate: guest.checkInDate || new Date(),
-          expectedCheckOutDate: guest.expectedCheckOutDate,
-        },
-      );
+      await api.post("/api/hotel/check-in", {
+        guestName: guest.guestName,
+        phone: guest.phone,
+        email: guest.email,
+        roomId: roomId,
+        numberOfGuests: guest.numberOfGuests,
+        checkInDate: guest.checkInDate || new Date(),
+        expectedCheckOutDate: guest.expectedCheckOutDate,
+      });
 
       alert("Guest checked in successfully");
 

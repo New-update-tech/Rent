@@ -4,8 +4,10 @@ import SummaryCards from "./SummaryCards";
 import PaymentButton from "./PaymentButton";
 import PaymentDialog from "../payment/PaymentDialog";
 import ReceiptDialog from "../payment/ReceiptDialog";
+import useApi from "../../hook/useApi";
 
 const PaymentTable = () => {
+  const api = useApi();
   const [payments, setPayments] = useState([]);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
@@ -17,9 +19,7 @@ const PaymentTable = () => {
 
   const fetchPayments = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/rent-payment",
-      );
+      const res = await api.get("/api/rent-payment");
 
       res.data.data.forEach((payment) => {
         console.log("Payment ID:", payment._id, payment);

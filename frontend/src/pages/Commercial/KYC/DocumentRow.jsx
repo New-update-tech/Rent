@@ -1,4 +1,5 @@
-const API_URL = "https://rentapp-api-vxdq.onrender.com";
+import useApi from "../../hook/useApi";
+const api = useApi();
 
 const DocumentRow = ({ title, file }) => {
   return (
@@ -7,7 +8,7 @@ const DocumentRow = ({ title, file }) => {
 
       {file ? (
         <a
-          href={`${API_URL}/uploads/${file}`}
+          href={`${api.baseURL}/uploads/${file}`}
           target="_blank"
           rel="noreferrer"
           className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"

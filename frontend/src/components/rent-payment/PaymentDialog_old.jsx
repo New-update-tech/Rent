@@ -32,16 +32,13 @@ const PaymentDialog = ({ open, payment, onClose, onSuccess }) => {
 
   const handleSubmit = async () => {
     try {
-      const res = await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/rent-payment/receive",
-        {
-          allocationId: payment.allocationId,
-          amount: Number(formData.amount),
-          paymentMethod: formData.paymentMethod,
-          paymentDate: formData.paymentDate,
-          remarks: formData.remarks,
-        },
-      );
+      const res = await api.post("/api/rent-payment/receive", {
+        allocationId: payment.allocationId,
+        amount: Number(formData.amount),
+        paymentMethod: formData.paymentMethod,
+        paymentDate: formData.paymentDate,
+        remarks: formData.remarks,
+      });
 
       alert(res.data.message);
 

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Plus, Pencil, Trash2, BedDouble } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const RoomDetails = () => {
+  const api = useApi();
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -21,9 +23,7 @@ const RoomDetails = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
-      );
+      const response = await api.get("/api/hotel/rooms");
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -110,9 +110,7 @@ const RoomDetails = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${id}`,
-      );
+      await api.delete(`/api/hotel/rooms/${id}`);
 
       alert("Room deleted successfully!");
 
@@ -126,12 +124,9 @@ const RoomDetails = () => {
 
   const handleStatusChange = async (id, status) => {
     try {
-      await axios.put(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${id}`,
-        {
-          status,
-        },
-      );
+      await api.put(`/api/hotel/rooms/${id}`, {
+        status,
+      });
 
       fetchRooms();
     } catch (error) {
@@ -154,18 +149,12 @@ const RoomDetails = () => {
 
       if (editingRoomId) {
         // UPDATE
-        await axios.put(
-          `https://rentapp-api-vxdq.onrender.com/api/hotel/rooms/${editingRoomId}`,
-          roomData,
-        );
+        await api.put(`/api/hotel/rooms/${editingRoomId}`, roomData);
 
         alert("Room updated successfully!");
       } else {
         // CREATE
-        await axios.post(
-          "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
-          roomData,
-        );
+        await api.post("/api/hotel/rooms", roomData);
 
         alert("Room added successfully!");
       }

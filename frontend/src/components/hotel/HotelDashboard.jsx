@@ -11,16 +11,16 @@ import {
   CreditCard,
   Clock,
 } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const HotelDashboard = () => {
+  const api = useApi();
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const fetchDashboard = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/dashboard",
-      );
+      const response = await api.get("/api/hotel/dashboard");
 
       setDashboard(response.data.data);
     } catch (error) {

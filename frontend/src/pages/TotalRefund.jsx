@@ -1,17 +1,16 @@
 import React, { useState } from "react";
 import axios from "axios";
+import useApi from "../../hook/useApi";
 
 const TotalRefund = () => {
+  const api = useApi();
   const [sendoffId, setSendoffId] = useState("");
   const [data, setData] = useState(null);
 
   const handleCalculate = async () => {
-    const res = await axios.post(
-      "https://rentapp-api-vxdq.onrender.com/api/refund/create",
-      {
-        sendoffId,
-      },
-    );
+    const res = await api.post("/api/refund/create", {
+      sendoffId,
+    });
     setData(res.data.data);
   };
 

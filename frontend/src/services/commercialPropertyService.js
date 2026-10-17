@@ -1,19 +1,21 @@
 import axios from "axios";
+import useApi from "../../hook/useApi";
 
-const API = "https://rentapp-api-vxdq.onrender.com/api/commercial-property";
+const API = "/api/commercial-property";
+const api = useApi();
 
 // Get all properties
-export const getProperties = (params) => axios.get(`${API}/all`, { params });
+export const getProperties = (params) => api.get(`${API}/all`, { params });
 
 // Get single property
-export const getPropertyById = (id) => axios.get(`${API}/${id}`);
+export const getPropertyById = (id) => api.get(`${API}/${id}`);
 
 // Add property
-export const addProperty = (data) => axios.post(`${API}/add`, data);
+export const addProperty = (data) => api.post(`${API}/add`, data);
 
 // Update property
 export const updateProperty = (id, data) =>
-  axios.put(`${API}/update/${id}`, data);
+  api.put(`${API}/update/${id}`, data);
 
 // Delete property
-export const deleteProperty = (id) => axios.delete(`${API}/delete/${id}`);
+export const deleteProperty = (id) => api.delete(`${API}/delete/${id}`);

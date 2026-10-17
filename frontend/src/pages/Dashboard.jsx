@@ -11,8 +11,10 @@ import axios from "axios";
 import BusinessTypeModal from "../components/Business/BusinessTypeModal";
 import { useBusiness } from "../context/BusinessContext";
 import { useAuth } from "@clerk/clerk-react";
+import useApi from "../../hook/useApi";
 
 const Dashboard = () => {
+  const api = useApi();
   const [houses, setHouses] = useState([]);
   const [selectedDistrict, setSelectedDistrict] = useState("");
   const { businessType, changeBusiness } = useBusiness();
@@ -30,14 +32,7 @@ const Dashboard = () => {
           return;
         }
 
-        const response = await axios.get(
-          "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
-        );
+        const response = await api.get("/api/allocation/houses-status");
 
         setHouses(response.data.data ?? []);
       } catch (error) {

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
-
+import useApi from "../../hook/useApi";
 import PageHeader from "../../../components/common/PageHeader";
 import BusinessTenantForm from "../../../components/commercial/BusinessTenant/BusinessTenantForm";
 
@@ -14,6 +14,7 @@ import {
 } from "../../../services/businessTenantService";
 
 const EditBusinessTenant = () => {
+  const api = useApi();
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -76,9 +77,7 @@ const EditBusinessTenant = () => {
 
   const fetchProperties = async () => {
     try {
-      const { data } = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/commercial-property/all",
-      );
+      const { data } = await api.get("/api/commercial-property/all");
 
       setProperties(data.properties);
     } catch (error) {

@@ -5,8 +5,10 @@ import axios from "axios";
 import CheckBox from "../common/Checkbox";
 import DropDown from "../common/DropDown";
 import { useAuth } from "@clerk/clerk-react";
+import useApi from "../../hook/useApi";
 
 const AddHouseDetails = () => {
+  const api = useApi();
   const navigate = useNavigate();
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -164,15 +166,12 @@ const AddHouseDetails = () => {
       const token = await getToken();
       console.log("Clerk signed in:", isSignedIn);
       console.log("Clerk token received:", Boolean(token));
-      const authResponse = await fetch(
-        "https://rentapp-api-vxdq.onrender.com/api/auth-test",
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const authResponse = await fetch("/api/auth-test", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       const authResult = await authResponse.json();
 
@@ -184,16 +183,12 @@ const AddHouseDetails = () => {
         return;
       }
 
-      await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/house/add",
-        form,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+      await api.post("/api/house/add", form, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
-      );
+      });
 
       alert("House added successfully");
       navigate("/house-list-table");

@@ -6,8 +6,10 @@ import { FaCamera } from "react-icons/fa";
 import Button from "../common/Button";
 import axios from "axios";
 import { useBusiness } from "../../context/BusinessContext";
+import useApi from "../hook/useApi";
 
 const AddBusinessTenant = ({ onClose, text }) => {
+  const api = useApi();
   const [form, setForm] = useState({
     tenantName: "",
     phone: "",
@@ -62,10 +64,7 @@ const AddBusinessTenant = ({ onClose, text }) => {
 
       console.log(form);
 
-      const res = await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/tenant/add",
-        formData,
-      );
+      const response = await api.post("/api/tenant/add", formData);
 
       setForm({
         tenantName: "",

@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { FaBell } from "react-icons/fa";
+import useApi from "../../hook/useApi";
 
 const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
+  const api = useApi();
 
   const fetchNotifications = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/notifications",
-      );
+      const res = await api.get("/api/notifications");
 
       setNotifications(res.data.notifications);
     } catch (err) {
@@ -26,9 +26,7 @@ const NotificationBell = () => {
 
   const markAsRead = async (id) => {
     try {
-      await axios.put(
-        `https://rentapp-api-vxdq.onrender.com/api/notifications/${id}/read`,
-      );
+      await api.put(`/api/notifications/${id}/read`);
 
       // Update UI instantly
       setNotifications((prev) =>

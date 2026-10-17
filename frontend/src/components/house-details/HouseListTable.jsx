@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
+import useApi from "../../hook/useApi";
 
 const HouseList = () => {
+  const api = useApi();
   const [houses, setHouses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
   const { getToken, isLoaded, isSignedIn } = useAuth();
 
-  const API_URL = "https://rentapp-api-vxdq.onrender.com/api/house";
+  const API_URL = "/api/house";
 
   // Fetch houses using the Clerk authentication token
   const fetchHouses = useCallback(async () => {

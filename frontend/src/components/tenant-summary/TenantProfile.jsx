@@ -3,9 +3,11 @@ import axios from "axios";
 import { useParams } from "react-router-dom";
 import ProfileCard from "./ProfileCard";
 import ReceiptDialog from "../payment/ReceiptDialog";
+import useApi from "../../hook/useApi";
 
 const TenantProfile = () => {
   const { id } = useParams();
+  const api = useApi();
 
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -17,9 +19,7 @@ const TenantProfile = () => {
 
   const fetchSummary = async () => {
     try {
-      const res = await axios.get(
-        `https://rentapp-api-vxdq.onrender.com/api/tenant/summary/${id}`,
-      );
+      const res = await api.get(`/api/tenant/summary/${id}`);
 
       setSummary(res.data.data);
     } catch (error) {
@@ -78,7 +78,7 @@ const TenantProfile = () => {
           <img
             src={
               tenant.photoFile
-                ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
+                ? `/uploads/${tenant.photoFile}`
                 : "https://ui-avatars.com/api/?name=" + tenant.tenantName
             }
             alt=""
@@ -285,7 +285,7 @@ const TenantProfile = () => {
               {doc.file ? (
                 <div className="flex gap-3 mt-4">
                   <a
-                    href={`https://rentapp-api-vxdq.onrender.com/uploads/${doc.file}`}
+                    href={`/uploads/${doc.file}`}
                     target="_blank"
                     rel="noreferrer"
                     className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
@@ -294,7 +294,7 @@ const TenantProfile = () => {
                   </a>
 
                   <a
-                    href={`https://rentapp-api-vxdq.onrender.com/uploads/${doc.file}`}
+                    href={`/uploads/${doc.file}`}
                     download
                     className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
                   >

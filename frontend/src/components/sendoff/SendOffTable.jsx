@@ -7,8 +7,10 @@ import Swal from "sweetalert2";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+import useApi from "../../hook/useApi";
 
 const SendOffTable = ({ sendOffs, fetchSendOffs }) => {
+  const api = useApi();
   const handleDownloadOptions = async (item) => {
     const result = await Swal.fire({
       title: "Download File 📥",
@@ -98,9 +100,7 @@ Status: ${item.status}
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/sendoff/delete/${id}`,
-      );
+      await api.delete(`/api/sendoff/delete/${id}`);
 
       toast.success("Deleted successfully");
 

@@ -6,8 +6,10 @@ import { locationData } from "../../../constants/locationData";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import useApi from "../../hook/useApi";
 
 const AddProperty = () => {
+  const api = useApi();
   const [formData, setFormData] = useState({
     // Basic Information
     propertyName: "",
@@ -138,15 +140,7 @@ const AddProperty = () => {
       // =========================
       // API
       // =========================
-      const res = await axios.post(
-        "https://rentapp-api-vxdq.onrender.com/api/commercial-property/add",
-        data,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
+      const res = await api.post("/api/commercial-property/add", data);
 
       if (res.data.success) {
         toast.success("🏢 Property Added Successfully!");

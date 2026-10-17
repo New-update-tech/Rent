@@ -3,8 +3,10 @@ import axios from "axios";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
 import StatsCards from "../dashboard/StatsCards";
+import useApi from "../../hook/useApi";
 
 const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
+  const api = useApi();
   const [houses, setHouses] = useState([]);
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
   const [allocations, setAllocations] = useState([]);
@@ -29,9 +31,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
 
   const fetchAllocations = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/all",
-      );
+      const res = await api.get("/api/allocation/all");
 
       setAllocations(res.data.data);
     } catch (error) {
@@ -54,9 +54,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
 
   const fetchHouses = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
-      );
+      const response = await api.get("/api/allocation/houses-status");
 
       setHouses(response.data.data);
     } catch (error) {

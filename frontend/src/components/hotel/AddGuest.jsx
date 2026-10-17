@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Plus, Pencil, Trash2, Users, Search } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const AddGuest = () => {
+  const api = useApi();
   const [guests, setGuests] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,9 +30,7 @@ const AddGuest = () => {
 
   const fetchGuests = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
-      );
+      const response = await api.get("/api/hotel/guests");
 
       setGuests(response.data.data || []);
     } catch (error) {
@@ -42,9 +42,7 @@ const AddGuest = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
-      );
+      const response = await api.get("/api/hotel/rooms");
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -120,17 +118,11 @@ const AddGuest = () => {
       };
 
       if (editingGuestId) {
-        await axios.put(
-          `https://rentapp-api-vxdq.onrender.com/api/hotel/guests/${editingGuestId}`,
-          guestData,
-        );
+        await api.put(`/api/hotel/guests/${editingGuestId}`, guestData);
 
         alert("Guest updated successfully!");
       } else {
-        await axios.post(
-          "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
-          guestData,
-        );
+        await api.post("/api/hotel/guests", guestData);
 
         alert("Guest added successfully!");
       }
@@ -154,9 +146,7 @@ const AddGuest = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/guests/${id}`,
-      );
+      await api.delete(`/api/hotel/guests/${id}`);
 
       alert("Guest deleted successfully!");
 

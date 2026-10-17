@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import DropDown from "../common/DropDown";
 import axios from "axios";
+import useApi from "../../hook/useApi";
 
 const headers = [
   "House No",
@@ -17,6 +18,7 @@ const headers = [
 ];
 
 const ExpenseList = () => {
+  const api = useApi();
   const [expenseData, setExpenseData] = useState([]);
   const [houses, setHouses] = useState([]);
   const [form, setForm] = useState({
@@ -37,9 +39,7 @@ const ExpenseList = () => {
 
   const fetchHouses = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
-      );
+      const response = await api.get("/api/allocation/houses-status");
 
       setHouses(response.data.data);
     } catch (error) {
@@ -49,9 +49,7 @@ const ExpenseList = () => {
 
   const fetchExpenseData = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/sendoff/all",
-      );
+      const response = await api.get("/api/sendoff/all");
 
       setExpenseData(response.data.data);
       console.log(response.data.data);

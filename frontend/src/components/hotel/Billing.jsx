@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Plus, Pencil, Trash2, Search, Receipt } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const Billing = () => {
+  const api = useApi();
   const [guests, setGuests] = useState([]);
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,9 +63,7 @@ const Billing = () => {
   // =========================
   const fetchGuests = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
-      );
+      const response = await api.get("/api/hotel/guests");
 
       setGuests(response.data.data || []);
     } catch (error) {
@@ -76,9 +76,7 @@ const Billing = () => {
   // =========================
   const fetchBills = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/billing",
-      );
+      const response = await api.get("/api/hotel/billing");
 
       setBills(response.data.data || []);
     } catch (error) {
@@ -273,17 +271,11 @@ const Billing = () => {
       };
 
       if (editingBillId) {
-        await axios.put(
-          `https://rentapp-api-vxdq.onrender.com/api/hotel/billing/${editingBillId}`,
-          billData,
-        );
+        await api.put(`/api/hotel/billing/${editingBillId}`, billData);
 
         alert("Bill updated successfully!");
       } else {
-        await axios.post(
-          "https://rentapp-api-vxdq.onrender.com/api/hotel/billing",
-          billData,
-        );
+        await api.post("/api/hotel/billing", billData);
 
         alert("Bill created successfully!");
       }
@@ -310,9 +302,7 @@ const Billing = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/billing/${id}`,
-      );
+      await api.delete(`/api/hotel/billing/${id}`);
 
       alert("Bill deleted successfully!");
 
@@ -376,13 +366,10 @@ const Billing = () => {
     }
 
     try {
-      await axios.put(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/payment/${bill._id}`,
-        {
-          paidAmount,
-          paymentMethod: bill.paymentMethod,
-        },
-      );
+      await api.put(`/api/hotel/payment/${bill._id}`, {
+        paidAmount,
+        paymentMethod: bill.paymentMethod,
+      });
 
       alert("Payment updated successfully");
 

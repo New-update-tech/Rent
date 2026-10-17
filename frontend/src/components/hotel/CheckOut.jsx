@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Search, LogOut, User, BedDouble, CalendarDays } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const CheckOut = () => {
+  const api = useApi();
   const [guests, setGuests] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
   const fetchGuests = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/guests",
-      );
+      const response = await api.get("/api/hotel/guests");
 
       setGuests(response.data.data || []);
     } catch (error) {
@@ -33,9 +33,7 @@ const CheckOut = () => {
     if (!confirmCheckOut) return;
 
     try {
-      await axios.post(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/check-out/${guest._id}`,
-      );
+      await api.post(`/api/hotel/check-out/${guest._id}`);
 
       alert("Guest checked out successfully!");
 

@@ -1,10 +1,16 @@
 import React from "react";
+import useApi from "../../hook/useApi";
 
 const ProfileCard = ({ tenant, allocation }) => {
+  const api = useApi();
   return (
     <div className="bg-white rounded-2xl shadow-md p-6 flex items-center gap-6">
       <img
-        src={`https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`}
+        src={
+          tenant.photoFile
+            ? `/uploads/${tenant.photoFile}`
+            : "/default-photo.png"
+        }
         alt={tenant.tenantName}
         className="w-28 h-28 rounded-full object-cover border-4 border-blue-100"
       />

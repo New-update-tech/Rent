@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Plus, Pencil, Trash2, Search, Sparkles } from "lucide-react";
+import useApi from "../../hook/useApi";
 
 const Housekeeping = () => {
+  const api = useApi();
   const [tasks, setTasks] = useState([]);
   const [rooms, setRooms] = useState([]);
 
@@ -25,9 +27,7 @@ const Housekeeping = () => {
 
   const fetchTasks = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping",
-      );
+      const response = await api.get("/api/hotel/housekeeping");
 
       setTasks(response.data.data || []);
     } catch (error) {
@@ -39,9 +39,7 @@ const Housekeeping = () => {
 
   const fetchRooms = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/hotel/rooms",
-      );
+      const response = await api.get("/api/hotel/rooms");
 
       setRooms(response.data.data || []);
     } catch (error) {
@@ -102,17 +100,11 @@ const Housekeeping = () => {
 
     try {
       if (editingTaskId) {
-        await axios.put(
-          `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${editingTaskId}`,
-          formData,
-        );
+        await api.put(`/api/hotel/housekeeping/${editingTaskId}`, formData);
 
         alert("Housekeeping task updated successfully!");
       } else {
-        await axios.post(
-          "https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping",
-          formData,
-        );
+        await api.post("/api/hotel/housekeeping", formData);
 
         alert("Housekeeping task created successfully!");
       }
@@ -139,9 +131,7 @@ const Housekeeping = () => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(
-        `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${id}`,
-      );
+      await api.delete(`/api/hotel/housekeeping/${id}`);
 
       alert("Task deleted successfully!");
 
@@ -297,8 +287,8 @@ const Housekeeping = () => {
                         value={task.status}
                         onChange={async (e) => {
                           try {
-                            await axios.put(
-                              `https://rentapp-api-vxdq.onrender.com/api/hotel/housekeeping/${task._id}`,
+                            await api.put(
+                              `/api/hotel/housekeeping/${task._id}`,
                               {
                                 status: e.target.value,
                               },

@@ -5,8 +5,10 @@ import CommercialDashboardCards from "../../../components/commercial/dashboard/C
 import RecentCommercialPayments from "../../../components/commercial/dashboard/RecentCommercialPayments";
 import OverdueCompanies from "../../../components/commercial/dashboard/OverdueCompanies";
 import MonthlyCollectionChart from "../../../components/commercial/dashboard/MonthlyCollectionChart";
+import useApi from "../../hook/useApi";
 
 const CommercialDashboard = () => {
+  const api = useApi();
   const [dashboard, setDashboard] = useState(null);
 
   useEffect(() => {
@@ -15,9 +17,7 @@ const CommercialDashboard = () => {
 
   const fetchDashboard = async () => {
     try {
-      const { data } = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/commercial-dashboard",
-      );
+      const { data } = await api.get("/api/commercial-dashboard");
 
       setDashboard(data.dashboard);
     } catch (error) {

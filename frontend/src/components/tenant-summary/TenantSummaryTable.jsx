@@ -7,8 +7,10 @@ import { exportTenantExcel } from "../../utils/exportExcel";
 import { exportTenantPDF } from "../../utils/exportPDF";
 import { exportTenantWord } from "../../utils/exportWord";
 import { useNavigate } from "react-router-dom";
+import useApi from "../../hook/useApi";
 
 const TenantSummaryTable = () => {
+  const api = useApi();
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
   const [search, setSearch] = useState("");
@@ -19,9 +21,7 @@ const TenantSummaryTable = () => {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
-      );
+      const res = await api.get("/api/tenant/all");
 
       setTenants(res.data.data);
     } catch (error) {
@@ -116,9 +116,8 @@ const TenantSummaryTable = () => {
                       <img
                         src={
                           tenant.photoFile
-                            ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
-                            : "https://ui-avatars.com/api/?name=" +
-                              tenant.tenantName
+                            ? `/uploads/${tenant.photoFile}`
+                            : "/default-photo.png"
                         }
                         alt={tenant.tenantName}
                         className="w-12 h-12 rounded-full object-cover border"

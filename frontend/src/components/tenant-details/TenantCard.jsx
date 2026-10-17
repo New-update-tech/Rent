@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
+import useApi from "../../hook/useApi";
 
 const TenantCard = ({ refreshRef }) => {
   const [tenants, setTenants] = useState([]);
   const { getToken } = useAuth();
+  const api = useApi();
 
   const fetchTenants = async () => {
     try {
@@ -12,27 +14,21 @@ const TenantCard = ({ refreshRef }) => {
 
       console.log("🔥 TOKEN EXISTS:", !!token);
 
-      const authTest = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/auth-test",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const authTest = await api.get("/api/auth-test", {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       console.log("🔥 AUTH TEST RESPONSE:", authTest.data);
 
       console.log("Clerk token exists:", !!token);
 
-      const res = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/tenant/all",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const res = await api.get("/api/tenant/all", {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       setTenants(res.data.data);
     } catch (error) {
@@ -72,7 +68,7 @@ const TenantCard = ({ refreshRef }) => {
                 className="w-full h-full object-cover"
                 src={
                   tenant.photoFile
-                    ? `https://rentapp-api-vxdq.onrender.com/uploads/${tenant.photoFile}`
+                    ? `/uploads/${tenant.photoFile}`
                     : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
                 }
                 alt="tenant"

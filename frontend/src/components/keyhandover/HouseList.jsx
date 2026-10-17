@@ -2,8 +2,10 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
+import useApi from "../../hook/useApi";
 
 const HouseList = ({ setSelectedHouse }) => {
+  const api = useApi();
   const [houses, setHouses] = useState([]);
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
 
@@ -23,9 +25,7 @@ const HouseList = ({ setSelectedHouse }) => {
 
   const fetchHouses = async () => {
     try {
-      const response = await axios.get(
-        "https://rentapp-api-vxdq.onrender.com/api/allocation/houses-status",
-      );
+      const response = await api.get("/api/allocation/houses-status");
 
       setHouses(response.data.data);
     } catch (error) {
