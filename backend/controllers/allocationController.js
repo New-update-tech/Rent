@@ -118,11 +118,15 @@ export const addAllocation = async (req, res) => {
       data: newAllocation,
     });
   } catch (error) {
-    console.error("🔥 FULL ERROR:", error);
+    console.error("🔥 ADD ALLOCATION FAILED");
+    console.error("Error name:", error.name);
+    console.error("Error message:", error.message);
+    console.error("Error stack:", error.stack);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Failed to create allocation",
+      errorType: error.name || "UnknownError",
     });
   }
 };
