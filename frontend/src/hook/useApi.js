@@ -1,7 +1,6 @@
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
 import { useMemo } from "react";
-import useApi from "../../hook/useApi";
 
 const API_URL = "https://rentapp-api-vxdq.onrender.com";
 
