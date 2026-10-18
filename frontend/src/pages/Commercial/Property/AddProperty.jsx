@@ -6,7 +6,7 @@ import { locationData } from "../../../constants/locationData";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-import useApi from "../../hook/useApi";
+import useApi from "../../../hook/useApi";
 
 const AddProperty = () => {
   const api = useApi();

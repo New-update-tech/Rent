@@ -1,7 +1,7 @@
-import useApi from "../../hook/useApi";
-const api = useApi();
+import useApi from "../../../hook/useApi";
 
 const DocumentRow = ({ title, file }) => {
+  const api = useApi();
   return (
     <div className="flex justify-between items-center border rounded-lg p-3">
       <span className="font-medium">{title}</span>

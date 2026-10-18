@@ -8,8 +8,10 @@ import LeaseForm from "../../../components/commercial/Lease/LeaseForm";
 import { getBusinessTenants } from "../../../services/businessTenantService";
 import { getProperties } from "../../../services/commercialPropertyService";
 import { addLease } from "../../../services/commercialLeaseService";
+import useApi from "../../../hook/useApi.js";
 
 const AddLease = () => {
+  const api = useApi();
   const navigate = useNavigate();
 
   const [tenants, setTenants] = useState([]);

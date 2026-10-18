@@ -10,6 +10,7 @@ import { getAuth } from "@clerk/express";
 export const addAllocation = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -139,7 +140,8 @@ export const addAllocation = async (req, res) => {
 ----------------------------------- */
 export const markVacated = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -221,7 +223,8 @@ export const getAllAllocations = async (req, res) => {
 ----------------------------------- */
 export const getAllocationById = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -261,7 +264,8 @@ export const getAllocationById = async (req, res) => {
 ----------------------------------- */
 export const updateAllocation = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -314,7 +318,8 @@ export const updateAllocation = async (req, res) => {
 ----------------------------------- */
 export const vacateAllocation = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -358,14 +363,28 @@ export const vacateAllocation = async (req, res) => {
 /* ----------------------------------
    DELETE ALLOCATION
 ----------------------------------- */
+
 export const deleteAllocation = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    console.log("DELETE_ALLOCATION_DIAGNOSTIC_V1");
+    console.log("🗑️ DELETE ALLOCATION CONTROLLER RUNNING");
+
+    const auth = req.auth();
+    console.log("DELETE CONTROLLER AUTH:", {
+      hasUserId: Boolean(auth?.userId),
+      userId: auth?.userId ?? null,
+    });
+    const userId = auth?.userId;
+
+    console.log("DELETE AUTH DEBUG:", {
+      userId: userId ?? null,
+      hasAuthorization: Boolean(req.headers.authorization),
+    });
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
 
@@ -377,18 +396,20 @@ export const deleteAllocation = async (req, res) => {
     if (!deleted) {
       return res.status(404).json({
         success: false,
-        message: "Allocation not found",
+        message: "Allocation not found or access denied.",
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Allocation deleted",
+      message: "Allocation deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("DELETE ALLOCATION ERROR:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to delete allocation.",
     });
   }
 };

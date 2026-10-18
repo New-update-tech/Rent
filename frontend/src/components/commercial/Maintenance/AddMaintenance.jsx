@@ -5,13 +5,15 @@ import PageHeader from "../../../components/common/PageHeader";
 import MaintenanceForm from "../../../components/commercial/Maintenance/MaintenanceForm";
 
 import { addMaintenance } from "../../../services/commercialMaintenanceService";
+import useApi from "../../../hook/useApi.js";
 
 const AddMaintenance = () => {
   const navigate = useNavigate();
+  const api = useApi();
 
   const handleSubmit = async (formData) => {
     try {
-      const { data } = await addMaintenance(formData);
+      const { data } = await addMaintenance(api, formData);
 
       if (data.success) {
         toast.success(data.message);

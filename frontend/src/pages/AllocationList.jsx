@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import useApi from "../hook/useApi";
+import useApi from "../hook/useApi.js";
 
 const AllocationList = () => {
   const api = useApi();
-
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,12 +46,15 @@ const AllocationList = () => {
 
     try {
       setDeletingId(id);
+      const res = await api.delete(`/api/allocation/${id}`);
 
-      await api.delete(`/api/allocation/${id}`);
+      console.log("DELETE ALLOCATION SUCCESS:", res.data);
 
       setData((prev) => prev.filter((item) => item._id !== id));
     } catch (err) {
-      console.error("Delete allocation failed:", err);
+      console.error("DELETE STATUS:", err.response?.status);
+      console.error("DELETE RESPONSE:", err.response?.data);
+      console.error("DELETE ERROR:", err.message);
 
       alert(err.response?.data?.message || "Failed to delete allocation.");
     } finally {

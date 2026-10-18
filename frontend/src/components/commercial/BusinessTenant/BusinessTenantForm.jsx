@@ -3,7 +3,7 @@ import { businessTypes } from "../../../data/businessTypes";
 import { industries } from "../../../data/industries";
 import { indianStates } from "../../../constants/indianStates";
 import { locationData } from "../../../constants/locationData";
-import useApi from "../../hook/useApi";
+import useApi from "../../../hook/useApi.js";
 
 const BusinessTenantForm = ({
   formData,

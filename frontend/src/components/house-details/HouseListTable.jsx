@@ -79,7 +79,7 @@ const HouseList = () => {
         return;
       }
 
-      await axios.delete(`${API_URL}/delete/${id}`, {
+      await api.delete(`${API_URL}/delete/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

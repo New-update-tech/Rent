@@ -73,6 +73,7 @@ export const addTenant = async (req, res) => {
 export const getTenantList = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -183,6 +184,7 @@ export const getAllTenants = async (req, res) => {
 export const getTenantById = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -221,6 +223,7 @@ export const getTenantById = async (req, res) => {
 export const updateTenant = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -269,7 +272,8 @@ export const updateTenant = async (req, res) => {
 // =====================================================
 export const deleteTenant = async (req, res) => {
   try {
-    const userId = req.auth().userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({

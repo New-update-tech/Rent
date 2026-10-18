@@ -3,8 +3,10 @@ import PageHeader from "../../components/common/PageHeader";
 import { getCommercialRentPayments } from "../../services/commercialRentPaymentService";
 import { exportCommercialPaymentsExcel } from "../../utils/exportCommercialPaymentsExcel";
 import { exportCommercialPaymentsPDF } from "../../utils/exportCommercialPaymentsPDF";
+import useApi from "../../hook/useApi.js";
 
 const CommercialPaymentHistory = () => {
+  const api = useApi();
   const [payments, setPayments] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -14,7 +16,7 @@ const CommercialPaymentHistory = () => {
 
   const fetchPayments = async () => {
     try {
-      const { data } = await getCommercialRentPayments({
+      const { data } = await getCommercialRentPayments(api, {
         search,
         status,
         month,

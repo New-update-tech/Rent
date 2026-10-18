@@ -9,13 +9,15 @@ import exportBusinessReportPDF from "../../../utils/exportBusinessReportPDF";
 import RevenueChart from "./RevenueChart";
 import exportBusinessReportExcel from "../../../utils/exportBusinessReportExcel";
 import toast from "react-hot-toast";
+import useApi from "../../../hook/useApi.js";
 
 const BusinessReport = () => {
   const [dashboard, setDashboard] = useState(null);
+  const api = useApi();
 
   const fetchDashboard = async () => {
     try {
-      const { data } = await getCommercialDashboard();
+      const { data } = await getCommercialDashboard(api);
 
       if (data.success) {
         setDashboard(data.data);

@@ -6,8 +6,10 @@ import { getBusinessTenants } from "../../../services/businessTenantService";
 import BusinessTenantCard from "../../../components/commercial/BusinessTenant/BusinessTenantCard";
 import BusinessTenantStats from "../../../components/commercial/BusinessTenant/BusinessTenantStats";
 import BusinessTenantFilter from "../../../components/commercial/BusinessTenant/BusinessTenantFilter";
+import useApi from "../../../hook/useApi.js";
 
 const BusinessTenantList = () => {
+  const api = useApi();
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
 

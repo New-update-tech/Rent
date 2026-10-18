@@ -9,8 +9,10 @@ import LeaseTable from "../../../components/commercial/Lease/LeaseTable";
 import { getLeases } from "../../../services/commercialLeaseService";
 
 import LeaseSummaryCards from "../../../components/commercial/Lease/LeaseSummaryCards";
+import usApi from "../../../hook/useApi.js";
 
 const LeaseList = () => {
+  const api = useApi();
   const navigate = useNavigate();
 
   const [leases, setLeases] = useState([]);
@@ -21,7 +23,7 @@ const LeaseList = () => {
 
   const fetchLeases = async () => {
     try {
-      const { data } = await getLeases();
+      const { data } = await getLeases(api);
 
       if (data.success) {
         setLeases(data.leases);

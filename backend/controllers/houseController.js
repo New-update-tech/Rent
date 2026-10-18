@@ -1,4 +1,5 @@
 import House from "../models/House.js";
+import { getAuth } from "@clerk/express";
 
 // ===============================
 // ADD HOUSE
@@ -7,6 +8,7 @@ import House from "../models/House.js";
 export const addHouse = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -78,6 +80,7 @@ export const addHouse = async (req, res) => {
 export const getAllHouses = async (req, res) => {
   try {
     const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -107,7 +110,8 @@ export const getAllHouses = async (req, res) => {
 // ===============================
 export const getHouseById = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -145,7 +149,8 @@ export const getHouseById = async (req, res) => {
 // ===============================
 export const updateHouse = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    const { userId } = req.auth();
+    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
@@ -192,17 +197,29 @@ export const updateHouse = async (req, res) => {
 // ===============================
 // DELETE HOUSE
 // ===============================
+
 export const deleteHouse = async (req, res) => {
   try {
-    const userId = req.auth?.userId;
+    console.log("🗑️ DELETE HOUSE CONTROLLER RUNNING");
 
+    // Get the authenticated Clerk user
+    const auth = req.auth();
+    const userId = auth?.userId;
+
+    console.log("DELETE HOUSE AUTH DEBUG:", {
+      userId: userId ?? null,
+      hasAuthorization: Boolean(req.headers.authorization),
+    });
+
+    // Do not allow unauthenticated deletion
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in again.",
       });
     }
 
+    // Delete only a house owned by this authenticated user
     const deletedHouse = await House.findOneAndDelete({
       _id: req.params.id,
       userId,
@@ -211,18 +228,20 @@ export const deleteHouse = async (req, res) => {
     if (!deletedHouse) {
       return res.status(404).json({
         success: false,
-        message: "House not found",
+        message: "House not found or access denied.",
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "House deleted successfully",
+      message: "House deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("DELETE HOUSE ERROR:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to delete house.",
     });
   }
 };

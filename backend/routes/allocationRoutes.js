@@ -31,6 +31,7 @@ router.put("/:id", updateAllocation);
 router.put("/vacate/:id", vacateAllocation);
 
 /* Delete */
+
 router.delete("/:id", deleteAllocation);
 
 router.get("/tenant/:id", getByTenant);

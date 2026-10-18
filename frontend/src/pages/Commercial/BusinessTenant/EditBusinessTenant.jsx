@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
-import useApi from "../../hook/useApi";
+import useApi from "../../../hook/useApi";
 import PageHeader from "../../../components/common/PageHeader";
 import BusinessTenantForm from "../../../components/commercial/BusinessTenant/BusinessTenantForm";
 

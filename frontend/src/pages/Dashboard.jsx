@@ -11,7 +11,7 @@ import axios from "axios";
 import BusinessTypeModal from "../components/Business/BusinessTypeModal";
 import { useBusiness } from "../context/BusinessContext";
 import { useAuth } from "@clerk/clerk-react";
-import useApi from "../../hook/useApi";
+import useApi from "../hook/useApi";
 
 const Dashboard = () => {
   const api = useApi();

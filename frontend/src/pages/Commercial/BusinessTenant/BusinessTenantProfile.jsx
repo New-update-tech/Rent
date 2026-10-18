@@ -10,7 +10,7 @@ import { useRef } from "react";
 import { useReactToPrint } from "react-to-print";
 import { downloadBusinessTenantPDF } from "../../../utils/businessTenantPdf";
 import RenewLeaseDialog from "../../../components/commercial/BusinessTenant/RenewLeaseDialog";
-import useApi from "../../hook/useApi";
+import useApi from "../../../hook/useApi";
 
 const BusinessTenantProfile = () => {
   const api = useApi();
