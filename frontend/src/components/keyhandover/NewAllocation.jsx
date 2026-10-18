@@ -48,6 +48,10 @@ const NewAllocation = () => {
   const [handoverDate, setHandoverDate] = useState(new Date());
   const [vacateDate, setVacateDate] = useState(null);
 
+  const selectedTenant = tenants.find(
+    (tenant) => String(tenant._id) === String(form.tenantId),
+  );
+
   const [form, setForm] = useState({
     tenantId: "",
     tenantName: "",
@@ -102,20 +106,38 @@ const NewAllocation = () => {
   };
 
   /* ---------------- TENANT SELECT ---------------- */
-  const handleTenantChange = async (val) => {
+  const handleTenantChange = async (tenantId) => {
+    // Manual entry is still supported.
+    if (!tenantId || tenantId === "__manual__") {
+      setForm((prev) => ({
+        ...prev,
+        tenantId: "",
+        tenantName: "",
+        phone: "",
+        totalMembers: "",
+      }));
+
+      setTableData([]);
+      return;
+    }
+
     const selected = tenants.find(
-      (item) =>
-        item.tenantName?.toLowerCase().trim() === val.toLowerCase().trim(),
+      (item) => String(item._id) === String(tenantId),
     );
 
-    if (!selected) return;
-    console.log("👤 Selected Tenant:", selected);
+    if (!selected) {
+      toast.error("Selected tenant could not be found.");
+      return;
+    }
+
+    console.log("Selected tenant:", selected);
+
     setForm((prev) => ({
       ...prev,
       tenantId: selected._id,
-      tenantName: selected.tenantName,
-      phone: selected.phone,
-      totalMembers: selected.totalMembers || "",
+      tenantName: selected.tenantName || "",
+      phone: selected.phone || "",
+      totalMembers: selected.totalMembers ?? "",
     }));
 
     try {
@@ -123,6 +145,11 @@ const NewAllocation = () => {
 
       setTableData(res.data.data || []);
     } catch (error) {
+      console.error(
+        "Failed to load tenant allocations:",
+        error.response?.data || error.message,
+      );
+
       setTableData([]);
     }
   };
@@ -322,30 +349,89 @@ const NewAllocation = () => {
       {/* FORM */}
       <div className="grid grid-cols-2 gap-6">
         <div>
-          <label className="text-sm text-gray-600">Tenant Name</label>
+          <label htmlFor="allocationTenant" className="text-sm text-gray-600">
+            Select Tenant
+          </label>
 
-          <input
-            list="tenantList"
-            value={form.tenantName}
+          <select
+            id="allocationTenant"
+            value={form.tenantId || "__manual__"}
             onChange={(e) => handleTenantChange(e.target.value)}
-            className="w-full border rounded-lg p-3 mt-1"
-          />
+            className="w-full border rounded-lg p-3 mt-1 bg-white"
+          >
+            <option value="__manual__">Manual entry</option>
 
-          <datalist id="tenantList">
-            {tenants.map((t) => (
-              <option key={t._id} value={t.tenantName} />
+            {tenants.map((tenant) => (
+              <option key={tenant._id} value={tenant._id}>
+                {tenant.tenantName}
+                {tenant.phone ? ` — ${tenant.phone}` : ""}
+              </option>
             ))}
-          </datalist>
+          </select>
+
+          {!form.tenantId && (
+            <input
+              type="text"
+              value={form.tenantName}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  tenantName: e.target.value,
+                }))
+              }
+              placeholder="Enter tenant name"
+              className="w-full border rounded-lg p-3 mt-3"
+            />
+          )}
         </div>
 
+        {form.tenantId && (
+          <div className="col-span-2 flex items-center gap-4 rounded-xl border p-4">
+            <div className="w-20 h-20 rounded-full overflow-hidden border bg-gray-50 flex items-center justify-center shrink-0">
+              {selectedTenant?.photoFile ? (
+                <img
+                  src={selectedTenant.photoFile}
+                  alt={`${selectedTenant.tenantName || "Tenant"} profile`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-xs text-gray-500 text-center px-2">
+                  No photo
+                </span>
+              )}
+            </div>
+
+            <div>
+              <p className="font-semibold text-gray-800">
+                {selectedTenant?.tenantName || form.tenantName}
+              </p>
+
+              <p className="text-sm text-gray-600">
+                {selectedTenant?.phone || "Phone number not provided"}
+              </p>
+
+              <p className="text-xs text-gray-500 mt-1">Tenant profile</p>
+            </div>
+          </div>
+        )}
+
         <div>
-          <label className="text-sm text-gray-600">Phone number</label>
+          <label className="text-sm text-gray-600">Phone Number</label>
+
           <input
+            type="tel"
             value={form.phone}
+            readOnly={Boolean(form.tenantId)}
             onChange={(e) =>
-              setForm((prev) => ({ ...prev, phone: e.target.value }))
+              setForm((prev) => ({
+                ...prev,
+                phone: e.target.value,
+              }))
             }
-            className="w-full border rounded-lg p-3 mt-1"
+            placeholder="Tenant phone number"
+            className={`w-full border rounded-lg p-3 mt-1 ${
+              form.tenantId ? "bg-gray-100" : "bg-white"
+            }`}
           />
         </div>
 

@@ -36,6 +36,7 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
   const [rationFile, setRationFile] = useState(null);
   const [idFile, setIdFile] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -53,6 +54,20 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
       document.body.style.overflow = previousOverflow;
     };
   }, []);
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(photoFile);
+    setPhotoPreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [photoFile]);
 
   const handleSubmit = async (event) => {
     event?.preventDefault?.();
@@ -109,7 +124,8 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
     } catch (error) {
       console.error("Unable to add tenant:", error.response?.data || error);
       toast.error(
-        error.response?.data?.message || "Unable to add tenant. Please try again."
+        error.response?.data?.message ||
+          "Unable to add tenant. Please try again.",
       );
     } finally {
       submittingRef.current = false;
@@ -218,11 +234,19 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {[
                     { label: "Phone Number", name: "phone", type: "tel" },
-                    { label: "Relative Number", name: "relativeNumber", type: "tel" },
+                    {
+                      label: "Relative Number",
+                      name: "relativeNumber",
+                      type: "tel",
+                    },
                     { label: "House Number", name: "houseNumber" },
                     { label: "Religion", name: "religion" },
                     { label: "Working Location", name: "workingLocation" },
-                    { label: "Monthly Rent", name: "monthlyRent", type: "number" },
+                    {
+                      label: "Monthly Rent",
+                      name: "monthlyRent",
+                      type: "number",
+                    },
                     { label: "Join Date", name: "joinDate", type: "date" },
                   ].map((field) => (
                     <div key={field.name}>
@@ -291,7 +315,9 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                 </div>
 
                 <div className="mt-7">
-                  <h3 className="text-md font-semibold mb-2">Verify Identity</h3>
+                  <h3 className="text-md font-semibold mb-2">
+                    Verify Identity
+                  </h3>
                   <p className="text-sm text-gray-500">
                     Upload documents for verification.
                   </p>
@@ -304,9 +330,45 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
                 {uploadSection("PAN", "pan", setPanFile, true)}
                 {uploadSection("Ration Card", "ration", setRationFile)}
                 {uploadSection("ID Card", "id", setIdFile)}
-                {uploadSection("Photo", "photo", setPhotoFile)}
               </div>
             )}
+          </div>
+          {/* TENANT PHOTO */}
+          <div className="mt-6 rounded-xl border border-gray-200 p-5">
+            <h3 className="font-semibold text-gray-800 mb-3">Tenant Photo</h3>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <div className="w-28 h-28 rounded-full overflow-hidden border bg-gray-50 flex items-center justify-center">
+                {photoPreview ? (
+                  <img
+                    src={photoPreview}
+                    alt="Tenant photo preview"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <FaCamera className="text-3xl text-gray-400" />
+                )}
+              </div>
+
+              <div className="flex-1 w-full">
+                <UploadFile id="tenant-photo" onChange={setPhotoFile} />
+
+                <p className="text-sm text-gray-500 mt-2">
+                  Choose a photo of the tenant. You can preview it before
+                  saving.
+                </p>
+
+                {photoFile && (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoFile(null)}
+                    className="mt-2 text-sm text-red-600 hover:underline"
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           <button
