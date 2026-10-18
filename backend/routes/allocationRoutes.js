@@ -9,8 +9,9 @@ import {
   deleteAllocation,
   markVacated,
   getByTenant,
+  getHousesWithStatus,
+  setHouseAllocationStatus,
 } from "../controllers/allocationController.js";
-import { getHousesWithStatus } from "../controllers/allocationController.js";
 
 const router = express.Router();
 
@@ -27,13 +28,15 @@ router.put("/vacate/:id", markVacated);
 /* Update */
 router.put("/:id", updateAllocation);
 
-/* Vacate */
-router.put("/vacate/:id", vacateAllocation);
+// /* Vacate */
+// router.put("/vacate/:id", vacateAllocation);
 
 /* Delete */
 
 router.delete("/:id", deleteAllocation);
 
 router.get("/tenant/:id", getByTenant);
+
+router.patch("/house/:houseId/allocation-status", setHouseAllocationStatus);
 
 export default router;

@@ -4,6 +4,17 @@ import Allocation from "../models/Allocation.js";
 import { createNotification } from "../services/notificationService.js";
 import { getAuth } from "@clerk/express";
 
+// Identify houses that allow multiple active tenants
+const allowsMultipleTenants = (house) => {
+  const suitability = String(house.suitableFor || "")
+    .trim()
+    .toLowerCase();
+
+  return (
+    suitability.includes("bachelor") || suitability.includes("bachelorette")
+  );
+};
+
 /* ----------------------------------
    ADD NEW ALLOCATION
 ----------------------------------- */
@@ -52,10 +63,33 @@ export const addAllocation = async (req, res) => {
       }
     }
 
+    //for duplicate allocation check
+    if (tenantId) {
+      const existingTenantAllocation = await Allocation.findOne({
+        tenantId,
+        userId,
+        status: "Active",
+      });
+
+      if (existingTenantAllocation) {
+        return res.status(400).json({
+          success: false,
+          message: "This tenant already has an active allocation.",
+        });
+      }
+    }
+
     // 🔐 Make sure house belongs to logged-in user
     const house = await House.findOne({
       _id: houseId,
       userId,
+    });
+    console.log("🏠 HOUSE ALLOCATION DEBUG:", {
+      houseId: String(house?._id),
+      houseNumber: house?.houseNumber,
+      suitableFor: house?.suitableFor,
+      allocationClosed: house?.allocationClosed,
+      sharedHouse: house ? allowsMultipleTenants(house) : false,
     });
 
     if (!house) {
@@ -66,17 +100,40 @@ export const addAllocation = async (req, res) => {
     }
 
     // 🔐 Only check this user's allocations
-    const alreadyAllocated = await Allocation.findOne({
-      houseId,
-      userId,
-      status: "Active",
-    });
 
-    if (alreadyAllocated) {
+    // Do not allow allocation if the owner has closed this house.
+    if (house.allocationClosed === true) {
       return res.status(400).json({
         success: false,
-        message: "House already occupied",
+        message: "Allocation is closed for this house.",
       });
+    }
+
+    // Regular houses allow only one active allocation.
+    // Bachelor/Bachelorette houses allow multiple active allocations.
+    const sharedHouse = allowsMultipleTenants(house);
+
+    console.log("Allocation debug:", {
+      houseId: String(house._id),
+      houseNumber: house.houseNumber,
+      suitableFor: house.suitableFor,
+      allocationClosed: house.allocationClosed,
+      sharedHouse,
+    });
+
+    if (!sharedHouse) {
+      const alreadyAllocated = await Allocation.findOne({
+        houseId: house._id,
+        userId,
+        status: "Active",
+      });
+
+      if (alreadyAllocated) {
+        return res.status(400).json({
+          success: false,
+          message: "This regular house already has an active tenant.",
+        });
+      }
     }
 
     // Force type safety
@@ -499,18 +556,39 @@ export const getHousesWithStatus = async (req, res) => {
     console.log("HOUSES FOUND:", houses.length);
 
     // Get each house's active allocation
+
+    // Get every active allocation for each house.
     const result = await Promise.all(
       houses.map(async (house) => {
-        const allocation = await Allocation.findOne({
+        const activeAllocations = await Allocation.find({
           houseId: house._id,
           userId,
           status: "Active",
-        }).populate("tenantId", "tenantName");
+        }).select("tenantId tenantName");
+
+        const sharedHouse = allowsMultipleTenants(house);
+        const activeTenantCount = activeAllocations.length;
+
+        let status = "vacant";
+
+        if (house.allocationClosed === true) {
+          status = "closed";
+        } else if (sharedHouse && activeTenantCount > 0) {
+          status = "partially-occupied";
+        } else if (activeTenantCount > 0) {
+          status = "occupied";
+        }
 
         return {
-          ...house._doc,
-          status: allocation ? "occupied" : "vacant",
-          tenantName: allocation?.tenantId?.tenantName || null,
+          ...house.toObject(),
+          status,
+          allowsMultipleTenants: sharedHouse,
+          allocationClosed: house.allocationClosed === true,
+          activeTenantCount,
+          tenantNames: activeAllocations.map(
+            (allocation) => allocation.tenantName,
+          ),
+          tenantName: activeAllocations[0]?.tenantName || null,
         };
       }),
     );
@@ -525,6 +603,63 @@ export const getHousesWithStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+/* ----------------------------------
+   CLOSE / REOPEN HOUSE ALLOCATION
+----------------------------------- */
+export const setHouseAllocationStatus = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    const { houseId } = req.params;
+    const { closed } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please sign in.",
+      });
+    }
+
+    if (typeof closed !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "The closed field must be true or false.",
+      });
+    }
+
+    // Ownership check: update only this user's house.
+    const house = await House.findOneAndUpdate(
+      { _id: houseId, userId },
+      { $set: { allocationClosed: closed } },
+      { new: true, runValidators: true },
+    );
+
+    if (!house) {
+      return res.status(404).json({
+        success: false,
+        message: "House not found or access denied.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: closed
+        ? "New allocations have been closed."
+        : "House allocation has been reopened.",
+      data: {
+        houseId: house._id,
+        allocationClosed: house.allocationClosed,
+      },
+    });
+  } catch (error) {
+    console.error("Set house allocation status error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update allocation status.",
     });
   }
 };

@@ -133,8 +133,10 @@ const AddHouseDetails = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.count("Add house submit triggered");
 
-    // Validate the required fields.
+    // Prevent repeated submissions.
+    if (loading) return;
 
     // Validate only the six mandatory fields.
     const requiredFields = [
@@ -164,24 +166,50 @@ const AddHouseDetails = () => {
       }
 
       const token = await getToken();
-      console.log("Clerk signed in:", isSignedIn);
-      console.log("Clerk token received:", Boolean(token));
-      const authResponse = await fetch("/api/auth-test", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const authResult = await authResponse.json();
-
-      console.log("Auth test HTTP status:", authResponse.status);
-      console.log("Auth test result:", authResult);
 
       if (!token) {
         alert("Your login session has expired. Please log in again.");
         return;
       }
+
+      console.log("Clerk signed in:", isSignedIn);
+      console.log("Clerk token received:", Boolean(token));
+
+      const authResponse = await fetch("/api/auth-test", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      });
+
+      const authText = await authResponse.text();
+
+      console.log("Auth test URL:", authResponse.url);
+      console.log("Auth test status:", authResponse.status);
+      console.log(
+        "Auth test content type:",
+        authResponse.headers.get("content-type"),
+      );
+      console.log("Auth test response:", authText);
+
+      if (!authResponse.ok) {
+        throw new Error(
+          `Authentication test failed: HTTP ${authResponse.status}`,
+        );
+      }
+
+      let authResult;
+
+      try {
+        authResult = JSON.parse(authText);
+      } catch {
+        throw new Error(
+          "The authentication test returned HTML or invalid JSON. Check the Vite proxy and backend route.",
+        );
+      }
+
+      console.log("Auth test result:", authResult);
 
       await api.post("/api/house/add", form, {
         headers: {

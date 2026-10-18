@@ -54,7 +54,16 @@ const houseSchema = new mongoose.Schema(
     floor: { type: String, trim: true },
     roomType: { type: String, trim: true },
     maintenance: { type: String, trim: true },
-    suitableFor: { type: String, trim: true },
+    suitableFor: {
+      type: String,
+      trim: true,
+    },
+
+    // Owner can manually close or reopen allocations
+    allocationClosed: {
+      type: Boolean,
+      default: false,
+    },
 
     amenities: {
       drinkingWater: Boolean,

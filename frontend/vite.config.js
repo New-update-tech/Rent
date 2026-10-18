@@ -6,4 +6,13 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: "/",
+  server: {
+    proxy: {
+      "/api": {
+        target: "https://rentapp-api-vxdq.onrender.com",
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
 });

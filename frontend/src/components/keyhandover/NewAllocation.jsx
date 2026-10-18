@@ -11,6 +11,16 @@ import { saveAs } from "file-saver";
 import { useNavigate } from "react-router-dom";
 import useApi from "../../hook/useApi";
 
+const allowsMultipleTenants = (house) => {
+  const suitability = String(house.suitableFor || "")
+    .trim()
+    .toLowerCase();
+
+  return (
+    suitability.includes("bachelor") || suitability.includes("bachelorette")
+  );
+};
+
 const NewAllocation = () => {
   const api = useApi();
   const navigate = useNavigate();
@@ -34,7 +44,7 @@ const NewAllocation = () => {
   const [tenants, setTenants] = useState([]);
   const [tableData, setTableData] = useState([]); // selected tenant rows
   const [allAllocations, setAllAllocations] = useState([]); // all rows
-
+  const [updatingHouseId, setUpdatingHouseId] = useState("");
   const [handoverDate, setHandoverDate] = useState(new Date());
   const [vacateDate, setVacateDate] = useState(null);
 
@@ -53,16 +63,16 @@ const NewAllocation = () => {
     notes: "",
   });
 
-  /* ---------------- HOUSE MASTER ---------------- */
+  // /* ---------------- HOUSE MASTER ---------------- */
 
-  const occupiedHouseIds = allAllocations
-    .filter((item) => item.status === "Active")
-    .map((item) =>
-      typeof item.houseId === "object" ? item.houseId?._id : item.houseId,
-    )
-    .filter(Boolean);
-  console.log("OCCUPIED IDS:", occupiedHouseIds);
-  console.log("HOUSES:", houses);
+  // const occupiedHouseIds = allAllocations
+  //   .filter((item) => item.status === "Active")
+  //   .map((item) =>
+  //     typeof item.houseId === "object" ? item.houseId?._id : item.houseId,
+  //   )
+  //   .filter(Boolean);
+  // console.log("OCCUPIED IDS:", occupiedHouseIds);
+  // console.log("HOUSES:", houses);
   /* ---------------- LOAD DATA ---------------- */
   useEffect(() => {
     console.log("Key Allocation useEffect executed");
@@ -195,10 +205,15 @@ const NewAllocation = () => {
 
   const fetchHouses = async () => {
     try {
-      const res = await api.get("/api/house/list");
+      const res = await api.get("/api/allocation/houses-status");
       setHouses(res.data.data || []);
     } catch (error) {
-      console.log(error);
+      console.error(
+        "Failed to fetch house statuses:",
+        error.response?.data || error.message,
+      );
+
+      toast.error("Unable to load house availability.");
     }
   };
 
@@ -269,6 +284,38 @@ const NewAllocation = () => {
     return `${day}/${month}/${year}`;
   };
 
+  const handleToggleAllocation = async (house) => {
+    const currentlyClosed = house.allocationClosed === true;
+    const nextClosed = !currentlyClosed;
+
+    try {
+      setUpdatingHouseId(house._id);
+
+      await api.patch(`/api/allocation/house/${house._id}/allocation-status`, {
+        closed: nextClosed,
+      });
+
+      toast.success(
+        nextClosed
+          ? "New allocations closed for this house."
+          : "Allocations reopened for this house.",
+      );
+
+      await fetchHouses();
+    } catch (error) {
+      console.error(
+        "Failed to update allocation status:",
+        error.response?.data || error.message,
+      );
+
+      toast.error(
+        error.response?.data?.message || "Could not update allocation status.",
+      );
+    } finally {
+      setUpdatingHouseId("");
+    }
+  };
+
   /* ---------------- UI ---------------- */
   return (
     <div className="mx-auto p-6 bg-white rounded-md w-full max-w-7xl shadow-sm my-4">
@@ -337,42 +384,60 @@ const NewAllocation = () => {
 
         <DropDown
           label="House"
-          options={filteredHouses.map((house) => ({
-            label: occupiedHouseIds.includes(house._id)
-              ? `${house.houseNumber} ❌ Occupied`
-              : `${house.houseNumber} ✅ Available`,
+          options={filteredHouses.map((house) => {
+            const shared = allowsMultipleTenants(house);
+            const closed = house.allocationClosed === true;
+            const occupied = house.status === "occupied";
+            const blocked = closed || (!shared && occupied);
 
-            value: house._id,
+            let availabilityLabel;
 
-            disabled: occupiedHouseIds.includes(house._id),
-          }))}
+            if (closed) {
+              availabilityLabel = "Allocation Closed";
+            } else if (shared) {
+              availabilityLabel = `${house.activeTenantCount || 0} tenant(s) - Shared`;
+            } else if (occupied) {
+              availabilityLabel = "Occupied";
+            } else {
+              availabilityLabel = "Available";
+            }
+
+            return {
+              label: `${house.houseNumber} — ${availabilityLabel}`,
+              value: house._id,
+              disabled: blocked,
+            };
+          })}
           value={form.houseId}
           onChange={(val) => {
             const selectedHouse = filteredHouses.find(
-              (h) => String(h._id) === String(val),
+              (house) => String(house._id) === String(val),
             );
 
             if (!selectedHouse) return;
 
-            if (occupiedHouseIds.includes(selectedHouse._id)) {
-              toast.error("🏠 House already occupied");
+            const shared = allowsMultipleTenants(selectedHouse);
+            const closed = selectedHouse.allocationClosed === true;
+            const occupied = selectedHouse.status === "occupied";
+
+            if (closed) {
+              toast.error("Allocation is closed for this house.");
               return;
             }
-            console.log("🏠 Selected House:", selectedHouse);
-            console.log("ADVANCE:", selectedHouse.advance);
-            console.log("RENT:", selectedHouse.rentAmount);
-            console.log("FORM BEFORE:", form);
-            setForm((form) => ({
-              ...form,
+
+            if (!shared && occupied) {
+              toast.error("This regular house already has an active tenant.");
+              return;
+            }
+
+            setForm((prev) => ({
+              ...prev,
               houseId: selectedHouse._id,
               houseNumber: selectedHouse.houseNumber,
-              houseLocation: selectedHouse.area || selectedHouse.city,
+              houseLocation: selectedHouse.area || selectedHouse.city || "",
               advanceAmount: selectedHouse.advance || "",
               rentAmount: selectedHouse.rentAmount || "",
             }));
-            setTimeout(() => {
-              console.log("FORM AFTER:", form);
-            }, 1000);
           }}
         />
 
@@ -430,6 +495,65 @@ const NewAllocation = () => {
             }
             className="w-full border rounded-lg p-3 mt-1"
           />
+        </div>
+      </div>
+
+      {/* OWNER: CLOSE OR REOPEN HOUSE ALLOCATION */}
+      <div className="mt-6 border rounded-xl p-4">
+        <h3 className="font-semibold text-gray-800 mb-3">
+          Manage House Availability
+        </h3>
+
+        <div className="space-y-3">
+          {houses.map((house) => {
+            const closed = house.allocationClosed === true;
+            const shared = allowsMultipleTenants(house);
+
+            return (
+              <div
+                key={house._id}
+                className="flex flex-col sm:flex-row sm:items-center
+                     justify-between gap-3 border rounded-lg p-3"
+              >
+                <div>
+                  <p className="font-medium">House {house.houseNumber}</p>
+
+                  <p className="text-sm text-gray-600">
+                    {house.city || house.area || "Location not provided"}
+                    {" · "}
+                    {shared ? "Shared accommodation" : "Regular house"}
+                    {" · "}
+                    {house.activeTenantCount || 0} active tenant(s)
+                  </p>
+
+                  <p
+                    className={
+                      closed ? "text-red-600 text-sm" : "text-green-700 text-sm"
+                    }
+                  >
+                    {closed ? "Allocation closed" : "Allocation open"}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={updatingHouseId === house._id}
+                  onClick={() => handleToggleAllocation(house)}
+                  className={`px-4 py-2 rounded-lg text-white disabled:opacity-50 ${
+                    closed
+                      ? "bg-green-600 hover:bg-green-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                >
+                  {updatingHouseId === house._id
+                    ? "Updating..."
+                    : closed
+                      ? "Reopen Allocation"
+                      : "Close Allocation"}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
