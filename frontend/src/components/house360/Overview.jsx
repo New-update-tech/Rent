@@ -40,15 +40,39 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
   };
 
   const updatedHouses = houses.map((house) => {
-    const allocation = allocations.find(
-      (a) => String(a.houseId?._id) === String(house._id),
-    );
+    const activeAllocations = allocations.filter((allocation) => {
+      const allocationHouseId = allocation.houseId?._id || allocation.houseId;
+
+      return (
+        String(allocationHouseId) === String(house._id) &&
+        allocation.status === "Active"
+      );
+    });
+
+    const tenants = activeAllocations.map((allocation) => {
+      const tenant =
+        allocation.tenantId && typeof allocation.tenantId === "object"
+          ? allocation.tenantId
+          : {};
+
+      return {
+        _id: tenant._id || allocation.tenantId,
+        tenantName: tenant.tenantName || allocation.tenantName || "Tenant",
+        phone: tenant.phone || allocation.phone || "",
+        photoFile: tenant.photoFile || "",
+      };
+    });
 
     return {
       ...house,
-      totalMembers: allocation?.totalMembers || 0,
-      tenantName: allocation?.tenantName || "",
-      rentStatus: allocation?.rentStatus || "pending",
+      tenants,
+      totalMembers: activeAllocations.reduce(
+        (total, allocation) => total + (Number(allocation.totalMembers) || 0),
+        0,
+      ),
+      tenantNames: tenants.map((tenant) => tenant.tenantName),
+      tenantName: tenants[0]?.tenantName || "",
+      rentStatus: activeAllocations[0]?.rentStatus || "pending",
     };
   });
 
@@ -121,10 +145,14 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
     occupied: filteredHouses.filter((house) => house.status === "occupied")
       .length,
 
-    vacant: filteredHouses.filter((house) => house.status !== "occupied")
-      .length,
-  };
+    partiallyOccupied: filteredHouses.filter(
+      (house) => house.status === "partially-occupied",
+    ).length,
 
+    vacant: filteredHouses.filter((house) => house.status === "vacant").length,
+
+    closed: filteredHouses.filter((house) => house.status === "closed").length,
+  };
   return (
     <>
       <div className="mx-auto p-6 bg-white rounded-md w-full shadow-sm mt-4">
@@ -247,28 +275,40 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                   </p>
 
                   {/* Occupied/Vacant */}
+
                   <span
                     className={`mt-2 text-xs px-2 py-1 rounded-full ${
                       house.status === "occupied"
                         ? "bg-red-100 text-red-600"
-                        : "bg-green-100 text-green-600"
+                        : house.status === "partially-occupied"
+                          ? "bg-yellow-100 text-yellow-700"
+                          : house.status === "closed"
+                            ? "bg-gray-200 text-gray-700"
+                            : "bg-green-100 text-green-600"
                     }`}
                   >
-                    {house.status === "occupied" ? "Occupied" : "Vacant"}
+                    {house.status === "occupied"
+                      ? "Occupied"
+                      : house.status === "partially-occupied"
+                        ? "Partially Occupied"
+                        : house.status === "closed"
+                          ? "Closed"
+                          : "Vacant"}
                   </span>
 
                   {/* Tenant Name */}
-                  {house.status === "occupied" && house.tenantName && (
-                    <p
-                      className={`text-xs mt-1 ${
-                        localSelectedHouse?._id === house._id
-                          ? "text-white"
-                          : "text-red-500"
-                      }`}
-                    >
-                      👤 {house.tenantName}
-                    </p>
-                  )}
+                  {["occupied", "partially-occupied"].includes(house.status) &&
+                    house.tenantName && (
+                      <p
+                        className={`text-xs mt-1 ${
+                          localSelectedHouse?._id === house._id
+                            ? "text-white"
+                            : "text-red-500"
+                        }`}
+                      >
+                        👤 {house.tenantName}
+                      </p>
+                    )}
                 </div>
               ))
             ) : (
@@ -317,6 +357,70 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                     <strong>Suitable For:</strong>{" "}
                     {localSelectedHouse.suitableFor}
                   </p>
+
+                  {/* Tenants living in the selected house */}
+                  <div className="mt-6 border-t pt-4">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                      Current Tenants ({localSelectedHouse.tenants?.length || 0}
+                      )
+                    </h3>
+
+                    {localSelectedHouse.tenants?.length > 0 ? (
+                      <div className="space-y-4">
+                        {localSelectedHouse.tenants.map((tenant, index) => {
+                          console.log("HOUSE 360 TENANT:", {
+                            name: tenant.tenantName,
+                            photoFile: tenant.photoFile,
+                          });
+
+                          return (
+                            <div
+                              key={tenant._id || index}
+                              className="flex items-center gap-3 rounded-xl border bg-white p-3 shadow-sm"
+                            >
+                              {tenant.photoFile ? (
+                                <img
+                                  src={tenant.photoFile}
+                                  alt={tenant.tenantName}
+                                  className="h-16 w-16 rounded-full object-cover border"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = "/default-avatar.png";
+                                  }}
+                                />
+                              ) : (
+                                <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+                                  <span className="text-2xl">
+                                    {tenant.tenantName
+                                      ?.charAt(0)
+                                      ?.toUpperCase() || "T"}
+                                  </span>
+                                </div>
+                              )}
+
+                              <div className="min-w-0">
+                                <p className="font-semibold text-gray-800">
+                                  {tenant.tenantName}
+                                </p>
+
+                                <p className="text-sm text-gray-500">
+                                  {tenant.phone || "Phone not available"}
+                                </p>
+
+                                <span className="text-xs text-green-600">
+                                  Currently Allocated
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        No tenants currently allocated to this house.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* <div className="mt-6">

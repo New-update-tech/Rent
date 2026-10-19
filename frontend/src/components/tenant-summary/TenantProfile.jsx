@@ -76,9 +76,15 @@ const TenantProfile = () => {
       <div className="bg-white rounded-2xl shadow-md p-6">
         <div className="flex items-center gap-6">
           <img
-            src={tenant.photoFile}
-            alt=""
+            key={tenant.photoFile || tenant._id}
+            src={tenant.photoFile || "/default-avatar.png"}
+            alt={tenant.tenantName || "Tenant"}
             className="w-32 h-32 rounded-full object-cover border-4 border-orange-400"
+            onError={(e) => {
+              console.error("Profile photo failed:", tenant.photoFile);
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "/default-avatar.png";
+            }}
           />
 
           <div className="flex-1">
@@ -269,39 +275,46 @@ const TenantProfile = () => {
         <h2 className="text-2xl font-semibold mb-6">📂 Documents</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {documents.map((doc) => (
-            <div
-              key={doc.title}
-              className="border rounded-xl p-5 hover:shadow-lg transition"
-            >
-              <div className="text-5xl mb-4">{doc.icon}</div>
+          {documents.map((doc) => {
+            const fileUrl = doc.file?.startsWith("http")
+              ? doc.file
+              : doc.file
+                ? `/uploads/${doc.file}`
+                : "";
 
-              <h3 className="font-semibold mb-2">{doc.title}</h3>
+            return (
+              <div
+                key={doc.title}
+                className="border rounded-xl p-5 hover:shadow-lg transition"
+              >
+                <div className="text-5xl mb-4">{doc.icon}</div>
+                <h3 className="font-semibold mb-2">{doc.title}</h3>
 
-              {doc.file ? (
-                <div className="flex gap-3 mt-4">
-                  <a
-                    href={`/uploads/${doc.file}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
-                  >
-                    👁 View
-                  </a>
+                {fileUrl ? (
+                  <div className="flex gap-3 mt-4">
+                    <a
+                      href={fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                    >
+                      👁 View
+                    </a>
 
-                  <a
-                    href={`/uploads/${doc.file}`}
-                    download
-                    className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
-                  >
-                    ⬇ Download
-                  </a>
-                </div>
-              ) : (
-                <p className="text-red-500">Not Uploaded</p>
-              )}
-            </div>
-          ))}
+                    <a
+                      href={fileUrl}
+                      download
+                      className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
+                    >
+                      ⬇ Download
+                    </a>
+                  </div>
+                ) : (
+                  <p className="text-red-500">Not Uploaded</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

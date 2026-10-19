@@ -390,7 +390,7 @@ const NewAllocation = () => {
             <div className="w-20 h-20 rounded-full overflow-hidden border bg-gray-50 flex items-center justify-center shrink-0">
               {selectedTenant?.photoFile ? (
                 <img
-                  src={tenant.photoFile}
+                  src={selectedTenant.photoFile}
                   alt={selectedTenant?.tenantName || "Tenant"}
                   className="w-full h-full object-cover"
                   onError={(e) => {

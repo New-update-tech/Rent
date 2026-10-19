@@ -65,13 +65,25 @@ const TenantCard = ({ refreshRef }) => {
           <div className="flex items-center gap-3 p-4">
             <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
               <img
-                className="w-full h-full object-cover"
                 src={
-                  tenant.photoFile
-                    ? `/uploads/${tenant.photoFile}`
-                    : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
+                  tenant.photoFile?.startsWith("http")
+                    ? tenant.photoFile
+                    : tenant.photoFile
+                      ? `/uploads/${tenant.photoFile}`
+                      : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
                 }
-                alt="tenant"
+                alt={tenant.tenantName || "Tenant"}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  console.error(
+                    "Tenant photo failed to load:",
+                    tenant.photoFile,
+                  );
+
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src =
+                    "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200";
+                }}
               />
             </div>
 

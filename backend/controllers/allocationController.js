@@ -258,10 +258,17 @@ export const getAllAllocations = async (req, res) => {
 
     const allocations = await Allocation.find({ userId })
       .populate("houseId", "houseNumber city")
+      .populate("tenantId", "tenantName phone photoFile")
       .sort({ createdAt: -1 });
 
-    console.log("📋 ALLOCATIONS FOUND:", allocations.length);
-
+    console.log(
+      "ALLOCATED TENANT PHOTO DEBUG:",
+      allocations.map((allocation) => ({
+        tenantName: allocation.tenantName,
+        tenantId: allocation.tenantId,
+        photoFile: allocation.tenantId?.photoFile,
+      })),
+    );
     return res.status(200).json({
       success: true,
       data: allocations,
