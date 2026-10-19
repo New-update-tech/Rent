@@ -113,15 +113,21 @@ const TenantSummaryTable = () => {
                 >
                   <td className="border p-3">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={
-                          tenant.photoFile
-                            ? `/uploads/${tenant.photoFile}`
-                            : "/default-photo.png"
-                        }
-                        alt={tenant.tenantName}
-                        className="w-12 h-12 rounded-full object-cover border"
-                      />
+                      {tenant.photoFile ? (
+                        <img
+                          src={tenant.photoFile}
+                          alt={`${tenant.tenantName || "Tenant"} profile`}
+                          className="h-12 w-12 rounded-full object-cover"
+                          onError={(e) => {
+                            console.error(
+                              "Tenant photo failed to load:",
+                              e.currentTarget.src,
+                            );
+                          }}
+                        />
+                      ) : (
+                        <div className="h-12 w-12 rounded-full bg-gray-200" />
+                      )}
 
                       <div>
                         <p className="font-semibold">{tenant.tenantName}</p>

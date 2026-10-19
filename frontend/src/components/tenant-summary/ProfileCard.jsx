@@ -5,16 +5,18 @@ const ProfileCard = ({ tenant, allocation }) => {
   const api = useApi();
   return (
     <div className="bg-white rounded-2xl shadow-md p-6 flex items-center gap-6">
-      <img
-        src={
-          tenant.photoFile
-            ? `/uploads/${tenant.photoFile}`
-            : "/default-photo.png"
-        }
-        alt={tenant.tenantName}
-        className="w-28 h-28 rounded-full object-cover border-4 border-blue-100"
-      />
-
+      {tenant.photoFile ? (
+        <img
+          src={tenant.photoFile}
+          alt={`${tenant.tenantName || "Tenant"} profile`}
+          className="h-12 w-12 rounded-full object-cover"
+          onError={(e) => {
+            console.error("Tenant photo failed to load:", e.currentTarget.src);
+          }}
+        />
+      ) : (
+        <div className="h-12 w-12 rounded-full bg-gray-200" />
+      )}
       <div className="flex-1">
         <h1 className="text-3xl font-bold">{tenant.tenantName}</h1>
 
