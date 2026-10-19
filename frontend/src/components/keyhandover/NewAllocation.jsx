@@ -393,6 +393,9 @@ const NewAllocation = () => {
                   src={selectedTenant.photoFile}
                   alt={`${selectedTenant.tenantName || "Tenant"} profile`}
                   className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
                 />
               ) : (
                 <span className="text-xs text-gray-500 text-center px-2">
