@@ -37,14 +37,14 @@ const TenantList = () => {
         },
       });
 
-      console.log("Full API response:", res);
-      console.log("Tenant response data:", res.data);
+      console.table(
+        (res.data.data ?? []).map((tenant) => ({
+          name: tenant.tenantName,
+          id: tenant._id,
+          photoFile: tenant.photoFile,
+        })),
+      );
 
-      setTenants(res.data.data ?? []);
-
-      console.log("Tenant API response:", res.data);
-
-      // Your backend returns { success: true, data: [...] }
       setTenants(res.data.data ?? []);
     } catch (error) {
       console.error(
