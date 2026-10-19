@@ -146,16 +146,25 @@ const TenantList = () => {
                   {/* Photo */}
 
                   <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    <img
-                      key={tenant.photoFile || tenant._id}
-                      src={tenant.photoFile || "/default-avatar.png"}
-                      alt={tenant.tenantName || "Tenant"}
-                      className="w-10 h-10 rounded-full object-cover mx-auto"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = "/default-avatar.png";
-                      }}
-                    />
+                    {tenant.photoFile ? (
+                      <img
+                        key={tenant.photoFile}
+                        src={tenant.photoFile}
+                        alt={tenant.tenantName || "Tenant"}
+                        className="w-10 h-10 rounded-full object-cover mx-auto"
+                        onError={(e) => {
+                          console.error(
+                            "Failed to load photo for:",
+                            tenant.tenantName,
+                            tenant.photoFile,
+                          );
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/default-avatar.png";
+                        }}
+                      />
+                    ) : (
+                      <span className="text-gray-400 text-xs">No photo</span>
+                    )}
                   </td>
 
                   {/* Required details */}
