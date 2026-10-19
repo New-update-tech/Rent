@@ -48,10 +48,6 @@ const NewAllocation = () => {
   const [handoverDate, setHandoverDate] = useState(new Date());
   const [vacateDate, setVacateDate] = useState(null);
 
-  const selectedTenant = tenants.find(
-    (tenant) => String(tenant._id) === String(form.tenantId),
-  );
-
   const [form, setForm] = useState({
     tenantId: "",
     tenantName: "",
@@ -66,6 +62,10 @@ const NewAllocation = () => {
     rentDueDay: 1,
     notes: "",
   });
+
+  const selectedTenant = tenants.find(
+    (tenant) => String(tenant._id) === String(form.tenantId),
+  );
 
   // /* ---------------- HOUSE MASTER ---------------- */
 

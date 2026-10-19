@@ -44,6 +44,7 @@ export const addTenant = async (req, res) => {
 
     await newTenant.save();
     await createNotification({
+      userId,
       title: "New Tenant Added",
       message: `${newTenant.tenantName} has been added successfully.`,
       type: "Tenant",
