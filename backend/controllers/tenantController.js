@@ -24,6 +24,13 @@ export const addTenant = async (req, res) => {
     let photoUrl = "";
 
     const photoFile = req.files?.photoFile?.[0];
+    console.log("PHOTO UPLOAD DEBUG:", {
+      photoReceived: Boolean(photoFile),
+      originalName: photoFile?.originalname,
+      localFilename: photoFile?.filename,
+      cloudinaryKeyPresent: Boolean(process.env.CLOUDINARY_API_KEY),
+      cloudinarySecretPresent: Boolean(process.env.CLOUDINARY_API_SECRET),
+    });
 
     if (photoFile) {
       tempPhotoPath = photoFile.path;
@@ -63,6 +70,7 @@ export const addTenant = async (req, res) => {
     });
 
     await newTenant.save();
+    console.log("PHOTO URL BEING SAVED:", newTenant.photoFile);
     await createNotification({
       userId,
       title: "New Tenant Added",
