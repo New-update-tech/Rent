@@ -254,49 +254,84 @@ export const getTenantById = async (req, res) => {
 // =====================================================
 // UPDATE TENANT
 // =====================================================
+
 export const updateTenant = async (req, res) => {
   try {
-    const { userId } = req.auth();
+    const { userId } = getAuth(req);
     const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Authentication required. Please sign in again.",
       });
     }
 
-    const updatedTenant = await Tenant.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        userId,
-      },
-      {
-        ...req.body,
-        userId,
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    // Find only a tenant owned by the signed-in Clerk user.
+    const tenant = await Tenant.findOne({
+      _id: id,
+      userId,
+    });
 
-    if (!updatedTenant) {
+    if (!tenant) {
       return res.status(404).json({
         success: false,
         message: "Tenant not found",
       });
     }
 
-    res.status(200).json({
+    // Update supplied text fields without replacing the whole document.
+    // Never allow the request body to change ownership or directly set the photo URL.
+    const allowedFields = [
+      "tenantName",
+      "phone",
+      "relativeNumber",
+      "houseNumber",
+      "doorNumber",
+      "address",
+      "city",
+      "state",
+      "religion",
+      "workingLocation",
+      "monthlyRent",
+      "advanceAmount",
+      "totalMembers",
+      "joinDate",
+      "nationality",
+      "maritalStatus",
+    ];
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        tenant[field] = req.body[field];
+      }
+    }
+
+    // Replace the photo only when a new photo was uploaded.
+    const photoFile = req.files?.photoFile?.[0];
+
+    if (photoFile) {
+      const uploadedPhoto = await cloudinary.uploader.upload(photoFile.path, {
+        folder: "rent-manager/tenant-photos",
+        resource_type: "image",
+      });
+
+      tenant.photoFile = uploadedPhoto.secure_url;
+    }
+
+    await tenant.save();
+
+    return res.status(200).json({
       success: true,
       message: "Tenant updated successfully",
-      data: updatedTenant,
+      data: tenant,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("UPDATE TENANT ERROR:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Failed to update tenant",
     });
   }
 };

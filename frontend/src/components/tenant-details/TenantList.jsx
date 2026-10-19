@@ -142,15 +142,19 @@ const TenantList = () => {
                   className="border-t hover:bg-blue-100 transition"
                 >
                   {/* Photo */}
+
+                  {/* Photo */}
+
                   <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
                     <img
-                      src={
-                        tenant.photoFile
-                          ? `/uploads/${tenant.photoFile}`
-                          : "https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=200"
-                      }
-                      alt="tenant"
-                      className="w-10 h-10 rounded-full object-cover"
+                      key={tenant.photoFile || tenant._id}
+                      src={tenant.photoFile || "/default-avatar.png"}
+                      alt={tenant.tenantName || "Tenant"}
+                      className="w-10 h-10 rounded-full object-cover mx-auto"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/default-avatar.png";
+                      }}
                     />
                   </td>
 

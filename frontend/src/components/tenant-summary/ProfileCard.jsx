@@ -1,22 +1,23 @@
 import React from "react";
 import useApi from "../../hook/useApi";
+const DEFAULT_AVATAR = "/default-avatar.png";
 
 const ProfileCard = ({ tenant, allocation }) => {
   const api = useApi();
+  const photoUrl = tenant?.photoFile || DEFAULT_AVATAR;
   return (
     <div className="bg-white rounded-2xl shadow-md p-6 flex items-center gap-6">
-      {tenant.photoFile ? (
-        <img
-          src={tenant.photoFile}
-          alt={`${tenant.tenantName || "Tenant"} profile`}
-          className="h-12 w-12 rounded-full object-cover"
-          onError={(e) => {
-            console.error("Tenant photo failed to load:", e.currentTarget.src);
-          }}
-        />
-      ) : (
-        <div className="h-12 w-12 rounded-full bg-gray-200" />
-      )}
+      <img
+        key={photoUrl}
+        src={photoUrl}
+        alt={tenant?.tenantName || "Tenant"}
+        className="h-16 w-16 rounded-full object-cover shrink-0"
+        onError={(e) => {
+          if (e.currentTarget.src !== window.location.origin + DEFAULT_AVATAR) {
+            e.currentTarget.src = DEFAULT_AVATAR;
+          }
+        }}
+      />
       <div className="flex-1">
         <h1 className="text-3xl font-bold">{tenant.tenantName}</h1>
 

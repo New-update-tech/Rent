@@ -76,11 +76,7 @@ const TenantProfile = () => {
       <div className="bg-white rounded-2xl shadow-md p-6">
         <div className="flex items-center gap-6">
           <img
-            src={
-              tenant.photoFile
-                ? `/uploads/${tenant.photoFile}`
-                : "https://ui-avatars.com/api/?name=" + tenant.tenantName
-            }
+            src={tenant.photoFile}
             alt=""
             className="w-32 h-32 rounded-full object-cover border-4 border-orange-400"
           />

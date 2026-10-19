@@ -32,7 +32,19 @@ router.get("/list", getTenantList);
 // Tenant Summary
 router.get("/summary/:id", getTenantSummary);
 router.get("/:id", getTenantById);
-router.put("/:id", updateTenant);
+
+router.put(
+  "/:id",
+  upload.fields([
+    { name: "aadharFile", maxCount: 1 },
+    { name: "panFile", maxCount: 1 },
+    { name: "rationFile", maxCount: 1 },
+    { name: "idFile", maxCount: 1 },
+    { name: "photoFile", maxCount: 1 },
+  ]),
+  updateTenant,
+);
+
 router.delete("/:id", deleteTenant);
 
 export default router;
