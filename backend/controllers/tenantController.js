@@ -3,12 +3,15 @@ import Allocation from "../models/Allocation.js";
 import House from "../models/House.js";
 import { createNotification } from "../services/notificationService.js";
 import { getAuth } from "@clerk/express";
+import path from "path";
+
+import cloudinary from "../config/cloudinary.js";
+import fs from "fs/promises";
 
 export const addTenant = async (req, res) => {
+  let tempPhotoPath = null;
   try {
     const { userId } = getAuth(req);
-
-    console.log("🔥 VERIFIED CLERK USER ID:", userId);
 
     if (!userId) {
       return res.status(401).json({
@@ -16,6 +19,23 @@ export const addTenant = async (req, res) => {
         message: "Authentication required. Please sign in again.",
       });
     }
+
+    // Upload only the tenant photo to Cloudinary
+    let photoUrl = "";
+
+    const photoFile = req.files?.photoFile?.[0];
+
+    if (photoFile) {
+      tempPhotoPath = photoFile.path;
+
+      const uploadedPhoto = await cloudinary.uploader.upload(tempPhotoPath, {
+        folder: "rent-manager/tenant-photos",
+        resource_type: "image",
+      });
+
+      photoUrl = uploadedPhoto.secure_url;
+    }
+
     const newTenant = new Tenant({
       userId,
       tenantName: req.body.tenantName,
