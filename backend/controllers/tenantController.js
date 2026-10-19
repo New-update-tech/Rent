@@ -41,6 +41,10 @@ export const addTenant = async (req, res) => {
       });
 
       photoUrl = uploadedPhoto.secure_url;
+
+      console.log("CLOUDINARY UPLOAD SUCCESS:", {
+        urlReceived: Boolean(photoUrl),
+      });
     }
 
     const newTenant = new Tenant({
@@ -66,11 +70,11 @@ export const addTenant = async (req, res) => {
       panFile: req.files?.panFile?.[0]?.filename || "",
       rationFile: req.files?.rationFile?.[0]?.filename || "",
       idFile: req.files?.idFile?.[0]?.filename || "",
-      photoFile: req.files?.photoFile?.[0]?.filename || "",
+      photoFile: photoUrl,
     });
-
-    await newTenant.save();
     console.log("PHOTO URL BEING SAVED:", newTenant.photoFile);
+    await newTenant.save();
+
     await createNotification({
       userId,
       title: "New Tenant Added",
