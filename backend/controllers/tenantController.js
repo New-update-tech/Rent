@@ -1,7 +1,7 @@
 import Tenant from "../models/Tenant.js";
 import Allocation from "../models/Allocation.js";
 import House from "../models/House.js";
-import { createNotification } from "../utils/createNotification.js";
+import { createNotification } from "../services/notificationService.js";
 import { getAuth } from "@clerk/express";
 
 export const addTenant = async (req, res) => {
@@ -60,10 +60,11 @@ export const addTenant = async (req, res) => {
     req.body;
     req.files;
   } catch (error) {
-    ("🔥 MESSAGE:", error.message);
+    console.error("🔥 ADD TENANT ERROR:", error);
+    console.error("🔥 ERROR MESSAGE:", error.message);
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Failed to add tenant",
     });
   }
 };

@@ -9,6 +9,12 @@ export const createNotification = async ({
   tenantId = null,
   houseId = null,
 }) => {
+  console.log("🔔 NOTIFICATION DEBUG:", {
+    userId,
+    title,
+    tenantId,
+    houseId,
+  });
   if (!userId) {
     throw new Error("Cannot create notification without userId");
   }
