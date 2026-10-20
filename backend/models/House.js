@@ -86,5 +86,5 @@ const houseSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-
+houseSchema.index({ userId: 1, createdAt: -1 });
 export default mongoose.model("House", houseSchema);

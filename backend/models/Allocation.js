@@ -98,22 +98,16 @@ const allocationSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-/* ---------- Index Suggestions ---------- */
+/* ---------- Indexes ---------- */
 
-// Fast active allocations search
-allocationSchema.index({ status: 1 });
+// Find an owner's allocations, newest first.
+allocationSchema.index({ userId: 1, createdAt: -1 });
 
-// One house current active allocation check
-allocationSchema.index({
-  houseId: 1,
-  status: 1,
-});
+// Find an owner's active allocations for a house.
+allocationSchema.index({ userId: 1, houseId: 1, status: 1 });
 
-// Tenant history
-allocationSchema.index({
-  tenantId: 1,
-  createdAt: -1,
-});
+// Find an owner's allocation history for a tenant.
+allocationSchema.index({ userId: 1, tenantId: 1, createdAt: -1 });
 
 /* ---------- Optional Auto Logic ---------- */
 

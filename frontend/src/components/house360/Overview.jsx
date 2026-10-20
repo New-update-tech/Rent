@@ -60,6 +60,8 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
         tenantName: tenant.tenantName || allocation.tenantName || "Tenant",
         phone: tenant.phone || allocation.phone || "",
         photoFile: tenant.photoFile || "",
+        advanceAmount: Number(allocation.advanceAmount) || 0,
+        rentAmount: Number(allocation.rentAmount) || 0,
       };
     });
 
@@ -405,6 +407,16 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
 
                                 <p className="text-sm text-gray-500">
                                   {tenant.phone || "Phone not available"}
+                                </p>
+
+                                <p className="text-sm text-gray-600">
+                                  Advance: ₹
+                                  {tenant.advanceAmount.toLocaleString("en-IN")}
+                                </p>
+
+                                <p className="text-sm text-gray-600">
+                                  Monthly Rent: ₹
+                                  {tenant.rentAmount.toLocaleString("en-IN")}
                                 </p>
 
                                 <span className="text-xs text-green-600">

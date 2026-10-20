@@ -10,25 +10,28 @@ const useApi = () => {
   const api = useMemo(() => {
     const instance = axios.create({
       baseURL: API_URL,
+      headers: {
+        "Content-Type": "application/json",
+      },
     });
 
     instance.interceptors.request.use(
       async (config) => {
-        if (!isLoaded || !isSignedIn) {
-          console.error("Clerk session is not ready or user is signed out.");
-
+        if (!isLoaded) {
           return Promise.reject(
-            new Error("Please wait for Clerk authentication."),
+            new Error("Clerk authentication is still loading."),
+          );
+        }
+
+        if (!isSignedIn) {
+          return Promise.reject(
+            new Error("Please sign in before making API requests."),
           );
         }
 
         const token = await getToken();
-        console.log("API request URL:", config.url);
-        console.log("Clerk token exists:", Boolean(token));
 
         if (!token) {
-          console.error("Clerk returned no session token.");
-
           return Promise.reject(
             new Error("Unable to obtain Clerk session token."),
           );
@@ -38,11 +41,9 @@ const useApi = () => {
         config.headers.Authorization = `Bearer ${token}`;
 
         console.log(
-          "API request authenticated:",
+          "Authenticated API request:",
           config.method?.toUpperCase(),
-          config.url,
-          "Token attached:",
-          Boolean(config.headers.Authorization),
+          `${API_URL}${config.url}`,
         );
 
         return config;

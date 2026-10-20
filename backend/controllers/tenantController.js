@@ -75,14 +75,18 @@ export const addTenant = async (req, res) => {
     console.log("PHOTO URL BEING SAVED:", newTenant.photoFile);
     await newTenant.save();
 
-    await createNotification({
-      userId,
-      title: "New Tenant Added",
-      message: `${newTenant.tenantName} has been added successfully.`,
-      type: "Tenant",
-      priority: "Low",
-      tenantId: newTenant._id,
-    });
+    try {
+      await createNotification({
+        userId,
+        title: "New Tenant Added",
+        message: `${newTenant.tenantName} has been added successfully.`,
+        type: "Tenant",
+        priority: "Low",
+        tenantId: newTenant._id,
+      });
+    } catch (notificationError) {
+      console.error("TENANT NOTIFICATION ERROR:", notificationError.message);
+    }
 
     res.status(201).json({
       success: true,
@@ -98,54 +102,79 @@ export const addTenant = async (req, res) => {
       success: false,
       message: error.message || "Failed to add tenant",
     });
+  } finally {
+    if (tempPhotoPath) {
+      try {
+        await fs.unlink(tempPhotoPath);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT") {
+          console.error("TEMP PHOTO CLEANUP ERROR:", cleanupError.message);
+        }
+      }
+    }
   }
 };
 
 // =====================================================
 // GET TENANT LIST
 // =====================================================
+
 export const getTenantList = async (req, res) => {
   try {
-    const { userId } = req.auth();
-    const { id } = req.params;
+    const { userId } = getAuth(req);
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in.",
       });
     }
 
     const tenants = await Tenant.aggregate([
       {
-        $match: {
-          userId,
-        },
+        $match: { userId },
       },
-
       {
         $lookup: {
           from: "allocations",
-          localField: "_id",
-          foreignField: "tenantId",
+          let: { currentTenantId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                userId,
+                $expr: {
+                  $eq: ["$tenantId", "$$currentTenantId"],
+                },
+              },
+            },
+            {
+              $sort: { createdAt: -1 },
+            },
+            {
+              $limit: 1,
+            },
+            {
+              $project: {
+                totalMembers: 1,
+                rentAmount: 1,
+              },
+            },
+          ],
           as: "allocation",
         },
       },
-
       {
         $unwind: {
           path: "$allocation",
           preserveNullAndEmptyArrays: true,
         },
       },
-
       {
         $addFields: {
           totalMembers: "$allocation.totalMembers",
           rentAmount: "$allocation.rentAmount",
         },
       },
-
       {
         $project: {
           allocation: 0,
@@ -153,16 +182,16 @@ export const getTenantList = async (req, res) => {
       },
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: tenants,
     });
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error("GET TENANT LIST ERROR:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      message: "Failed to fetch tenants.",
     });
   }
 };
@@ -405,9 +434,14 @@ export const getTenantSummary = async (req, res) => {
 
     // Get allocation belonging to this tenant
     const allocation = await Allocation.findOne({
-      tenantId: id,
+      tenantId: tenant._id,
       userId,
-    }).populate("houseId");
+    })
+      .sort({ createdAt: -1 })
+      .populate({
+        path: "houseId",
+        match: { userId },
+      });
     res.status(200).json({
       success: true,
       data: {

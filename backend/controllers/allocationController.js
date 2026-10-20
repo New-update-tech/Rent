@@ -1,8 +1,8 @@
+import mongoose from "mongoose";
 import House from "../models/House.js";
 import Tenant from "../models/Tenant.js";
 import Allocation from "../models/Allocation.js";
 import { createNotification } from "../services/notificationService.js";
-import { getAuth } from "@clerk/express";
 
 // Identify houses that allow multiple active tenants
 const allowsMultipleTenants = (house) => {
@@ -47,6 +47,53 @@ export const addAllocation = async (req, res) => {
       vacateDate,
       notes,
     } = req.body;
+
+    if (!houseId || !mongoose.isValidObjectId(houseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid house ID is required.",
+      });
+    }
+
+    if (tenantId && !mongoose.isValidObjectId(tenantId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid tenant ID.",
+      });
+    }
+
+    const parsedRent = Number(rentAmount);
+    const parsedAdvance = Number(advanceAmount ?? 0);
+    const parsedMembers = Number(totalMembers ?? 1);
+    const parsedDueDay = Number(rentDueDay ?? 1);
+
+    if (
+      rentAmount === undefined ||
+      rentAmount === null ||
+      String(rentAmount).trim() === "" ||
+      !Number.isFinite(parsedRent) ||
+      parsedRent < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid rent amount is required.",
+      });
+    }
+
+    if (
+      !Number.isFinite(parsedAdvance) ||
+      parsedAdvance < 0 ||
+      !Number.isInteger(parsedMembers) ||
+      parsedMembers < 1 ||
+      !Number.isInteger(parsedDueDay) ||
+      parsedDueDay < 1 ||
+      parsedDueDay > 31
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Check the advance, member count, and rent due day.",
+      });
+    }
 
     // 🔐 Make sure tenant belongs to logged-in user
     if (tenantId) {
@@ -147,10 +194,10 @@ export const addAllocation = async (req, res) => {
       houseLocation,
       houseNumber,
 
-      totalMembers: Number(totalMembers) || 1,
-      advanceAmount: Number(advanceAmount) || 0,
-      rentAmount: Number(rentAmount) || 0,
-      rentDueDay: Number(rentDueDay) || 1,
+      totalMembers: parsedMembers,
+      advanceAmount: parsedAdvance,
+      rentAmount: parsedRent,
+      rentDueDay: parsedDueDay,
 
       keyHandoverDate: keyHandoverDate ? new Date(keyHandoverDate) : new Date(),
 
@@ -163,17 +210,24 @@ export const addAllocation = async (req, res) => {
 
     await newAllocation.save();
 
-    await createNotification({
-      userId,
-      title: "New House Allocation",
-      message: `${parsedData.tenantName} allocated to House ${parsedData.houseNumber}`,
-      type: "success",
-      priority: "Medium",
-      tenantId: parsedData.tenantId,
-      houseId: parsedData.houseId,
-    });
+    try {
+      await createNotification({
+        userId,
+        title: "New House Allocation",
+        message: `${parsedData.tenantName} allocated to House ${parsedData.houseNumber}`,
+        type: "success",
+        priority: "Medium",
+        tenantId: parsedData.tenantId,
+        houseId: parsedData.houseId,
+      });
+    } catch (notificationError) {
+      console.error(
+        "Allocation saved, but notification creation failed:",
+        notificationError,
+      );
+    }
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Allocation created successfully",
       data: newAllocation,
@@ -257,8 +311,16 @@ export const getAllAllocations = async (req, res) => {
     }
 
     const allocations = await Allocation.find({ userId })
-      .populate("houseId", "houseNumber city")
-      .populate("tenantId", "tenantName phone photoFile")
+      .populate({
+        path: "houseId",
+        match: { userId },
+        select: "houseNumber city",
+      })
+      .populate({
+        path: "tenantId",
+        match: { userId },
+        select: "tenantName phone photoFile",
+      })
       .sort({ createdAt: -1 });
 
     console.log(
@@ -301,8 +363,16 @@ export const getAllocationById = async (req, res) => {
       _id: req.params.id,
       userId,
     })
-      .populate("tenantId", "tenantName phone city state")
-      .populate("houseId", "houseNumber city");
+      .populate({
+        path: "tenantId",
+        match: { userId },
+        select: "tenantName phone city state photoFile",
+      })
+      .populate({
+        path: "houseId",
+        match: { userId },
+        select: "houseNumber city",
+      });
 
     if (!data) {
       return res.status(404).json({
@@ -356,14 +426,16 @@ export const updateAllocation = async (req, res) => {
         message: "Allocation not found",
       });
     }
-
-    await createNotification({
-      title: "House Vacated",
-      message: `${updated.tenantName} vacated House ${updated.houseNumber}`,
-      type: "warning",
-      userId,
-    });
-
+    try {
+      await createNotification({
+        title: "House Vacated",
+        message: `${updated.tenantName} vacated House ${updated.houseNumber}`,
+        type: "warning",
+        userId,
+      });
+    } catch (notificationError) {
+      console.error("Error creating notification:", notificationError);
+    }
     res.status(200).json({
       success: true,
       message: "Tenant vacated successfully",
@@ -484,7 +556,7 @@ export const deleteAllocation = async (req, res) => {
 
 export const getByTenant = async (req, res) => {
   try {
-    const { userId } = getAuth(req);
+    const { userId } = req.auth();
 
     console.log("GET BY TENANT USER ID:", userId);
     console.log("TENANT ID:", req.params.id);
@@ -514,8 +586,16 @@ export const getByTenant = async (req, res) => {
       tenantId: req.params.id,
       userId,
     })
-      .populate("tenantId", "tenantName phone")
-      .populate("houseId", "houseNumber city")
+      .populate({
+        path: "tenantId",
+        match: { userId },
+        select: "tenantName phone photoFile",
+      })
+      .populate({
+        path: "houseId",
+        match: { userId },
+        select: "houseNumber city",
+      })
       .sort({ createdAt: -1 });
 
     return res.status(200).json({

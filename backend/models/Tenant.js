@@ -34,6 +34,8 @@ const tenantSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+tenantSchema.index({ userId: 1, createdAt: -1 });
+
 const Tenant = mongoose.model("Tenant", tenantSchema);
 
 export default Tenant;

@@ -1,328 +1,455 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import { Pencil, Trash2, Search } from "lucide-react";
+import { Pencil, Trash2, Search, X } from "lucide-react";
 import { useAuth } from "@clerk/clerk-react";
 import useApi from "../../hook/useApi";
 
+const TEXT_FIELDS = [
+  ["tenantName", "Tenant Name", true],
+  ["phone", "Phone Number"],
+  ["relativeNumber", "Relative Phone"],
+  ["houseNumber", "House Number"],
+  ["doorNumber", "Door Number", true],
+  ["address", "Street / Address", true],
+  ["city", "City", true],
+  ["state", "State", true],
+  ["religion", "Religion"],
+  ["workingLocation", "Working Location"],
+  ["monthlyRent", "Monthly Rent"],
+  ["totalMembers", "Total Members"],
+  ["joinDate", "Join Date"],
+  ["nationality", "Nationality"],
+  ["maritalStatus", "Marital Status"],
+];
+
+const FILE_FIELDS = [
+  ["photoFile", "Tenant Photo", "image/*"],
+  ["aadharFile", "Aadhar Card", ".pdf,.jpg,.jpeg,.png"],
+  ["panFile", "PAN Card", ".pdf,.jpg,.jpeg,.png"],
+  ["rationFile", "Ration Card", ".pdf,.jpg,.jpeg,.png"],
+  ["idFile", "Other ID Proof", ".pdf,.jpg,.jpeg,.png"],
+];
+
 const TenantList = () => {
   const api = useApi();
-  const { getToken, isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
+
   const [tenants, setTenants] = useState([]);
   const [search, setSearch] = useState("");
   const [editData, setEditData] = useState(null);
+  const [files, setFiles] = useState({});
+  const [saving, setSaving] = useState(false);
 
   const fetchTenants = async () => {
-    if (!isLoaded) return;
-
-    if (!isSignedIn) {
-      console.error("Please sign in to view tenants.");
-      return;
-    }
+    if (!isLoaded || !isSignedIn) return;
 
     try {
-      const token = await getToken();
-
-      if (!token) {
-        console.error("Clerk session token is missing.");
-        return;
-      }
-
       const res = await api.get("/api/tenant/list", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Cache-Control": "no-cache",
-        },
-        params: {
-          _t: Date.now(),
-        },
+        params: { _t: Date.now() },
+        headers: { "Cache-Control": "no-cache" },
       });
 
-      console.table(
-        (res.data.data ?? []).map((tenant) => ({
-          name: tenant.tenantName,
-          id: tenant._id,
-          photoFile: tenant.photoFile,
-        })),
-      );
+      console.log("GET tenant list response:", res.data);
 
-      setTenants(res.data.data ?? []);
+      const list = Array.isArray(res.data.data)
+        ? res.data.data
+        : Array.isArray(res.data.tenants)
+          ? res.data.tenants
+          : [];
+
+      setTenants(list);
     } catch (error) {
       console.error(
         "Failed to fetch tenants:",
-        error.response?.status,
         error.response?.data ?? error.message,
       );
     }
   };
 
-  const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Delete this tenant?");
-    if (!confirmDelete) return;
-
-    await api.delete(`/api/tenant/${id}`);
-    fetchTenants();
-  };
-
-  const handleUpdate = async () => {
-    await api.put(`/api/tenant/${editData._id}`, editData);
-
-    setEditData(null);
-    fetchTenants();
-  };
-
   useEffect(() => {
-    if (isLoaded && isSignedIn) {
-      fetchTenants();
-    }
+    if (isLoaded && isSignedIn) fetchTenants();
   }, [isLoaded, isSignedIn]);
 
+  const openEditor = (tenant) => {
+    setEditData({
+      ...tenant,
+      tenantName: tenant.tenantName ?? "",
+      phone: tenant.phone ?? "",
+      relativeNumber: tenant.relativeNumber ?? "",
+      houseNumber: tenant.houseNumber ?? "",
+      doorNumber: tenant.doorNumber ?? "",
+      address: tenant.address ?? "",
+      city: tenant.city ?? "",
+      state: tenant.state ?? "",
+      religion: tenant.religion ?? "",
+      workingLocation: tenant.workingLocation ?? "",
+      monthlyRent: tenant.monthlyRent ?? "",
+      totalMembers: tenant.totalMembers ?? "",
+      joinDate: tenant.joinDate ?? "",
+      nationality: tenant.nationality ?? "",
+      maritalStatus: tenant.maritalStatus ?? "",
+      rentAmount: tenant.rentAmount ?? "",
+      advanceAmount: tenant.advanceAmount ?? "",
+    });
+    setFiles({});
+  };
+
+  const changeField = (name, value) => {
+    setEditData((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const handleUpdate = async (event) => {
+    event.preventDefault();
+    if (!editData || saving) return;
+
+    if (!isLoaded || !isSignedIn) {
+      window.alert("Please sign in again before updating the tenant.");
+      return;
+    }
+
+    for (const [name, label, required] of TEXT_FIELDS) {
+      if (required && !String(editData[name] ?? "").trim()) {
+        window.alert(`${label} is required.`);
+        return;
+      }
+    }
+
+    const payload = new FormData();
+
+    // Send only fields intended for the tenant record.
+    for (const [name] of TEXT_FIELDS) {
+      payload.append(name, editData[name] ?? "");
+    }
+
+    // Allocation fields are handled separately by the backend.
+    payload.append("rentAmount", editData.rentAmount ?? "");
+    payload.append("advanceAmount", editData.advanceAmount ?? "");
+
+    // Existing file URLs/filenames remain unchanged unless a new file is selected.
+    // Append only newly selected files.
+    for (const [name] of FILE_FIELDS) {
+      const file = files[name];
+
+      if (file instanceof File) {
+        payload.append(name, file);
+        console.log(`Selected ${name}:`, file.name, file.type, file.size);
+      } else {
+        console.log(`No new file selected for ${name}`);
+      }
+    }
+
+    console.log("Tenant ID being updated:", editData._id);
+    console.log("Photo sent in FormData:", payload.get("photoFile"));
+
+    try {
+      setSaving(true);
+      const response = await api.put(`/api/tenant/${editData._id}`, payload);
+
+      console.log("Updated tenant response:", response.data);
+      console.log("Updated photo URL:", response.data.data?.photoFile);
+
+      setEditData(null);
+      setFiles({});
+      await fetchTenants();
+
+      console.log("Tenant List API response:", response.data);
+
+      window.alert("Tenant updated successfully.");
+    } catch (error) {
+      console.error(
+        "Failed to update tenant:",
+        error.response?.data ?? error.message,
+      );
+      window.alert(error.response?.data?.message || "Failed to update tenant.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this tenant?")) return;
+
+    try {
+      await api.delete(`/api/tenant/${id}`);
+      await fetchTenants();
+    } catch (error) {
+      console.error("Failed to delete tenant:", error);
+      window.alert("Failed to delete tenant.");
+    }
+  };
+
   const filteredTenants = tenants.filter((tenant) =>
-    tenant.tenantName.toLowerCase().includes(search.toLowerCase()),
+    (tenant.tenantName ?? "").toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mt-5">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+    <div className="mt-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <h2 className="text-lg font-semibold">Tenant List</h2>
 
-        {/* Search */}
         <div className="relative w-full md:w-72">
           <Search
             size={16}
-            className="absolute   font-semibold whitespace-nowrap-3 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
           />
           <input
             type="text"
             placeholder="Search tenant..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full border rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onChange={(event) => setSearch(event.target.value)}
+            className="w-full rounded-lg border py-2 pl-9 pr-3 text-sm"
           />
         </div>
       </div>
 
-      {/* Table */}
-      <div className="w-full overflow-x-auto ">
-        <table className="min-w-225 text-sm border border-gray-300 text-center">
-          <thead className="bg-gray-100 text-gray-600 sticky top-0 z-10">
+      <div className="w-full overflow-x-auto">
+        <table className="min-w-350 border border-gray-300 text-center text-sm">
+          <thead className="sticky top-0 z-10 bg-gray-100 text-gray-600">
             <tr>
-              <th className="px-4 py-3 border border-gray-300">Photo</th>
-              <th className="px-4 py-3 border border-gray-300">Tenant Name</th>
-              <th className="px-4 py-3 border border-gray-300">Door Number</th>
-              <th className="px-4 py-3 border border-gray-300">Street</th>
-              <th className="px-4 py-3 border border-gray-300">City</th>
-              <th className="px-4 py-3 border border-gray-300">State</th>
-
-              {/* Optional details */}
-              <th className="px-4 py-3 border border-gray-300">Phone</th>
-              <th className="px-4 py-3 border border-gray-300">
-                Relative Phone
-              </th>
-              <th className="px-4 py-3 border border-gray-300">House No</th>
-              <th className="px-4 py-3 border border-gray-300">Religion</th>
-              <th className="px-4 py-3 border border-gray-300">
-                Working Location
-              </th>
-              <th className="px-4 py-3 border border-gray-300">Rent</th>
-              <th className="px-4 py-3 border border-gray-300">Join Date</th>
-              <th className="px-4 py-3 border border-gray-300">Nationality</th>
-              <th className="px-4 py-3 border border-gray-300">
-                Marital Status
-              </th>
-              <th className="px-4 py-3 border border-gray-300">Actions</th>
+              {[
+                "Photo",
+                "Tenant Name",
+                "Door Number",
+                "Street",
+                "City",
+                "State",
+                "Phone",
+                "Relative Phone",
+                "House No",
+                "Religion",
+                "Working Location",
+                "Monthly Rent",
+                "Allocation Rent",
+                "Advance",
+                "Join Date",
+                "Nationality",
+                "Marital Status",
+                "Actions",
+              ].map((heading) => (
+                <th key={heading} className="border px-4 py-3">
+                  {heading}
+                </th>
+              ))}
             </tr>
           </thead>
 
           <tbody>
-            {filteredTenants.length > 0 ? (
-              filteredTenants.map((tenant, index) => (
-                <tr
-                  key={`${tenant._id}-${index}`}
-                  className="border-t hover:bg-blue-100 transition"
-                >
-                  {/* Photo */}
+            {filteredTenants.map((tenant) => (
+              <tr key={tenant._id} className="border-t hover:bg-blue-50">
+                <td className="border px-4 py-3">
+                  {tenant.photoFile ? (
+                    <img
+                      key={`${tenant._id}-${tenant.photoFile}`}
+                      src={tenant.photoFile}
+                      alt={tenant.tenantName || "Tenant"}
+                      className="mx-auto h-10 w-10 rounded-full object-cover"
+                      onError={(event) => {
+                        console.error(
+                          "Tenant photo failed to load:",
+                          tenant.photoFile,
+                        );
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = "/default-avatar.png";
+                      }}
+                    />
+                  ) : (
+                    <span className="text-gray-400 text-xs">No photo</span>
+                  )}
+                </td>
 
-                  {/* Photo */}
-
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    {tenant.photoFile ? (
-                      <img
-                        key={tenant.photoFile}
-                        src={tenant.photoFile}
-                        alt={tenant.tenantName || "Tenant"}
-                        className="w-10 h-10 rounded-full object-cover mx-auto"
-                        onError={(e) => {
-                          console.error(
-                            "Failed to load photo for:",
-                            tenant.tenantName,
-                            tenant.photoFile,
-                          );
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = "/default-avatar.png";
-                        }}
-                      />
-                    ) : (
-                      <span className="text-gray-400 text-xs">No photo</span>
-                    )}
+                {[
+                  "tenantName",
+                  "doorNumber",
+                  "address",
+                  "city",
+                  "state",
+                  "phone",
+                  "relativeNumber",
+                  "houseNumber",
+                  "religion",
+                  "workingLocation",
+                  "monthlyRent",
+                  "rentAmount",
+                  "advanceAmount",
+                  "joinDate",
+                  "nationality",
+                  "maritalStatus",
+                ].map((field) => (
+                  <td key={field} className="border px-4 py-3">
+                    {tenant[field] ?? ""}
                   </td>
+                ))}
 
-                  {/* Required details */}
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.tenantName || ""}
-                  </td>
+                <td className="border px-4 py-3">
+                  <div className="flex justify-center gap-3">
+                    <button
+                      type="button"
+                      title="Edit tenant"
+                      onClick={() => openEditor(tenant)}
+                      className="text-blue-600"
+                    >
+                      <Pencil size={16} />
+                    </button>
 
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.doorNumber || ""}
-                  </td>
+                    <button
+                      type="button"
+                      title="Delete tenant"
+                      onClick={() => handleDelete(tenant._id)}
+                      className="text-red-600"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
 
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.address || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.city || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.state || ""}
-                  </td>
-
-                  {/* Optional details */}
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.phone || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.relativeNumber || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.houseNumber || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.religion || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.workingLocation || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.monthlyRent ? `₹ ${tenant.monthlyRent}` : ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.joinDate || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.nationality || ""}
-                  </td>
-
-                  <td className="px-4 py-3 border border-gray-300">
-                    {tenant.maritalStatus || ""}
-                  </td>
-
-                  {/* Actions */}
-                  <td className="px-4 py-3 border border-gray-300 whitespace-nowrap">
-                    <div className="flex items-center justify-center gap-3">
-                      <button
-                        onClick={() => setEditData(tenant)}
-                        className="text-blue-600 hover:scale-110 transition"
-                      >
-                        <Pencil size={16} />
-                      </button>
-
-                      <button
-                        onClick={() => handleDelete(tenant._id)}
-                        className="text-red-600 hover:scale-110 transition"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ) : (
+            {filteredTenants.length === 0 && (
               <tr>
-                <td colSpan="16" className="text-center py-8 text-gray-400">
+                <td colSpan={18} className="py-8 text-gray-400">
                   No tenants found
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-
-        {editData && (
-          <div className="fixed inset-0 bg-black/30 flex justify-center items-center">
-            <div className="bg-white p-6 rounded-xl w-100">
-              <h2 className="text-lg font-semibold mb-4">Edit Tenant</h2>
-
-              <input
-                className="border p-2 w-full mb-3"
-                value={editData.tenantName}
-                onChange={(e) =>
-                  setEditData({
-                    ...editData,
-                    tenantName: e.target.value,
-                  })
-                }
-              />
-
-              <input
-                className="border p-2 w-full mb-3"
-                value={editData.phone}
-                onChange={(e) =>
-                  setEditData({
-                    ...editData,
-                    phone: e.target.value,
-                  })
-                }
-              />
-
-              <input
-                className="border p-2 w-full mb-3"
-                value={editData.city}
-                onChange={(e) =>
-                  setEditData({
-                    ...editData,
-                    city: e.target.value,
-                  })
-                }
-              />
-
-              <input
-                className="border p-2 w-full mb-3"
-                value={editData.monthlyRent}
-                onChange={(e) =>
-                  setEditData({
-                    ...editData,
-                    monthlyRent: e.target.value,
-                  })
-                }
-              />
-
-              <div className="flex gap-2">
-                <button
-                  onClick={handleUpdate}
-                  className="bg-green-600 text-white px-4 py-2 rounded"
-                >
-                  Update
-                </button>
-
-                <button
-                  onClick={() => setEditData(null)}
-                  className="bg-gray-400 text-white px-4 py-2 rounded"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+
+      {editData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
+          <form
+            onSubmit={handleUpdate}
+            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-7"
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Edit Tenant</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditData(null);
+                  setFiles({});
+                }}
+                className="text-gray-500"
+                aria-label="Close editor"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {TEXT_FIELDS.map(([name, label, required]) => (
+                <label key={name} className="block text-sm font-medium">
+                  {label}
+                  {required ? " *" : ""}
+                  <input
+                    type={
+                      name === "joinDate"
+                        ? "date"
+                        : ["monthlyRent", "totalMembers"].includes(name)
+                          ? "number"
+                          : "text"
+                    }
+                    min={
+                      ["monthlyRent", "totalMembers"].includes(name)
+                        ? "0"
+                        : undefined
+                    }
+                    step={name === "monthlyRent" ? "any" : "1"}
+                    required={Boolean(required)}
+                    value={editData[name] ?? ""}
+                    onChange={(event) => changeField(name, event.target.value)}
+                    className="mt-1 w-full rounded-lg border p-2.5 font-normal"
+                  />
+                </label>
+              ))}
+
+              <label className="block text-sm font-medium">
+                Allocation Rent
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={editData.rentAmount ?? ""}
+                  onChange={(event) =>
+                    changeField("rentAmount", event.target.value)
+                  }
+                  className="mt-1 w-full rounded-lg border p-2.5 font-normal"
+                />
+                <span className="text-xs text-gray-500">
+                  Updates the latest allocation, not monthlyRent.
+                </span>
+              </label>
+
+              <label className="block text-sm font-medium">
+                Advance Amount
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={editData.advanceAmount ?? ""}
+                  onChange={(event) =>
+                    changeField("advanceAmount", event.target.value)
+                  }
+                  className="mt-1 w-full rounded-lg border p-2.5 font-normal"
+                />
+                <span className="text-xs text-gray-500">
+                  Updates the latest allocation.
+                </span>
+              </label>
+
+              {FILE_FIELDS.map(([name, label, accept]) => (
+                <label key={name} className="block text-sm font-medium">
+                  {label}
+                  <input
+                    type="file"
+                    accept={accept}
+                    onChange={(event) =>
+                      setFiles((previous) => ({
+                        ...previous,
+                        [name]: event.target.files?.[0] || null,
+                      }))
+                    }
+                    className="mt-1 block w-full rounded-lg border p-2 text-sm font-normal"
+                  />
+                  {files[name] ? (
+                    <span className="mt-1 block text-xs text-green-700">
+                      New file: {files[name].name}
+                    </span>
+                  ) : editData[name] ? (
+                    <span className="mt-1 block text-xs text-gray-500">
+                      Existing file saved. Choose a new file to replace it.
+                    </span>
+                  ) : (
+                    <span className="mt-1 block text-xs text-gray-500">
+                      No file uploaded.
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditData(null);
+                  setFiles({});
+                }}
+                className="rounded-lg bg-gray-200 px-4 py-2"
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-lg bg-green-600 px-5 py-2 text-white disabled:opacity-60"
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

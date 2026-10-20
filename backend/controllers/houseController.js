@@ -8,19 +8,27 @@ import { getAuth } from "@clerk/express";
 export const addHouse = async (req, res) => {
   try {
     const { userId } = req.auth();
-    const { id } = req.params;
 
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in.",
       });
     }
 
-    const { houseNumber, doorNumber, city, district, state, rentAmount } =
-      req.body;
+    const {
+      houseNumber,
+      doorNumber,
+      city,
+      district,
+      state,
+      rentAmount,
+      address,
+      pincode,
+      rentType,
+      roomType,
+    } = req.body;
 
-    // Validate the six mandatory fields
     const requiredFields = {
       houseNumber,
       doorNumber,
@@ -46,8 +54,17 @@ export const addHouse = async (req, res) => {
     }
 
     const newHouse = new House({
-      ...req.body,
       userId,
+      houseNumber,
+      doorNumber,
+      city,
+      district,
+      state,
+      rentAmount,
+      address,
+      pincode,
+      rentType,
+      roomType,
     });
 
     await newHouse.save();
@@ -147,6 +164,7 @@ export const getHouseById = async (req, res) => {
 // ===============================
 // UPDATE HOUSE
 // ===============================
+
 export const updateHouse = async (req, res) => {
   try {
     const { userId } = req.auth();
@@ -155,19 +173,34 @@ export const updateHouse = async (req, res) => {
     if (!userId) {
       return res.status(401).json({
         success: false,
-        message: "Unauthorized. Please login.",
+        message: "Unauthorized. Please sign in.",
       });
     }
 
+    const allowedFields = [
+      "houseNumber",
+      "doorNumber",
+      "city",
+      "district",
+      "state",
+      "rentAmount",
+      "address",
+      "pincode",
+      "rentType",
+      "roomType",
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
     const updatedHouse = await House.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        userId,
-      },
-      {
-        ...req.body,
-        userId, // 🔐 prevent changing owner
-      },
+      { _id: id, userId },
+      { $set: updates },
       {
         new: true,
         runValidators: true,
@@ -177,19 +210,21 @@ export const updateHouse = async (req, res) => {
     if (!updatedHouse) {
       return res.status(404).json({
         success: false,
-        message: "House not found",
+        message: "House not found or access denied.",
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "House updated successfully",
       data: updatedHouse,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("UPDATE HOUSE ERROR:", error);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Failed to update house.",
     });
   }
 };
