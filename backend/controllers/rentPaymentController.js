@@ -1,7 +1,7 @@
 import Allocation from "../models/Allocation.js";
 import RentPayment from "../models/RentPayment.js";
 import PaymentHistory from "../models/PaymentHistory.js";
-import { createNotification } from "../services/notificationService.js";
+import { createNotification } from "../utils/createNotification.js";
 import { getAuth } from "@clerk/express";
 
 // Get Rent Payment Dashboard
@@ -124,6 +124,12 @@ export const receivePayment = async (req, res) => {
     // ... your existing update logic ...
 
     await payment.save();
+
+    console.log("🔔 Payment notification debug:", {
+      userId,
+      allocationId: allocation._id,
+      tenantId: payment.tenantId,
+    });
 
     await createNotification({
       userId,
