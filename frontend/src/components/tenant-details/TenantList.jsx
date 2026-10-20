@@ -142,7 +142,11 @@ const TenantList = () => {
 
     try {
       setSaving(true);
-      const response = await api.put(`/api/tenant/${editData._id}`, payload);
+      const response = await api.put(`/api/tenant/${editData._id}`, payload, {
+        headers: {
+          "Content-Type": undefined,
+        },
+      });
 
       console.log("Updated tenant response:", response.data);
       console.log("Updated photo URL:", response.data.data?.photoFile);
