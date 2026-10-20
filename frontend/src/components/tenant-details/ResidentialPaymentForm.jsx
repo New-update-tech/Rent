@@ -31,6 +31,8 @@ const ResidentialPaymentForm = ({ payment, onClose, onSuccess }) => {
 
   const handleSubmit = async () => {
     try {
+      console.log("Selected payment:", payment);
+      console.log("Allocation ID being submitted:", payment?.allocationId);
       const res = await api.post("/api/rent-payment/receive", {
         allocationId: payment.allocationId,
         amount: Number(formData.amount),
