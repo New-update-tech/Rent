@@ -335,14 +335,28 @@ export const updateTenant = async (req, res) => {
         tenant[field] = req.body[field];
       }
     }
-
-    // Replace the photo only when a new photo was uploaded.
+    // Handle photo update
     const photoFile = req.files?.photoFile?.[0];
 
     if (photoFile) {
+      console.log("PHOTO RECEIVED:", {
+        originalname: photoFile.originalname,
+        mimetype: photoFile.mimetype,
+        size: photoFile.size,
+        path: photoFile.path,
+      });
+
       const uploadedPhoto = await cloudinary.uploader.upload(photoFile.path, {
         folder: "rent-manager/tenant-photos",
         resource_type: "image",
+        format: "jpg",
+      });
+
+      console.log("CLOUDINARY UPLOAD RESULT:", {
+        url: uploadedPhoto.secure_url,
+        publicId: uploadedPhoto.public_id,
+        format: uploadedPhoto.format,
+        bytes: uploadedPhoto.bytes,
       });
 
       tenant.photoFile = uploadedPhoto.secure_url;

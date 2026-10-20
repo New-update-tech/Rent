@@ -242,11 +242,20 @@ const TenantList = () => {
                       src={tenant.photoFile}
                       alt={tenant.tenantName || "Tenant"}
                       className="mx-auto h-10 w-10 rounded-full object-cover"
+                      onLoad={() => {
+                        console.log(
+                          "Tenant photo loaded successfully:",
+                          tenant._id,
+                          tenant.photoFile,
+                        );
+                      }}
                       onError={(event) => {
                         console.error(
                           "Tenant photo failed to load:",
+                          tenant._id,
                           tenant.photoFile,
                         );
+
                         event.currentTarget.onerror = null;
                         event.currentTarget.src = "/default-avatar.png";
                       }}
