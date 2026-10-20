@@ -13,21 +13,31 @@ const PaymentDialog = ({ open, onClose, payment, onSuccess }) => {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
         {/* Header */}
-
-        <div className="flex justify-between items-center border-b p-5">
+        <div className="flex shrink-0 items-center justify-between border-b p-4 sm:p-5">
           <h2 className="text-xl font-bold">Receive Payment</h2>
 
-          <button onClick={onClose}>
-            <X />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close payment dialog"
+            className="rounded-lg p-2 transition hover:bg-gray-100"
+          >
+            <X size={22} />
           </button>
         </div>
 
-        {/* Dynamic Form */}
-
-        <div className="p-6">
+        {/* Scrollable form content */}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
           {businessType === "Residential" && (
             <ResidentialPaymentForm
               payment={payment}

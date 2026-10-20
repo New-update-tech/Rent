@@ -8,11 +8,10 @@ const useApi = () => {
   const { getToken, isSignedIn, isLoaded } = useAuth();
 
   const api = useMemo(() => {
+    // Do not set Content-Type globally.
+    // Axios will choose the correct content type for each request.
     const instance = axios.create({
       baseURL: API_URL,
-      headers: {
-        "Content-Type": "application/json",
-      },
     });
 
     instance.interceptors.request.use(
@@ -39,6 +38,20 @@ const useApi = () => {
 
         config.headers = config.headers || {};
         config.headers.Authorization = `Bearer ${token}`;
+
+        // For FormData, remove any explicitly configured content type.
+        // The browser/Axios must supply the multipart boundary.
+        if (
+          typeof FormData !== "undefined" &&
+          config.data instanceof FormData
+        ) {
+          if (typeof config.headers.delete === "function") {
+            config.headers.delete("Content-Type");
+          } else {
+            delete config.headers["Content-Type"];
+            delete config.headers["content-type"];
+          }
+        }
 
         console.log(
           "Authenticated API request:",

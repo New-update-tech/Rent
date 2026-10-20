@@ -1,7 +1,8 @@
 import Allocation from "../models/Allocation.js";
 import RentPayment from "../models/RentPayment.js";
 import PaymentHistory from "../models/PaymentHistory.js";
-import { createNotification } from "../utils/createNotification.js";
+import { createNotification } from "../services/notificationService.js";
+import { getAuth } from "@clerk/express";
 
 // Get Rent Payment Dashboard
 export const getRentPayments = async (req, res) => {
@@ -86,13 +87,29 @@ export const getRentPayments = async (req, res) => {
 
 export const receivePayment = async (req, res) => {
   try {
-    console.log("🔥 receivePayment called");
-    console.log(req.body);
+    const { userId } = getAuth(req);
+    console.log("🔐 Clerk userId in receivePayment:", userId);
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: Clerk user ID is missing",
+      });
+    }
 
     const { allocationId, amount, paymentMethod, paymentDate, remarks } =
       req.body;
 
-    const allocation = await Allocation.findById(allocationId);
+    const allocation = await Allocation.findOne({
+      _id: allocationId,
+      userId,
+    });
+
+    if (!allocation) {
+      return res.status(404).json({
+        success: false,
+        message: "Allocation not found or access denied",
+      });
+    }
 
     console.log("Allocation:", allocation);
 
@@ -109,6 +126,7 @@ export const receivePayment = async (req, res) => {
     await payment.save();
 
     await createNotification({
+      userId,
       title: "Rent Payment Received",
       message: `${allocation.tenantName} paid ₹${amount}`,
       type: "Payment",
@@ -116,6 +134,7 @@ export const receivePayment = async (req, res) => {
       tenantId: payment.tenantId,
       houseId: allocation.houseId,
     });
+    console.log("🔔 userId before createNotification:", userId);
 
     console.log("Before PaymentHistory.create");
 
