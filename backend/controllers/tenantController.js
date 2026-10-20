@@ -337,7 +337,17 @@ export const updateTenant = async (req, res) => {
     }
     // Handle photo update
     const photoFile = req.files?.photoFile?.[0];
-
+    console.log("UPDATE TENANT PHOTO DEBUG:", {
+      tenantId: id,
+      hasFiles: Boolean(req.files),
+      uploadedFields: Object.keys(req.files || {}),
+      photoReceived: Boolean(photoFile),
+      originalName: photoFile?.originalname,
+      mimeType: photoFile?.mimetype,
+      size: photoFile?.size,
+      path: photoFile?.path,
+      previousPhotoUrl: tenant.photoFile,
+    });
     if (photoFile) {
       console.log("PHOTO RECEIVED:", {
         originalname: photoFile.originalname,
@@ -352,7 +362,7 @@ export const updateTenant = async (req, res) => {
         format: "jpg",
       });
 
-      console.log("CLOUDINARY UPLOAD RESULT:", {
+      console.log("CLOUDINARY PHOTO DEBUG:", {
         url: uploadedPhoto.secure_url,
         publicId: uploadedPhoto.public_id,
         format: uploadedPhoto.format,
