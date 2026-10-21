@@ -94,7 +94,7 @@ export const createSendOff = async (req, res) => {
 
 export const getAllSendOffs = async (req, res) => {
   try {
-    const userId = req.auth?.()?.userId;
+    const userId = getUserId(req);
 
     if (!userId) {
       return res.status(401).json({
@@ -103,32 +103,40 @@ export const getAllSendOffs = async (req, res) => {
       });
     }
 
-    const totalRecords = await SendOff.countDocuments();
+    const tenantIds = await Tenant.find({ userId }).distinct("_id");
 
+    const totalRecords = await SendOff.countDocuments({});
     const recordsWithUserId = await SendOff.countDocuments({
       userId,
     });
 
-    const tenantIds = await Tenant.find({ userId }).distinct("_id");
+    const legacyRecords = await SendOff.find({
+      $or: [{ userId: { $exists: false } }, { userId: null }, { userId: "" }],
+    })
+      .select("_id tenantId tenantName houseNumber houseLocation userId")
+      .lean();
 
-    const recordsLinkedToTenant = await SendOff.countDocuments({
-      userId: { $exists: false },
+    const linkedLegacyRecords = await SendOff.countDocuments({
+      $or: [{ userId: { $exists: false } }, { userId: null }, { userId: "" }],
       tenantId: { $in: tenantIds },
-    });
-
-    const ownershipFilter = await getOwnedRecordFilter(userId);
-
-    const sendoffs = await SendOff.find(ownershipFilter).sort({
-      createdAt: -1,
     });
 
     console.log("SENDOFF OWNERSHIP DEBUG:", {
       totalRecords,
       recordsWithUserId,
       ownedTenantCount: tenantIds.length,
-      recordsLinkedToTenant,
-      visibleRecords: sendoffs.length,
+      legacyRecordsCount: legacyRecords.length,
+      linkedLegacyRecords,
+      legacyRecords,
     });
+
+    const ownershipFilter = await getOwnedRecordFilter(userId);
+
+    const sendoffs = await SendOff.find(ownershipFilter)
+      .sort({ createdAt: -1 })
+      .lean();
+
+    console.log("VISIBLE SENDOFF RECORDS:", sendoffs.length);
 
     return res.status(200).json({
       success: true,

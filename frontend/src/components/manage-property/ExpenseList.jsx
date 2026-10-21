@@ -34,13 +34,27 @@ const ExpenseList = () => {
       setLoading(true);
 
       const response = await api.get("/api/sendoff/all");
-      setExpenseData(response.data.data || []);
+
+      console.log("Maintenance API URL:", response.config?.url);
+      console.log("Maintenance response:", response.data);
+      console.log("Response content type:", response.headers?.["content-type"]);
+
+      const records = response.data?.data;
+
+      if (!Array.isArray(records)) {
+        console.error("Expected an array at response.data.data", response.data);
+        setExpenseData([]);
+        return;
+      }
+
+      setExpenseData(records);
     } catch (error) {
       console.error(
-        "Expense Fetch Error:",
+        "Maintenance Fetch Error:",
         error.response?.data || error.message,
       );
-      alert("Failed to fetch maintenance records.");
+      setExpenseData([]);
+      alert("Failed to fetch maintenance records. Check the API URL.");
     } finally {
       setLoading(false);
     }
@@ -206,7 +220,7 @@ const ExpenseList = () => {
 
       <div className="h-[65vh] overflow-auto rounded-2xl shadow-lg bg-white py-4 px-6">
         <table className="w-full text-sm text-center border-collapse">
-          <thead className="sticky top-0 z-20 bg-gradient-to-r from-blue-500 to-indigo-500 text-white">
+          <thead className="sticky top-0 z-20 bg-linear-to-r from-blue-500 to-indigo-500 text-white">
             <tr>
               {headers.map((head) => (
                 <th
