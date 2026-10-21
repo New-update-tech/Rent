@@ -1,0 +1,703 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
+import { useNavigate } from "react-router-dom";
+import Sidebar from "../components/dashboard/Sidebar";
+import Header from "../components/dashboard/Header";
+import useApi from "../hook/useApi";
+
+const getArray = (response) => {
+  const body = response?.data;
+
+  if (Array.isArray(body)) return body;
+
+  for (const key of ["data", "tenants", "allocations", "houses", "results"]) {
+    if (Array.isArray(body?.[key])) return body[key];
+  }
+
+  return [];
+};
+
+const getId = (value) => {
+  if (value && typeof value === "object") {
+    return String(value._id ?? value.id ?? "");
+  }
+
+  return String(value ?? "");
+};
+
+const getPropertyName = (record) =>
+  record?.houseNumber ||
+  record?.propertyName ||
+  record?.houseName ||
+  record?.house?.houseNumber ||
+  record?.house?.propertyName ||
+  "Property not specified";
+
+const getLocation = (record) =>
+  record?.houseLocation ||
+  record?.location ||
+  record?.house?.city ||
+  record?.city ||
+  "Location not specified";
+
+const getRecordDate = (tenant, allocation) =>
+  allocation?.keyHandoverDate ||
+  allocation?.createdAt ||
+  allocation?.allocationDate ||
+  tenant?.createdAt ||
+  null;
+
+const isWithinDateRange = (dateValue, range) => {
+  if (range === "all") return true;
+
+  if (!dateValue) return false;
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return false;
+
+  const now = new Date();
+  const start = new Date(now);
+
+  if (range === "month") {
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+  } else if (range === "3months") {
+    start.setMonth(start.getMonth() - 3);
+  } else if (range === "6months") {
+    start.setMonth(start.getMonth() - 6);
+  } else if (range === "year") {
+    start.setFullYear(start.getFullYear() - 1);
+  }
+
+  return date >= start && date <= now;
+};
+
+const getStatus = (tenant, allocation) => {
+  const raw =
+    tenant?.maintenanceStatus ||
+    tenant?.condition ||
+    tenant?.statusLabel ||
+    allocation?.maintenanceStatus ||
+    allocation?.condition ||
+    "";
+
+  const value = String(raw).trim().toLowerCase();
+
+  if (value.includes("good")) {
+    return { label: "Good", className: "bg-green-100 text-green-800" };
+  }
+
+  if (value.includes("okay") || value.includes("ok")) {
+    return { label: "Okay", className: "bg-lime-100 text-lime-800" };
+  }
+
+  if (
+    value.includes("average") ||
+    value.includes("attention") ||
+    value.includes("complaint")
+  ) {
+    return {
+      label: value.includes("complaint") ? "Complaint" : "Attention needed",
+      className: "bg-red-100 text-red-800",
+    };
+  }
+
+  return {
+    label: "Not rated",
+    className: "bg-gray-100 text-gray-700",
+  };
+};
+
+const Dashboard360 = () => {
+  const api = useApi();
+  const navigate = useNavigate();
+  const { isLoaded, isSignedIn } = useAuth();
+
+  const [tenants, setTenants] = useState([]);
+  const [allocations, setAllocations] = useState([]);
+  const [houses, setHouses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [selectedState, setSelectedState] = useState("");
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedProperty, setSelectedProperty] = useState("");
+  const [dateRange, setDateRange] = useState("all");
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    if (!isSignedIn) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const fetchDashboardData = async () => {
+      setLoading(true);
+      setError("");
+
+      const results = await Promise.allSettled([
+        api.get("/api/tenant/list"),
+        api.get("/api/allocation/all"),
+        api.get("/api/allocation/houses-status"),
+      ]);
+
+      if (cancelled) return;
+
+      const [tenantResult, allocationResult, houseResult] = results;
+
+      if (tenantResult.status === "fulfilled") {
+        setTenants(getArray(tenantResult.value));
+      }
+
+      if (allocationResult.status === "fulfilled") {
+        setAllocations(getArray(allocationResult.value));
+      }
+
+      if (houseResult.status === "fulfilled") {
+        setHouses(getArray(houseResult.value));
+      }
+
+      const failed = results.every((result) => result.status === "rejected");
+
+      if (failed) {
+        setError("Unable to load Dashboard 360 data. Please try again.");
+      }
+
+      setLoading(false);
+    };
+
+    fetchDashboardData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn]);
+
+  const tenantCards = useMemo(() => {
+    return tenants.map((tenant) => {
+      const allocation = allocations.find((item) => {
+        const allocationTenantId = getId(item.tenantId);
+        const tenantId = getId(tenant._id ?? tenant.id);
+
+        if (allocationTenantId && tenantId) {
+          return allocationTenantId === tenantId;
+        }
+
+        return (
+          String(item.tenantName ?? item.name ?? "")
+            .trim()
+            .toLowerCase() ===
+          String(tenant.tenantName ?? tenant.name ?? "")
+            .trim()
+            .toLowerCase()
+        );
+      });
+
+      const house = houses.find((item) => {
+        const allocationHouseId = getId(allocation?.houseId);
+        const houseId = getId(item._id ?? item.id);
+
+        return allocationHouseId && houseId === allocationHouseId;
+      });
+
+      const propertyRecord = {
+        ...house,
+        ...allocation,
+        ...tenant,
+        houseNumber:
+          allocation?.houseNumber ||
+          house?.houseNumber ||
+          tenant?.houseNumber ||
+          "",
+        district:
+          house?.district || allocation?.district || tenant?.district || "",
+        state: house?.state || allocation?.state || tenant?.state || "",
+        city: house?.city || allocation?.city || tenant?.city || "",
+      };
+
+      return {
+        tenant,
+        allocation,
+        house,
+        propertyRecord,
+        name:
+          tenant.tenantName ||
+          tenant.name ||
+          allocation?.tenantName ||
+          "Unnamed tenant",
+        phone: tenant.phone || tenant.phoneNumber || allocation?.phone || "",
+        photo: tenant.photoFile || tenant.photo || "",
+        propertyName: getPropertyName(propertyRecord),
+        location: getLocation(propertyRecord),
+        state: propertyRecord.state,
+        district: propertyRecord.district,
+        rent:
+          allocation?.rentAmount ??
+          house?.rentAmount ??
+          tenant?.rentAmount ??
+          null,
+        maintenance:
+          allocation?.maintenanceAmount ??
+          allocation?.maintenanceExpense ??
+          tenant?.maintenanceAmount ??
+          tenant?.maintenanceExpense ??
+          null,
+        date: getRecordDate(tenant, allocation),
+        status: getStatus(tenant, allocation),
+        id: getId(tenant._id ?? tenant.id),
+      };
+    });
+  }, [tenants, allocations, houses]);
+
+  const states = useMemo(
+    () =>
+      [
+        ...new Set(tenantCards.map((card) => card.state).filter(Boolean)),
+      ].sort(),
+    [tenantCards],
+  );
+
+  const districts = useMemo(
+    () =>
+      [
+        ...new Set(
+          tenantCards
+            .filter((card) => !selectedState || card.state === selectedState)
+            .map((card) => card.district)
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [tenantCards, selectedState],
+  );
+
+  const properties = useMemo(
+    () =>
+      [
+        ...new Set(
+          tenantCards
+            .filter(
+              (card) =>
+                (!selectedState || card.state === selectedState) &&
+                (!selectedDistrict || card.district === selectedDistrict),
+            )
+            .map((card) => card.propertyName)
+            .filter((name) => name !== "Property not specified"),
+        ),
+      ].sort(),
+    [tenantCards, selectedState, selectedDistrict],
+  );
+
+  const filteredCards = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return tenantCards.filter((card) => {
+      const matchesSearch =
+        !query ||
+        card.name.toLowerCase().includes(query) ||
+        card.phone.toLowerCase().includes(query) ||
+        card.propertyName.toLowerCase().includes(query);
+
+      return (
+        matchesSearch &&
+        (!selectedState || card.state === selectedState) &&
+        (!selectedDistrict || card.district === selectedDistrict) &&
+        (!selectedProperty || card.propertyName === selectedProperty) &&
+        isWithinDateRange(card.date, dateRange)
+      );
+    });
+  }, [
+    tenantCards,
+    search,
+    selectedState,
+    selectedDistrict,
+    selectedProperty,
+    dateRange,
+  ]);
+
+  const vacantHouses = useMemo(() => {
+    return houses.filter((house) => {
+      const status = String(house.status || house.occupancyStatus || "")
+        .toLowerCase()
+        .trim();
+
+      const isVacant =
+        status === "vacant" ||
+        status === "available" ||
+        house.isOccupied === false;
+
+      const matchesState = !selectedState || house.state === selectedState;
+      const matchesDistrict =
+        !selectedDistrict || house.district === selectedDistrict;
+      const matchesProperty =
+        !selectedProperty || getPropertyName(house) === selectedProperty;
+
+      const matchesSearch =
+        !search ||
+        getPropertyName(house).toLowerCase().includes(search.toLowerCase()) ||
+        getLocation(house).toLowerCase().includes(search.toLowerCase());
+
+      return (
+        isVacant &&
+        matchesState &&
+        matchesDistrict &&
+        matchesProperty &&
+        matchesSearch
+      );
+    });
+  }, [houses, selectedState, selectedDistrict, selectedProperty, search]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedState("");
+    setSelectedDistrict("");
+    setSelectedProperty("");
+    setDateRange("all");
+  };
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        Loading your session...
+      </div>
+    );
+  }
+
+  if (!isSignedIn) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        Please sign in to view Dashboard 360.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#F3F2F9]">
+      <Sidebar />
+
+      <div className="ml-64 flex min-w-0 flex-1 flex-col">
+        <Header title="Dashboard 360" showBack />
+
+        <main className="space-y-5 p-4 md:p-6">
+          <section className="rounded-2xl bg-white p-4 shadow-sm md:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-gray-800">
+                  Property & Tenant Overview
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Filter properties and review tenant information.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm
+                  font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Reset filters
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search tenant or house..."
+                className="min-w-0 rounded-xl border border-gray-200 px-3 py-3
+                  outline-none focus:border-blue-500 focus:ring-2
+                  focus:ring-blue-100"
+              />
+
+              <select
+                value={selectedState}
+                onChange={(event) => {
+                  setSelectedState(event.target.value);
+                  setSelectedDistrict("");
+                  setSelectedProperty("");
+                }}
+                className="min-w-0 rounded-xl border border-gray-200 bg-white
+                  px-3 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="">All states</option>
+                {states.map((state) => (
+                  <option key={state} value={state}>
+                    {state}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedDistrict}
+                onChange={(event) => {
+                  setSelectedDistrict(event.target.value);
+                  setSelectedProperty("");
+                }}
+                className="min-w-0 rounded-xl border border-gray-200 bg-white
+                  px-3 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="">All districts</option>
+                {districts.map((district) => (
+                  <option key={district} value={district}>
+                    {district}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedProperty}
+                onChange={(event) => setSelectedProperty(event.target.value)}
+                className="min-w-0 rounded-xl border border-gray-200 bg-white
+                  px-3 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="">All properties</option>
+                {properties.map((property) => (
+                  <option key={property} value={property}>
+                    {property}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={dateRange}
+                onChange={(event) => setDateRange(event.target.value)}
+                className="min-w-0 rounded-xl border border-gray-200 bg-white
+                  px-3 py-3 outline-none focus:border-blue-500"
+              >
+                <option value="all">All dates</option>
+                <option value="month">Current month</option>
+                <option value="3months">Last 3 months</option>
+                <option value="6months">Last 6 months</option>
+                <option value="year">Last year</option>
+              </select>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-xl bg-[#4D9EFF] p-5 text-center text-white shadow-sm">
+              <p className="text-sm">Tenants found</p>
+              <p className="mt-1 text-3xl font-bold">{filteredCards.length}</p>
+            </div>
+
+            <div className="rounded-xl bg-[#4D9EFF] p-5 text-center text-white shadow-sm">
+              <p className="text-sm">Vacant properties found</p>
+              <p className="mt-1 text-3xl font-bold">{vacantHouses.length}</p>
+            </div>
+
+            <div className="rounded-xl bg-[#4D9EFF] p-5 text-center text-white shadow-sm">
+              <p className="text-sm">Properties represented</p>
+              <p className="mt-1 text-3xl font-bold">
+                {new Set(filteredCards.map((card) => card.propertyName)).size}
+              </p>
+            </div>
+          </section>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
+            >
+              {error}
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="ml-3 font-semibold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="rounded-xl bg-white p-10 text-center text-gray-500">
+              Loading tenant and property data...
+            </div>
+          ) : (
+            <>
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-gray-800">
+                    Tenant Details
+                  </h2>
+                  <span className="text-sm text-gray-500">
+                    {filteredCards.length} result(s)
+                  </span>
+                </div>
+
+                {filteredCards.length === 0 ? (
+                  <div className="rounded-xl bg-white p-8 text-center text-gray-500">
+                    No tenant records match these filters.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {filteredCards.map((card, index) => (
+                      <article
+                        key={card.id || `${card.name}-${index}`}
+                        className="overflow-hidden rounded-2xl border border-gray-100
+                          bg-white shadow-sm transition hover:-translate-y-1
+                          hover:shadow-md"
+                      >
+                        <div className="flex items-center gap-3 p-4">
+                          {card.photo ? (
+                            <img
+                              src={card.photo}
+                              alt={card.name}
+                              className="h-14 w-14 rounded-full border
+                                border-gray-200 object-cover"
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
+                            />
+                          ) : (
+                            <div
+                              className="flex h-14 w-14 shrink-0 items-center
+                              justify-center rounded-full bg-blue-50 text-2xl"
+                            >
+                              👤
+                            </div>
+                          )}
+
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate font-bold text-gray-800">
+                              {card.name}
+                            </h3>
+                            <p className="truncate text-sm text-gray-500">
+                              {card.phone || "No phone number"}
+                            </p>
+                          </div>
+
+                          <span
+                            className={`shrink-0 rounded-full px-3 py-1 text-xs
+                              font-semibold ${card.status.className}`}
+                          >
+                            {card.status.label}
+                          </span>
+                        </div>
+
+                        <div className="space-y-3 px-4 pb-4">
+                          <div className="rounded-lg bg-gray-50 p-3">
+                            <p className="text-xs text-gray-500">Property</p>
+                            <p className="font-semibold text-gray-800">
+                              {card.propertyName}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {card.location}
+                            </p>
+                            {card.district && (
+                              <p className="text-sm text-gray-500">
+                                {card.district}
+                                {card.state ? `, ${card.state}` : ""}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="rounded-lg border border-gray-100 p-3">
+                              <p className="text-xs text-gray-500">
+                                Monthly rent
+                              </p>
+                              <p className="mt-1 font-bold text-gray-800">
+                                {card.rent != null
+                                  ? `₹${Number(card.rent).toLocaleString("en-IN")}`
+                                  : "Not available"}
+                              </p>
+                            </div>
+
+                            <div className="rounded-lg border border-gray-100 p-3">
+                              <p className="text-xs text-gray-500">
+                                Maintenance
+                              </p>
+                              <p className="mt-1 font-bold text-gray-800">
+                                {card.maintenance != null
+                                  ? `₹${Number(card.maintenance).toLocaleString("en-IN")}`
+                                  : "Not available"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              card.id && navigate(`/tenant-summary/${card.id}`)
+                            }
+                            disabled={!card.id}
+                            className="w-full rounded-lg bg-blue-50 px-4 py-2
+                              text-sm font-semibold text-blue-700
+                              hover:bg-blue-100 disabled:cursor-not-allowed
+                              disabled:opacity-50"
+                          >
+                            View Tenant Details
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section>
+                <h2 className="mb-3 text-lg font-bold text-gray-800">
+                  Vacant Properties
+                </h2>
+
+                {vacantHouses.length === 0 ? (
+                  <div className="rounded-xl bg-white p-6 text-sm text-gray-500">
+                    No vacant properties were identified in the returned house
+                    records.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {vacantHouses.map((house, index) => (
+                      <article
+                        key={getId(house._id ?? house.id) || index}
+                        className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="flex h-12 w-12 items-center
+                            justify-center rounded-xl bg-gray-100 text-2xl"
+                          >
+                            🏠
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-gray-800">
+                              {getPropertyName(house)}
+                            </h3>
+                            <p className="text-sm text-gray-500">
+                              {getLocation(house)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between">
+                          <span
+                            className="rounded-full bg-red-50 px-3 py-1
+                            text-xs font-semibold text-red-700"
+                          >
+                            Vacant
+                          </span>
+                          <span className="font-semibold text-gray-800">
+                            {house.rentAmount != null
+                              ? `₹${Number(house.rentAmount).toLocaleString("en-IN")}`
+                              : "Rent not available"}
+                          </span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard360;

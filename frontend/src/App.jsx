@@ -63,6 +63,7 @@ import CheckOut from "./components/hotel/CheckOut";
 import Billing from "./components/hotel/Billing";
 import Housekeeping from "./components/hotel/Housekeeping";
 import HotelDashboard from "./components/hotel/HotelDashboard";
+import Dashboard360 from "./pages/Dashboard360";
 
 const App = () => {
   return (
@@ -190,6 +191,7 @@ const App = () => {
         <Route path="/hotel/billing" element={<Billing />} />
         <Route path="/hotel/housekeeping" element={<Housekeeping />} />
         <Route path="/hotel/dashboard" element={<HotelDashboard />} />
+        <Route path="/dashboard-360" element={<Dashboard360 />} />
 
         {/* 🔐 Protected Dashboard */}
         {/* <Route path="/dashboard" element={<Dashboard />} /> */}

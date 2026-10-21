@@ -36,6 +36,8 @@ const SendOffKeyPage = (text) => {
 
   const [allocations, setAllocations] = useState([]);
   const [form, setForm] = useState({
+    allocationId: "",
+    tenantId: "",
     tenantName: "",
     vacantHouseNumber: "",
     houseLocation: "",
@@ -44,6 +46,7 @@ const SendOffKeyPage = (text) => {
     rentBalance: "",
     drainage: "",
     expensePaidBy: "",
+    expenseNote: "",
   });
 
   const advance = Number(form.advanceGiven || 0);
@@ -329,26 +332,39 @@ Status: ${item.status}`,
               label="Tenant Name"
               options={allocations.map((item) => ({
                 label: item.tenantName,
-                value: item._id,
+                value: item._id, // Keep allocation ID for dropdown selection
               }))}
-              value={form.tenantId}
+              value={form.allocationId || ""}
               onChange={(id) => {
                 const selected = allocations.find((item) => item._id === id);
 
                 if (!selected) return;
-                console.log("SELECTED:", selected);
-                console.log("HOUSE ID:", selected.houseId);
+
+                // Use the actual tenant ID, not the allocation ID.
+                const tenantId =
+                  typeof selected.tenantId === "object"
+                    ? selected.tenantId?._id
+                    : selected.tenantId;
+
+                console.log("SELECTED ALLOCATION:", selected);
+                console.log("ALLOCATION ID:", selected._id);
+                console.log("ACTUAL TENANT ID:", tenantId);
+
                 setForm((prev) => ({
                   ...prev,
-                  tenantId: selected._id,
-                  tenantName: selected.tenantName,
-                  vacantHouseNumber: selected.houseId?.houseNumber || "",
-                  houseLocation: selected.houseLocation,
-                  advanceGiven: selected.advanceAmount || "",
-                  rentBalance: selected.rentAmount || "",
+                  allocationId: selected._id,
+                  tenantId: tenantId || "",
+                  tenantName: selected.tenantName || "",
+                  vacantHouseNumber:
+                    selected.houseId?.houseNumber || selected.houseNumber || "",
+                  houseLocation:
+                    selected.houseLocation || selected.houseId?.city || "",
+                  advanceGiven: selected.advanceAmount ?? "",
+                  rentBalance: selected.rentAmount ?? "",
                 }));
               }}
             />
+
             <div>
               <label className="text-sm text-gray-600">House Number</label>
               <input
