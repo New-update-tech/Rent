@@ -91,9 +91,10 @@ export const createSendOff = async (req, res) => {
 };
 
 // GET ALL RECORDS OWNED BY THE SIGNED-IN USER
+
 export const getAllSendOffs = async (req, res) => {
   try {
-    const userId = getUserId(req);
+    const userId = req.auth?.()?.userId;
 
     if (!userId) {
       return res.status(401).json({
@@ -102,10 +103,31 @@ export const getAllSendOffs = async (req, res) => {
       });
     }
 
+    const totalRecords = await SendOff.countDocuments();
+
+    const recordsWithUserId = await SendOff.countDocuments({
+      userId,
+    });
+
+    const tenantIds = await Tenant.find({ userId }).distinct("_id");
+
+    const recordsLinkedToTenant = await SendOff.countDocuments({
+      userId: { $exists: false },
+      tenantId: { $in: tenantIds },
+    });
+
     const ownershipFilter = await getOwnedRecordFilter(userId);
 
     const sendoffs = await SendOff.find(ownershipFilter).sort({
       createdAt: -1,
+    });
+
+    console.log("SENDOFF OWNERSHIP DEBUG:", {
+      totalRecords,
+      recordsWithUserId,
+      ownedTenantCount: tenantIds.length,
+      recordsLinkedToTenant,
+      visibleRecords: sendoffs.length,
     });
 
     return res.status(200).json({
