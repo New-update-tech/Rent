@@ -1,8 +1,6 @@
-import React from "react";
-import { useState, useEffect } from "react";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import React, { useEffect, useState } from "react";
+import { FiEdit, FiTrash2, FiSave, FiX } from "react-icons/fi";
 import DropDown from "../common/DropDown";
-import axios from "axios";
 import useApi from "../../hook/useApi";
 
 const headers = [
@@ -19,75 +17,200 @@ const headers = [
 
 const ExpenseList = () => {
   const api = useApi();
+
   const [expenseData, setExpenseData] = useState([]);
-  const [houses, setHouses] = useState([]);
-  const [form, setForm] = useState({
-    houseLocation: "",
-  });
+  const [form, setForm] = useState({ houseLocation: "" });
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-    fetchHouses();
     fetchExpenseData();
   }, []);
 
-  const handleEdit = (index) => {
-    console.log("Edit:", index);
-  };
-
-  const handleDelete = (index) => {
-    console.log("Delete:", index);
-  };
-
-  const fetchHouses = async () => {
-    try {
-      const response = await api.get("/api/allocation/houses-status");
-
-      setHouses(response.data.data);
-    } catch (error) {
-      console.log("Fetch Error:", error.response?.data || error.message);
-    }
-  };
-
   const fetchExpenseData = async () => {
     try {
-      const response = await api.get("/api/sendoff/all");
+      setLoading(true);
 
-      setExpenseData(response.data.data);
-      console.log(response.data.data);
+      const response = await api.get("/api/sendoff/all");
+      setExpenseData(response.data.data || []);
     } catch (error) {
-      console.log("Expense Fetch Error:", error);
+      console.error(
+        "Expense Fetch Error:",
+        error.response?.data || error.message,
+      );
+      alert("Failed to fetch maintenance records.");
+    } finally {
+      setLoading(false);
     }
   };
 
+  // Start editing a row
+  const handleEdit = (item) => {
+    setEditingId(item._id);
+
+    setEditForm({
+      houseNumber: item.houseNumber ?? "",
+      handoverDate: item.handoverDate
+        ? new Date(item.handoverDate).toISOString().slice(0, 10)
+        : "",
+      expenseNote: item.expenseNote ?? "",
+      drainage: item.drainage ?? 0,
+      tenantName: item.tenantName ?? "",
+      expensePaidBy: item.expensePaidBy ?? "",
+    });
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setEditForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Save changes to the backend
+  const handleSave = async (id) => {
+    try {
+      setSaving(true);
+
+      const payload = {
+        ...editForm,
+        drainage: Number(editForm.drainage),
+      };
+
+      if (
+        !editForm.houseNumber.trim() ||
+        !editForm.expenseNote.trim() ||
+        !editForm.handoverDate ||
+        !Number.isFinite(payload.drainage) ||
+        payload.drainage < 0
+      ) {
+        alert("Please enter valid house, date, expense and amount details.");
+        return;
+      }
+
+      // Assumes your backend supports PUT /api/sendoff/:id.
+      await api.put(`/api/sendoff/update/${id}`, payload);
+
+      setEditingId(null);
+      setEditForm({});
+      await fetchExpenseData();
+
+      alert("Maintenance record updated successfully.");
+    } catch (error) {
+      console.error("Update Error:", error.response?.data || error.message);
+      alert(
+        error.response?.data?.message ||
+          "Failed to update maintenance record. Check your backend route.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Delete a single row
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this maintenance record?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      // Assumes your backend supports DELETE /api/sendoff/:id.
+      await api.delete(`/api/sendoff/${id}`);
+
+      setExpenseData((prev) => prev.filter((item) => item._id !== id));
+
+      if (editingId === id) {
+        setEditingId(null);
+        setEditForm({});
+      }
+
+      alert("Maintenance record deleted successfully.");
+    } catch (error) {
+      console.error("Delete Error:", error.response?.data || error.message);
+      alert(
+        error.response?.data?.message ||
+          "Failed to delete maintenance record. Check your backend route.",
+      );
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm({});
+  };
+
+  // Show all records when no location is selected.
   const locationOptions = [
     ...new Set(expenseData.map((item) => item.houseLocation).filter(Boolean)),
   ];
 
   const filteredExpenses = form.houseLocation
     ? expenseData.filter((item) => item.houseLocation === form.houseLocation)
-    : [];
+    : expenseData;
+
+  const getStatus = (item) => {
+    if (item.tenantCollectible > 0) return "Refund Pending";
+    if (item.tenantCollectible < 0) return "Tenant Due";
+    return "Settled";
+  };
+
+  const getStatusClass = (item) => {
+    if (item.tenantCollectible > 0) {
+      return "bg-green-100 text-green-700";
+    }
+    if (item.tenantCollectible < 0) {
+      return "bg-red-100 text-red-700";
+    }
+    return "bg-yellow-100 text-yellow-700";
+  };
+
+  const renderInput = (name, type = "text") => (
+    <input
+      name={name}
+      type={type}
+      value={editForm[name] ?? ""}
+      onChange={handleChange}
+      min={type === "number" ? "0" : undefined}
+      step={type === "number" ? "0.01" : undefined}
+      className="w-full min-w-24 rounded border border-blue-300 px-2 py-1 outline-none focus:ring-2 focus:ring-blue-300"
+    />
+  );
 
   return (
-    <>
-      <div className="grid grid-cols-1 mb-6 bg-white p-5 rounded-2xl shadow-lg my-4">
+    <div className="space-y-4">
+      {/* Optional location filter */}
+      <div className="grid grid-cols-1 mb-6 bg-white p-5 rounded-2xl shadow-lg">
         <DropDown
           label="House Location"
           options={locationOptions}
           value={form.houseLocation}
-          onChange={(val) =>
-            setForm({
-              houseLocation: val,
-            })
-          }
+          onChange={(val) => setForm({ houseLocation: val })}
         />
+
+        {form.houseLocation && (
+          <button
+            type="button"
+            onClick={() => setForm({ houseLocation: "" })}
+            className="mt-3 text-sm text-blue-600 hover:underline"
+          >
+            Show all houses
+          </button>
+        )}
       </div>
-      <div className="h-[65vh] overflow-y-auto rounded-2xl shadow-lg bg-white py-4 px-6">
+
+      <div className="h-[65vh] overflow-auto rounded-2xl shadow-lg bg-white py-4 px-6">
         <table className="w-full text-sm text-center border-collapse">
-          {/* Header */}
-          <thead className="sticky top-0 z-20 bg-linear-to-r from-blue-500 to-indigo-500 text-white">
+          <thead className="sticky top-0 z-20 bg-gradient-to-r from-blue-500 to-indigo-500 text-white">
             <tr>
-              {headers.map((head, i) => (
+              {headers.map((head) => (
                 <th
-                  key={i}
+                  key={head}
                   className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap"
                 >
                   {head}
@@ -96,62 +219,126 @@ const ExpenseList = () => {
             </tr>
           </thead>
 
-          {/* Body */}
           <tbody>
-            {filteredExpenses.map((item, i) => (
-              <tr key={i} className="bg-white hover:bg-blue-50">
-                <td className="border px-4 py-2">{item.houseNumber}</td>
-
-                <td className="border px-4 py-2">
-                  {new Date(item.handoverDate).toLocaleDateString("en-GB")}
-                </td>
-
-                <td className="border px-4 py-2">{item.expenseNote}</td>
-
-                <td className="border px-4 py-2">₹{item.drainage}</td>
-
-                <td className="border px-4 py-2">{item.tenantName}</td>
-
-                <td className="border px-4 py-2">{item.expensePaidBy}</td>
-                <td className="border px-4 py-2">
-                  <span
-                    className={`px-2 py-1 rounded text-sm ${
-                      item.tenantCollectible > 0
-                        ? "bg-green-100 text-green-700"
-                        : item.tenantCollectible < 0
-                          ? "bg-red-100 text-red-700"
-                          : "bg-yellow-100 text-yellow-700"
-                    }`}
-                  >
-                    {item.tenantCollectible > 0
-                      ? "Refund Pending"
-                      : item.tenantCollectible < 0
-                        ? "Tenant Due"
-                        : "Settled"}
-                  </span>
-                </td>
-
-                {/* Edit */}
-                <td className="border text-center">
-                  <FiEdit
-                    className="text-blue-500 cursor-pointer mx-auto"
-                    onClick={() => handleEdit(item)}
-                  />
-                </td>
-
-                {/* Delete */}
-                <td className="border text-center">
-                  <FiTrash2
-                    className="text-red-500 cursor-pointer mx-auto"
-                    onClick={() => handleDelete(item._id)}
-                  />
+            {loading ? (
+              <tr>
+                <td colSpan={headers.length} className="py-8">
+                  Loading maintenance records...
                 </td>
               </tr>
-            ))}
+            ) : filteredExpenses.length === 0 ? (
+              <tr>
+                <td colSpan={headers.length} className="py-8 text-gray-500">
+                  No maintenance records found.
+                </td>
+              </tr>
+            ) : (
+              filteredExpenses.map((item) => {
+                const isEditing = editingId === item._id;
+
+                return (
+                  <tr key={item._id} className="bg-white hover:bg-blue-50">
+                    <td className="border px-3 py-2 min-w-28">
+                      {isEditing
+                        ? renderInput("houseNumber")
+                        : item.houseNumber}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-36">
+                      {isEditing
+                        ? renderInput("handoverDate", "date")
+                        : item.handoverDate
+                          ? new Date(item.handoverDate).toLocaleDateString(
+                              "en-GB",
+                            )
+                          : "-"}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-40">
+                      {isEditing
+                        ? renderInput("expenseNote")
+                        : item.expenseNote}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-28">
+                      {isEditing
+                        ? renderInput("drainage", "number")
+                        : `₹${item.drainage ?? 0}`}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-36">
+                      {isEditing
+                        ? renderInput("tenantName")
+                        : item.tenantName || "-"}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-32">
+                      {isEditing
+                        ? renderInput("expensePaidBy")
+                        : item.expensePaidBy || "-"}
+                    </td>
+
+                    <td className="border px-3 py-2 whitespace-nowrap">
+                      <span
+                        className={`px-2 py-1 rounded text-xs ${getStatusClass(item)}`}
+                      >
+                        {getStatus(item)}
+                      </span>
+                    </td>
+
+                    <td className="border px-3 py-2">
+                      {isEditing ? (
+                        <div className="flex justify-center gap-3">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => handleSave(item._id)}
+                            title="Save changes"
+                            className="text-green-600 disabled:opacity-50"
+                          >
+                            <FiSave size={18} />
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={cancelEdit}
+                            title="Cancel editing"
+                            className="text-gray-600 disabled:opacity-50"
+                          >
+                            <FiX size={18} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(item)}
+                          title="Edit row"
+                          className="text-blue-500 hover:text-blue-700"
+                        >
+                          <FiEdit size={18} />
+                        </button>
+                      )}
+                    </td>
+
+                    <td className="border px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item._id)}
+                        title="Delete row"
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <FiTrash2 size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 };
 

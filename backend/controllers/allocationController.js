@@ -310,7 +310,10 @@ export const getAllAllocations = async (req, res) => {
       });
     }
 
-    const allocations = await Allocation.find({ userId })
+    const allocations = await Allocation.find({
+      userId,
+      isDeleted: { $ne: true },
+    })
       .populate({
         path: "houseId",
         match: { userId },
@@ -500,22 +503,13 @@ export const vacateAllocation = async (req, res) => {
    DELETE ALLOCATION
 ----------------------------------- */
 
+/* ----------------------------------
+ DELETE ALLOCATION
+  
+----------------------------------- */
 export const deleteAllocation = async (req, res) => {
   try {
-    console.log("DELETE_ALLOCATION_DIAGNOSTIC_V1");
-    console.log("🗑️ DELETE ALLOCATION CONTROLLER RUNNING");
-
-    const auth = req.auth();
-    console.log("DELETE CONTROLLER AUTH:", {
-      hasUserId: Boolean(auth?.userId),
-      userId: auth?.userId ?? null,
-    });
-    const userId = auth?.userId;
-
-    console.log("DELETE AUTH DEBUG:", {
-      userId: userId ?? null,
-      hasAuthorization: Boolean(req.headers.authorization),
-    });
+    const { userId } = req.auth();
 
     if (!userId) {
       return res.status(401).json({
@@ -524,12 +518,24 @@ export const deleteAllocation = async (req, res) => {
       });
     }
 
-    const deleted = await Allocation.findOneAndDelete({
-      _id: req.params.id,
-      userId,
-    });
+    const allocation = await Allocation.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId,
+        isDeleted: { $ne: true },
+      },
+      {
+        $set: {
+          isDeleted: true,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
 
-    if (!deleted) {
+    if (!allocation) {
       return res.status(404).json({
         success: false,
         message: "Allocation not found or access denied.",
@@ -538,10 +544,11 @@ export const deleteAllocation = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Allocation deleted successfully.",
+      message:
+        "Allocation removed from current records. Payment history and receipts are preserved.",
     });
   } catch (error) {
-    console.error("DELETE ALLOCATION ERROR:", error);
+    console.error("SOFT DELETE ALLOCATION ERROR:", error);
 
     return res.status(500).json({
       success: false,
@@ -651,6 +658,7 @@ export const getHousesWithStatus = async (req, res) => {
           houseId: house._id,
           userId,
           status: "Active",
+          isDeleted: { $ne: true },
         }).select("tenantId tenantName");
 
         const sharedHouse = allowsMultipleTenants(house);

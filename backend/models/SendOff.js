@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 
 const sendOffSchema = new mongoose.Schema(
   {
+    userId: {
+      type: String,
+      index: true,
+    },
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Tenant",

@@ -19,16 +19,26 @@ export const getRentPayments = async (req, res) => {
     const allocations = await Allocation.find({
       userId,
       status: "Active",
+      isDeleted: { $ne: true },
     })
       .populate("tenantId")
       .populate("houseId");
 
-    const currentMonth = new Date().getMonth() + 1;
-    const currentYear = new Date().getFullYear();
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1;
+    const currentYear = now.getFullYear();
 
     const result = [];
 
     for (const allocation of allocations) {
+      if (!allocation.tenantId || !allocation.houseId) {
+        console.warn(
+          "Skipping allocation with missing tenant or house:",
+          allocation._id.toString(),
+        );
+        continue;
+      }
+
       let payment = await RentPayment.findOne({
         allocationId: allocation._id,
         month: currentMonth,
@@ -51,12 +61,12 @@ export const getRentPayments = async (req, res) => {
       result.push({
         _id: payment._id,
         allocationId: allocation._id,
-        tenantId: allocation.tenantId?._id,
+        tenantId: allocation.tenantId._id,
         tenantName: allocation.tenantName,
         phone: allocation.phone,
-        houseNumber: allocation.houseId?.houseNumber,
-        city: allocation.houseId?.city,
-        rentAmount: allocation.rentAmount,
+        houseNumber: allocation.houseId.houseNumber,
+        city: allocation.houseId.city,
+        rentAmount: payment.rentAmount,
         paidAmount: payment.paidAmount,
         dueAmount: payment.dueAmount,
         status: payment.status,
@@ -71,16 +81,15 @@ export const getRentPayments = async (req, res) => {
       success: true,
       data: result,
     });
-  } catch (err) {
-    console.error("getRentPayments error:", err);
+  } catch (error) {
+    console.error("Get rent payments error:", error);
 
     return res.status(500).json({
       success: false,
-      message: err.message,
+      message: "Failed to fetch rent payments",
     });
   }
 };
-
 export const receivePayment = async (req, res) => {
   try {
     const { userId } = getAuth(req);

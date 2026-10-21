@@ -86,6 +86,11 @@ const allocationSchema = new mongoose.Schema(
       enum: ["Active", "Vacated"],
       default: "Active",
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
 
     // Notes
     notes: {
