@@ -56,9 +56,14 @@ const AddHouseDetails = () => {
   ];
 
   const [form, setForm] = useState({
+    propertyName: "",
     houseNumber: "",
-    address: "",
     doorNumber: "",
+    propertyRemarks: "",
+    roomType: "",
+    propertyType: "",
+    suitableFor: "",
+    address: "",
     landmark: "",
     city: "",
     ebNumber: "",
@@ -72,9 +77,7 @@ const AddHouseDetails = () => {
     advance: "",
     direction: "",
     floor: "",
-    roomType: "",
     maintenance: "",
-    suitableFor: "",
 
     amenities: {
       drinkingWater: false,
@@ -232,8 +235,65 @@ const AddHouseDetails = () => {
 
   const inputClass =
     "w-full min-w-0 border border-gray-900 rounded-xl px-4 py-4 mt-2 text-base outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
-
-  const basicFields = [
+const basicFields = [
+  {
+    label: "Property Name",
+    name: "propertyName",
+    placeholder: "Enter Property Name",
+    required: true,
+  },
+  {
+    label: "House Number",
+    name: "houseNumber",
+    placeholder: "Enter House Number",
+    required: true,
+  },
+  {
+    label: "Door Number",
+    name: "doorNumber",
+    placeholder: "Enter Door Number",
+    required: true,
+  },
+  {
+    label: "Property Remarks",
+    name: "propertyRemarks",
+    placeholder: "Enter Property Remarks (Optional)",
+    required: false,
+  },
+  {
+    label: "Room Type",
+    name: "roomType",
+    placeholder: "Select Room Type",
+    required: true,
+    options: ["1 BHK", "2 BHK", "3 BHK", "4 BHK"],
+  },
+  {
+    label: "Property Type",
+    name: "propertyType",
+    placeholder: "Select Property Type (Optional)",
+    required: false,
+    options: ["Residential", "Commercial", "Hotel"],
+  },
+  {
+    label: "Suitable For",
+    name: "suitableFor",
+    placeholder: "Select Suitable For",
+    required: true,
+    options: [
+      "Nuclear family",
+      "Joint family",
+      "Couples",
+      "Elderly",
+      "Bachelors",
+      "Bachelorette",
+      "Students",
+      "Working professionals",
+      "Shared or group living",
+      "Temporary or short-term stays",
+    ],
+  },
+];
+  const basicFieldss = [
     {
       label: "House Number",
       name: "houseNumber",
@@ -264,9 +324,24 @@ const AddHouseDetails = () => {
       placeholder: "Enter Street / Address",
     },
     {
+      label: "City",
+      name: "city",
+      placeholder: "Enter City",
+    },
+    {
+      label: "State",
+      name: "state",
+      placeholder: "Enter State",
+    },
+    {
       label: "Landmark",
       name: "landmark",
       placeholder: "Enter Landmark",
+    },
+    {
+      label: "Pincode",
+      name: "pincode",
+      placeholder: "Enter Pincode",
     },
     {
       label: "EB Number",
