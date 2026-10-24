@@ -175,14 +175,8 @@ const AddHouseDetails = () => {
 
       console.log("Clerk signed in:", isSignedIn);
       console.log("Clerk token received:", Boolean(token));
-      const API_BASE_URL = import.meta.env.VITE_API_URL;
-      const authResponse = await fetch(`${API_BASE_URL}/api/auth-test`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
+
+      const authResponse = await api.get("/api/auth-test");
 
       const authText = await authResponse.text();
 
