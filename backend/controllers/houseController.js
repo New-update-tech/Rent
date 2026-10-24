@@ -8,6 +8,8 @@ import { getAuth } from "@clerk/express";
 export const addHouse = async (req, res) => {
   try {
     const { userId } = req.auth();
+    console.log("HOUSE CONTROLLER VERSION: optional-fields-v2");
+    console.log("HOUSE REQUEST BODY:", req.body);
 
     if (!userId) {
       return res.status(401).json({
@@ -17,25 +19,38 @@ export const addHouse = async (req, res) => {
     }
 
     const {
+      propertyName,
       houseNumber,
       doorNumber,
+      propertyRemarks,
+      roomType,
+      propertyType,
+      suitableFor,
+      address,
+      landmark,
       city,
       district,
       state,
-      rentAmount,
-      address,
       pincode,
+      ebNumber,
+      propertyTaxNumber,
+      rentAmount,
       rentType,
-      roomType,
+      vacateIntimate,
+      advance,
+      direction,
+      floor,
+      maintenance,
+      amenities,
     } = req.body;
 
+    // Only the five starred form fields are mandatory.
     const requiredFields = {
+      propertyName,
       houseNumber,
       doorNumber,
-      city,
-      district,
-      state,
-      rentAmount,
+      roomType,
+      suitableFor,
     };
 
     const missingFields = Object.entries(requiredFields)
@@ -55,16 +70,29 @@ export const addHouse = async (req, res) => {
 
     const newHouse = new House({
       userId,
+      propertyName,
       houseNumber,
       doorNumber,
+      propertyRemarks,
+      roomType,
+      propertyType,
+      suitableFor,
+      address,
+      landmark,
       city,
       district,
       state,
-      rentAmount,
-      address,
       pincode,
+      ebNumber,
+      propertyTaxNumber,
+      rentAmount,
       rentType,
-      roomType,
+      vacateIntimate,
+      advance,
+      direction,
+      floor,
+      maintenance,
+      amenities,
     });
 
     await newHouse.save();
@@ -178,16 +206,29 @@ export const updateHouse = async (req, res) => {
     }
 
     const allowedFields = [
+      "propertyName",
       "houseNumber",
       "doorNumber",
+      "propertyRemarks",
+      "roomType",
+      "propertyType",
+      "suitableFor",
+      "address",
+      "landmark",
       "city",
       "district",
       "state",
-      "rentAmount",
-      "address",
       "pincode",
+      "ebNumber",
+      "propertyTaxNumber",
+      "rentAmount",
       "rentType",
-      "roomType",
+      "vacateIntimate",
+      "advance",
+      "direction",
+      "floor",
+      "maintenance",
+      "amenities",
     ];
 
     const updates = {};
@@ -221,6 +262,13 @@ export const updateHouse = async (req, res) => {
     });
   } catch (error) {
     console.error("UPDATE HOUSE ERROR:", error);
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     return res.status(500).json({
       success: false,

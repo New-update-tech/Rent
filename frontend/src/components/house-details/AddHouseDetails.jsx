@@ -141,14 +141,12 @@ const AddHouseDetails = () => {
     // Prevent repeated submissions.
     if (loading) return;
 
-    // Validate only the six mandatory fields.
     const requiredFields = [
+      ["propertyName", "Property Name"],
       ["houseNumber", "House Number"],
       ["doorNumber", "Door Number"],
-      ["city", "City"],
-      ["district", "District"],
-      ["state", "State"],
-      ["rentAmount", "Rent Amount"],
+      ["roomType", "Room Type"],
+      ["suitableFor", "Suitable For"],
     ];
 
     for (const [name, label] of requiredFields) {
@@ -214,6 +212,14 @@ const AddHouseDetails = () => {
 
       console.log("Auth test result:", authResult);
 
+      console.log("FORM VALUES BEING SENT:", {
+        propertyName: form.propertyName,
+        houseNumber: form.houseNumber,
+        doorNumber: form.doorNumber,
+        roomType: form.roomType,
+        suitableFor: form.suitableFor,
+      });
+
       await api.post("/api/house/add", form, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -227,7 +233,13 @@ const AddHouseDetails = () => {
       console.error("Error adding house:", error);
       console.error("Server response:", error.response?.data);
 
-      alert(error.response?.data?.message || "Error adding house");
+      const missingFields = error.response?.data?.missingFields;
+
+      if (missingFields?.length) {
+        alert(`Missing required fields: ${missingFields.join(", ")}`);
+      } else {
+        alert(error.response?.data?.message || "Error adding house");
+      }
     } finally {
       setLoading(false);
     }
@@ -235,85 +247,62 @@ const AddHouseDetails = () => {
 
   const inputClass =
     "w-full min-w-0 border border-gray-900 rounded-xl px-4 py-4 mt-2 text-base outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
-const basicFields = [
-  {
-    label: "Property Name",
-    name: "propertyName",
-    placeholder: "Enter Property Name",
-    required: true,
-  },
-  {
-    label: "House Number",
-    name: "houseNumber",
-    placeholder: "Enter House Number",
-    required: true,
-  },
-  {
-    label: "Door Number",
-    name: "doorNumber",
-    placeholder: "Enter Door Number",
-    required: true,
-  },
-  {
-    label: "Property Remarks",
-    name: "propertyRemarks",
-    placeholder: "Enter Property Remarks (Optional)",
-    required: false,
-  },
-  {
-    label: "Room Type",
-    name: "roomType",
-    placeholder: "Select Room Type",
-    required: true,
-    options: ["1 BHK", "2 BHK", "3 BHK", "4 BHK"],
-  },
-  {
-    label: "Property Type",
-    name: "propertyType",
-    placeholder: "Select Property Type (Optional)",
-    required: false,
-    options: ["Residential", "Commercial", "Hotel"],
-  },
-  {
-    label: "Suitable For",
-    name: "suitableFor",
-    placeholder: "Select Suitable For",
-    required: true,
-    options: [
-      "Nuclear family",
-      "Joint family",
-      "Couples",
-      "Elderly",
-      "Bachelors",
-      "Bachelorette",
-      "Students",
-      "Working professionals",
-      "Shared or group living",
-      "Temporary or short-term stays",
-    ],
-  },
-];
-  const basicFieldss = [
+  const basicFields = [
+    {
+      label: "Property Name",
+      name: "propertyName",
+      placeholder: "Enter Property Name",
+      required: true,
+    },
     {
       label: "House Number",
       name: "houseNumber",
       placeholder: "Enter House Number",
+      required: true,
     },
     {
       label: "Door Number",
       name: "doorNumber",
       placeholder: "Enter Door Number",
+      required: true,
     },
     {
-      label: "City",
-      name: "city",
-      placeholder: "Enter City",
+      label: "Property Remarks",
+      name: "propertyRemarks",
+      placeholder: "Enter Property Remarks (Optional)",
+      required: false,
     },
     {
-      label: "Rent Amount",
-      name: "rentAmount",
-      placeholder: "Enter Rent Amount",
-      type: "number",
+      label: "Room Type",
+      name: "roomType",
+      placeholder: "Select Room Type",
+      required: true,
+      options: ["1 BHK", "2 BHK", "3 BHK", "4 BHK"],
+    },
+    {
+      label: "Property Type",
+      name: "propertyType",
+      placeholder: "Select Property Type (Optional)",
+      required: false,
+      options: ["Residential", "Commercial", "Hotel"],
+    },
+    {
+      label: "Suitable For",
+      name: "suitableFor",
+      placeholder: "Select Suitable For",
+      required: true,
+      options: [
+        "Nuclear family",
+        "Joint family",
+        "Couples",
+        "Elderly",
+        "Bachelors",
+        "Bachelorette",
+        "Students",
+        "Working professionals",
+        "Shared or group living",
+        "Temporary or short-term stays",
+      ],
     },
   ];
 
@@ -324,19 +313,25 @@ const basicFields = [
       placeholder: "Enter Street / Address",
     },
     {
+      label: "Landmark",
+      name: "landmark",
+      placeholder: "Enter Landmark",
+    },
+    {
       label: "City",
       name: "city",
       placeholder: "Enter City",
     },
     {
+      label: "District",
+      name: "district",
+      placeholder: "Select District",
+      options: tamilNaduDistricts,
+    },
+    {
       label: "State",
       name: "state",
       placeholder: "Enter State",
-    },
-    {
-      label: "Landmark",
-      name: "landmark",
-      placeholder: "Enter Landmark",
     },
     {
       label: "Pincode",
@@ -354,9 +349,9 @@ const basicFields = [
       placeholder: "Enter Property Tax Number",
     },
     {
-      label: "Pincode",
-      name: "pincode",
-      placeholder: "Enter Pincode",
+      label: "Rent Amount",
+      name: "rentAmount",
+      placeholder: "Enter Rent Amount",
     },
   ];
 
@@ -411,56 +406,41 @@ const basicFields = [
               <div key={field.name} className="min-w-0">
                 <label htmlFor={field.name} className="text-base text-gray-600">
                   {field.label}
-                  <span className="ml-1 text-red-500">*</span>
+                  {field.required && (
+                    <span className="ml-1 text-red-500">*</span>
+                  )}
                 </label>
 
-                <input
-                  id={field.name}
-                  name={field.name}
-                  type={field.type || "text"}
-                  min={field.type === "number" ? "0" : undefined}
-                  step={field.type === "number" ? "any" : undefined}
-                  value={form[field.name]}
-                  onChange={handleChange}
-                  placeholder={field.placeholder}
-                  className={inputClass}
-                  required
-                />
+                {field.options ? (
+                  <select
+                    id={field.name}
+                    name={field.name}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    required={field.required}
+                    className={inputClass}
+                  >
+                    <option value="">{field.placeholder}</option>
+                    {field.options.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={field.name}
+                    name={field.name}
+                    type="text"
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    placeholder={field.placeholder}
+                    required={field.required}
+                    className={inputClass}
+                  />
+                )}
               </div>
             ))}
-
-            {/* District */}
-            <div className="min-w-0">
-              <label className="text-base text-gray-600">
-                District
-                <span className="ml-1 text-red-500">*</span>
-              </label>
-
-              <DropDown
-                label="Select District"
-                options={tamilNaduDistricts}
-                value={form.district}
-                onChange={(value) => handleDropdownChange("district", value)}
-              />
-            </div>
-
-            {/* State */}
-            <div className="min-w-0">
-              <label htmlFor="state" className="text-base text-gray-600">
-                State
-                <span className="ml-1 text-red-500">*</span>
-              </label>
-
-              <input
-                id="state"
-                name="state"
-                value={form.state}
-                onChange={handleChange}
-                placeholder="Enter State"
-                className={inputClass}
-                required
-              />
-            </div>
           </div>
 
           {/* Divider */}
@@ -492,14 +472,32 @@ const basicFields = [
                         {field.label}
                       </label>
 
-                      <input
-                        id={field.name}
-                        name={field.name}
-                        value={form[field.name]}
-                        onChange={handleChange}
-                        placeholder={field.placeholder}
-                        className={inputClass}
-                      />
+                      {field.options ? (
+                        <select
+                          id={field.name}
+                          name={field.name}
+                          value={form[field.name]}
+                          onChange={handleChange}
+                          className={inputClass}
+                        >
+                          <option value="">{field.placeholder}</option>
+                          {field.options.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={field.name}
+                          name={field.name}
+                          type="text"
+                          value={form[field.name]}
+                          onChange={handleChange}
+                          placeholder={field.placeholder}
+                          className={inputClass}
+                        />
+                      )}
                     </div>
                   ))}
 
@@ -553,13 +551,6 @@ const basicFields = [
                     "7th floor",
                   ])}
 
-                  {selectField("Room Type", "roomType", [
-                    "1 BHK",
-                    "2 BHK",
-                    "3 BHK",
-                    "4 BHK",
-                  ])}
-
                   {selectField("Maintenance", "maintenance", [
                     "Plumbing",
                     "Electrical",
@@ -574,19 +565,6 @@ const basicFields = [
                     "Roof repair",
                     "Flooring repair",
                     "Other",
-                  ])}
-
-                  {selectField("Suitable For", "suitableFor", [
-                    "Nuclear family",
-                    "Joint family",
-                    "Couples",
-                    "Elderly",
-                    "Bachelors",
-                    "Bachelorette",
-                    "Students",
-                    "Working professionals",
-                    "Shared or group living",
-                    "Temporary or short-term stays",
                   ])}
                 </div>
 

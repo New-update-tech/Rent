@@ -9,7 +9,12 @@ const houseSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Mandatory property fields
+    // Main form fields
+    propertyName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     houseNumber: {
       type: String,
       required: true,
@@ -20,44 +25,43 @@ const houseSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    city: {
+    propertyRemarks: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    roomType: {
       type: String,
       required: true,
       trim: true,
     },
-    district: {
+    propertyType: {
       type: String,
-      required: true,
       trim: true,
+      default: "",
     },
-    state: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    rentAmount: {
+    suitableFor: {
       type: String,
       required: true,
       trim: true,
     },
 
-    // Optional property details
-    address: { type: String, trim: true },
-    landmark: { type: String, trim: true },
-    pincode: { type: String, trim: true },
-    ebNumber: { type: String, trim: true },
-    propertyTaxNumber: { type: String, trim: true },
-    rentType: { type: String, trim: true },
-    vacateIntimate: { type: String, trim: true },
-    advance: { type: String, trim: true },
-    direction: { type: String, trim: true },
-    floor: { type: String, trim: true },
-    roomType: { type: String, trim: true },
-    maintenance: { type: String, trim: true },
-    suitableFor: {
-      type: String,
-      trim: true,
-    },
+    // More Details — optional
+    address: { type: String, trim: true, default: "" },
+    landmark: { type: String, trim: true, default: "" },
+    city: { type: String, trim: true, default: "" },
+    district: { type: String, trim: true, default: "" },
+    state: { type: String, trim: true, default: "" },
+    pincode: { type: String, trim: true, default: "" },
+    ebNumber: { type: String, trim: true, default: "" },
+    propertyTaxNumber: { type: String, trim: true, default: "" },
+    rentAmount: { type: String, trim: true, default: "" },
+    rentType: { type: String, trim: true, default: "" },
+    vacateIntimate: { type: String, trim: true, default: "" },
+    advance: { type: String, trim: true, default: "" },
+    direction: { type: String, trim: true, default: "" },
+    floor: { type: String, trim: true, default: "" },
+    maintenance: { type: String, trim: true, default: "" },
 
     // Owner can manually close or reopen allocations
     allocationClosed: {
@@ -66,25 +70,27 @@ const houseSchema = new mongoose.Schema(
     },
 
     amenities: {
-      drinkingWater: Boolean,
-      roWater: Boolean,
-      corporationWater: Boolean,
-      gasConnection: Boolean,
-      wasteDisposalSystem: Boolean,
-      airConditioning: Boolean,
-      heatingSystem: Boolean,
-      inverter: Boolean,
-      wifi: Boolean,
-      housekeeping: Boolean,
-      security: Boolean,
-      cctv: Boolean,
-      emergencyExit: Boolean,
-      garden: Boolean,
-      parking: Boolean,
-      elevator: Boolean,
+      drinkingWater: { type: Boolean, default: false },
+      roWater: { type: Boolean, default: false },
+      corporationWater: { type: Boolean, default: false },
+      gasConnection: { type: Boolean, default: false },
+      wasteDisposalSystem: { type: Boolean, default: false },
+      airConditioning: { type: Boolean, default: false },
+      heatingSystem: { type: Boolean, default: false },
+      inverter: { type: Boolean, default: false },
+      wifi: { type: Boolean, default: false },
+      housekeeping: { type: Boolean, default: false },
+      security: { type: Boolean, default: false },
+      cctv: { type: Boolean, default: false },
+      emergencyExit: { type: Boolean, default: false },
+      garden: { type: Boolean, default: false },
+      parking: { type: Boolean, default: false },
+      elevator: { type: Boolean, default: false },
     },
   },
   { timestamps: true },
 );
+
 houseSchema.index({ userId: 1, createdAt: -1 });
+
 export default mongoose.model("House", houseSchema);
