@@ -138,7 +138,6 @@ const AddHouseDetails = () => {
     e.preventDefault();
     console.count("Add house submit triggered");
 
-    // Prevent repeated submissions.
     if (loading) return;
 
     const requiredFields = [
@@ -156,15 +155,15 @@ const AddHouseDetails = () => {
       }
     }
 
+    if (!isSignedIn) {
+      alert("Please log in before adding a house.");
+      return;
+    }
+
     try {
       setLoading(true);
 
-      console.log("🏠 FINAL FORM:", form);
-
-      if (!isSignedIn) {
-        alert("Please log in before adding a house.");
-        return;
-      }
+      console.log("FINAL FORM:", form);
 
       const token = await getToken();
 
@@ -176,35 +175,15 @@ const AddHouseDetails = () => {
       console.log("Clerk signed in:", isSignedIn);
       console.log("Clerk token received:", Boolean(token));
 
-      const authResponse = await api.get("/api/auth-test");
+      // Axios response handling
+      const authResponse = await api.get("/api/auth-test", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      const authText = await authResponse.text();
-
-      console.log("Auth test URL:", authResponse.url);
       console.log("Auth test status:", authResponse.status);
-      console.log(
-        "Auth test content type:",
-        authResponse.headers.get("content-type"),
-      );
-      console.log("Auth test response:", authText);
-
-      if (!authResponse.ok) {
-        throw new Error(
-          `Authentication test failed: HTTP ${authResponse.status}`,
-        );
-      }
-
-      let authResult;
-
-      try {
-        authResult = JSON.parse(authText);
-      } catch {
-        throw new Error(
-          "The authentication test returned HTML or invalid JSON. Check the Vite proxy and backend route.",
-        );
-      }
-
-      console.log("Auth test result:", authResult);
+      console.log("Auth test response:", authResponse.data);
 
       console.log("FORM VALUES BEING SENT:", {
         propertyName: form.propertyName,
@@ -214,25 +193,33 @@ const AddHouseDetails = () => {
         suitableFor: form.suitableFor,
       });
 
-      await api.post("/api/house/add", form, {
+      const houseResponse = await api.post("/api/house/add", form, {
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
         },
       });
+
+      console.log("House creation response:", houseResponse.data);
 
       alert("House added successfully");
       navigate("/house-list-table");
     } catch (error) {
       console.error("Error adding house:", error);
+      console.error("HTTP status:", error.response?.status);
       console.error("Server response:", error.response?.data);
+      console.error("Error message:", error.message);
 
-      const missingFields = error.response?.data?.missingFields;
+      const responseData = error.response?.data;
+      const missingFields = responseData?.missingFields;
 
       if (missingFields?.length) {
         alert(`Missing required fields: ${missingFields.join(", ")}`);
+      } else if (error.response?.status === 401) {
+        alert("Your session is invalid or expired. Please log in again.");
+      } else if (error.response?.status === 403) {
+        alert("You do not have permission to add this house.");
       } else {
-        alert(error.response?.data?.message || "Error adding house");
+        alert(responseData?.message || error.message || "Error adding house");
       }
     } finally {
       setLoading(false);

@@ -12,8 +12,14 @@ const tenantSchema = new mongoose.Schema(
     phone: { type: String },
     relativeNumber: { type: String },
     houseNumber: { type: String },
-    doorNumber: { type: String, required: true },
-    address: { type: String, required: true },
+    doorNumber: {
+      type: String,
+      default: "",
+    },
+    address: {
+      type: String,
+      default: "",
+    },
     city: { type: String, required: true },
     state: { type: String, required: true },
     religion: { type: String },

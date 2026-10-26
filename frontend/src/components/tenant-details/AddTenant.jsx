@@ -21,6 +21,7 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
     address: "",
     city: "",
     state: "",
+    gender: "",
     religion: "",
     workingLocation: "",
     monthlyRent: "",
@@ -74,9 +75,10 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
 
     const requiredFields = [
       ["tenantName", "Tenant Name"],
-      ["doorNumber", "Door Number"],
-      ["address", "Street"],
-      ["city", "City"],
+      ["phone", "Mobile Number"],
+      ["maritalStatus", "Marital Status"],
+      ["gender", "Gender"],
+      ["city", "District"],
       ["state", "State"],
     ];
 
@@ -192,30 +194,114 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
           className="flex-1 min-h-0 overflow-y-auto overflow-x-visible p-6 scroll-smooth"
           onSubmit={handleSubmit}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              { label: "Tenant Name", name: "tenantName" },
-              { label: "Door Number", name: "doorNumber" },
-              { label: "Street", name: "address" },
-              { label: "City", name: "city" },
-              { label: "State", name: "state" },
-            ].map((field) => (
-              <div key={field.name}>
-                <label className="text-sm text-gray-600" htmlFor={field.name}>
-                  {field.label} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id={field.name}
-                  type="text"
-                  name={field.name}
-                  value={form[field.name]}
-                  onChange={handleChange}
-                  required
-                  className="w-full border rounded-lg p-3 mt-1"
-                  placeholder={`Enter ${field.label}`}
-                />
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Tenant Name */}
+            <div>
+              <label htmlFor="tenantName" className="text-sm text-gray-600">
+                Tenant Name *
+              </label>
+              <input
+                id="tenantName"
+                type="text"
+                name="tenantName"
+                value={form.tenantName}
+                onChange={handleChange}
+                required
+                className="w-full border rounded-lg p-3 mt-1"
+                placeholder="Enter tenant name"
+              />
+            </div>
+
+            {/* Mobile Number */}
+            <div>
+              <label htmlFor="phone" className="text-sm text-gray-600">
+                Mobile Number *
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                name="phone"
+                value={form.phone}
+                onChange={handleChange}
+                required
+                className="w-full border rounded-lg p-3 mt-1"
+                placeholder="Enter mobile number"
+              />
+            </div>
+
+            {/* Marital Status */}
+            <div>
+              <label htmlFor="maritalStatus" className="text-sm text-gray-600">
+                Marital Status
+              </label>
+              <select
+                id="maritalStatus"
+                name="maritalStatus"
+                value={form.maritalStatus}
+                onChange={handleChange}
+                className="w-full border rounded-lg p-3 mt-1 bg-white"
+              >
+                <option value="">Select marital status</option>
+                <option value="Single">Single</option>
+                <option value="Married">Married</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+              </select>
+            </div>
+
+            {/* Gender */}
+            <div>
+              <label htmlFor="gender" className="text-sm text-gray-600">
+                Gender
+              </label>
+              <select
+                id="gender"
+                name="gender"
+                value={form.gender}
+                onChange={handleChange}
+                className="w-full border rounded-lg p-3 mt-1 bg-white"
+              >
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+
+            {/* District: retain the existing city backend field */}
+            <div>
+              <label htmlFor="city" className="text-sm text-gray-600">
+                District *
+              </label>
+              <input
+                id="city"
+                type="text"
+                name="city"
+                value={form.city}
+                onChange={handleChange}
+                required
+                className="w-full border rounded-lg p-3 mt-1"
+                placeholder="Enter district"
+              />
+            </div>
+
+            {/* State */}
+            <div>
+              <label htmlFor="state" className="text-sm text-gray-600">
+                State *
+              </label>
+              <input
+                id="state"
+                type="text"
+                name="state"
+                value={form.state}
+                onChange={handleChange}
+                required
+                className="w-full border rounded-lg p-3 mt-1"
+                placeholder="Enter state"
+              />
+            </div>
           </div>
 
           <div className="mt-6 border-t border-gray-200 pt-4">
@@ -233,7 +319,7 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
               <div className="mt-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {[
-                    { label: "Phone Number", name: "phone", type: "tel" },
+                    { label: "Door Number", name: "doot", type: "number" },
                     {
                       label: "Relative Number",
                       name: "relativeNumber",
