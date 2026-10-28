@@ -9,7 +9,7 @@ const MaintenanceSummaryCards = ({ expenses = [] }) => {
 
   const monthlyExpenses = expenses
     .filter((item) => {
-      const date = new Date(item.date);
+      const date = new Date(item.expenseDate);
       return (
         date.getMonth() === currentMonth && date.getFullYear() === currentYear
       );

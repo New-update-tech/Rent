@@ -54,6 +54,7 @@ import CommercialKYCList from "./pages/Commercial/KYC/CommercialKYCList";
 import ViewKYC from "./pages/Commercial/KYC/ViewKYC";
 import BusinessReport from "./pages/Commercial/Report/BusinessReport";
 import MaintenanceList from "./pages/Commercial/Maintenance/MaintenanceList";
+import CommercialDashboard from "./pages/Commercial/dashboard/CommercialDashboard";
 import AddMaintenance from "./components/commercial/Maintenance/AddMaintenance";
 import EditMaintenance from "./pages/Commercial/Maintenance/EditMaintenance";
 import ViewMaintenance from "./pages/Commercial/Maintenance/ViewMaintenance";
@@ -165,6 +166,10 @@ const App = () => {
         <Route path="/commercial/kyc" element={<CommercialKYCList />} />
 
         <Route path="/commercial/kyc/:id" element={<ViewKYC />} />
+        <Route
+          path="/commercial/dashboard"
+          element={<CommercialDashboard />}
+        />
         <Route path="/commercial/report" element={<BusinessReport />} />
         <Route path="/commercial/maintenance" element={<MaintenanceList />} />
 

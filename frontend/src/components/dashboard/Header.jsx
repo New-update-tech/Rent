@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import NotificationBell from "../notifications/NotificationBell";
 
-const Header = ({ title, showBack = false }) => {
+const Header = ({ title, showBack = false, backTo = "/dashboard" }) => {
   const navigate = useNavigate();
 
   return (
@@ -11,7 +11,7 @@ const Header = ({ title, showBack = false }) => {
       <div className="flex items-center gap-4">
         {showBack && (
           <button
-            onClick={() => navigate("/dashboard")} // 👈 go back
+            onClick={() => navigate(backTo)}
             className="p-2 rounded-lg hover:bg-gray-100 transition"
           >
             <FaArrowLeftLong />

@@ -1,29 +1,33 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import PageHeader from "../../../components/common/PageHeader";
-import CommercialDashboardCards from "../../../components/commercial/dashboard/CommercialDashboardCards";
-import RecentCommercialPayments from "../../../components/commercial/dashboard/RecentCommercialPayments";
+import CommercialDashboardCards from "./CommercialDashboardCards";
+import RecentCommercialPayments from "./RecentCommercialPayments";
 import OverdueCompanies from "../../../components/commercial/dashboard/OverdueCompanies";
 import MonthlyCollectionChart from "../../../components/commercial/dashboard/MonthlyCollectionChart";
-import useApi from "../../hook/useApi";
+import useApi from "../../../hook/useApi.js";
 
 const CommercialDashboard = () => {
   const api = useApi();
   const [dashboard, setDashboard] = useState(null);
 
   useEffect(() => {
-    fetchDashboard();
-  }, []);
+    let cancelled = false;
 
-  const fetchDashboard = async () => {
-    try {
-      const { data } = await api.get("/api/commercial-dashboard");
+    api
+      .get("/api/commercial-dashboard")
+      .then(({ data }) => {
+        if (!cancelled) {
+          setDashboard(data.dashboard);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load commercial dashboard:", error);
+      });
 
-      setDashboard(data.dashboard);
-    } catch (error) {
-      console.log(error);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
   if (!dashboard) {
     return (

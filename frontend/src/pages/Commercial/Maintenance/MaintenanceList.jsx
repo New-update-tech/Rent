@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
+import Header from "../../../components/dashboard/Header";
 import PageHeader from "../../../components/common/PageHeader";
 import MaintenanceTable from "../../../components/commercial/Maintenance/MaintenanceTable";
 import MaintenanceSummaryCards from "../../../components/commercial/Maintenance/MaintenanceSummaryCards";
@@ -12,27 +13,41 @@ import {
   getAllMaintenance,
   deleteMaintenance,
 } from "../../../services/commercialMaintenanceService";
+import useApi from "../../../hook/useApi.js";
 
 const MaintenanceList = () => {
   const navigate = useNavigate();
+  const api = useApi();
 
   const [maintenance, setMaintenance] = useState([]);
 
-  const fetchMaintenance = async () => {
-    try {
-      const { data } = await getAllMaintenance();
-
-      if (data.success) {
-        setMaintenance(data.maintenance);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   useEffect(() => {
-    fetchMaintenance();
-  }, []);
+    let cancelled = false;
+
+    getAllMaintenance(api)
+      .then(({ data }) => {
+        if (!data.success) {
+          throw new Error(data.message || "Failed to load maintenance expenses");
+        }
+
+        if (!cancelled) {
+          setMaintenance(Array.isArray(data.maintenance) ? data.maintenance : []);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error(
+            error.response?.data?.message ||
+              error.message ||
+              "Failed to load maintenance expenses",
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this expense?")) return;
@@ -42,7 +57,14 @@ const MaintenanceList = () => {
 
       toast.success(data.message);
 
-      fetchMaintenance();
+      const { data: maintenanceData } = await getAllMaintenance(api);
+      if (maintenanceData.success) {
+        setMaintenance(
+          Array.isArray(maintenanceData.maintenance)
+            ? maintenanceData.maintenance
+            : [],
+        );
+      }
     } catch (error) {
       toast.error(error.response?.data?.message);
     }
@@ -52,7 +74,11 @@ const MaintenanceList = () => {
 
   return (
     <div className="p-6">
-      <Header title="Sendoff key handover" showBack={true} />
+      <Header
+        title="Maintenance"
+        showBack={true}
+        backTo="/commercial/dashboard"
+      />
       <PageHeader
         title="Maintenance Management"
         subtitle="Track all commercial maintenance expenses"
@@ -65,6 +91,15 @@ const MaintenanceList = () => {
             label: "Maintenance",
           },
         ]}
+        actionButton={
+          <button
+            type="button"
+            onClick={() => navigate("/commercial/maintenance/add")}
+            className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            + Add Maintenance
+          </button>
+        }
       />
 
       {/* Summary Card */}
@@ -74,43 +109,20 @@ const MaintenanceList = () => {
 
           <h2 className="text-3xl font-bold">₹ {totalExpense}</h2>
         </div>
-
-        <button
-          onClick={() => navigate("/commercial/maintenance/add")}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg"
-        >
-          + Add Expense
-        </button>
       </div>
 
       <div className="mt-6">
         <MaintenanceSummaryCards expenses={maintenance} />
 
-        {/* Maintenance Table */}
-        <div className="w-full">
-          <MaintenanceTable maintenance={maintenance} onDelete={handleDelete} />
-        </div>
-
-        {/* Bottom Add Maintenance Button */}
-        <div className="flex justify-center w-full mt-8 mb-8">
-          <button
-            type="button"
-            onClick={() => navigate("/commercial/maintenance/add")}
-            className="inline-flex items-center justify-center gap-2
-        bg-blue-600 hover:bg-blue-700
-        text-white font-semibold
-        px-6 py-3 rounded-lg shadow-md
-        transition-colors duration-200"
-          >
-            <span className="text-xl leading-none">+</span>
-            Add Maintenance
-          </button>
-        </div>
-
         {/* Expense Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
           <MonthlyExpenseChart maintenance={maintenance} />
           <CategoryPieChart maintenance={maintenance} />
+        </div>
+
+        {/* Maintenance Table */}
+        <div className="mt-6 w-full">
+          <MaintenanceTable maintenance={maintenance} onDelete={handleDelete} />
         </div>
       </div>
     </div>
