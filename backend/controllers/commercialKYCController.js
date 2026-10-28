@@ -25,12 +25,8 @@ export const getAllKYC = async (req, res) => {
 };
 
 export const getKYCById = async (req, res) => {
-  console.log("Requested ID:", req.params.id);
-
   try {
     const tenant = await BusinessTenant.findById(req.params.id);
-
-    console.log("Tenant Found:", tenant);
 
     if (!tenant) {
       return res.status(404).json({

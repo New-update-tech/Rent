@@ -12,17 +12,11 @@ const TenantCard = ({ refreshRef }) => {
     try {
       const token = await getToken();
 
-      console.log("🔥 TOKEN EXISTS:", !!token);
-
       const authTest = await api.get("/api/auth-test", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
-
-      console.log("🔥 AUTH TEST RESPONSE:", authTest.data);
-
-      console.log("Clerk token exists:", !!token);
 
       const res = await api.get("/api/tenant/all", {
         headers: {

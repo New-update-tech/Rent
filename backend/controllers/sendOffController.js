@@ -121,22 +121,11 @@ export const getAllSendOffs = async (req, res) => {
       tenantId: { $in: tenantIds },
     });
 
-    console.log("SENDOFF OWNERSHIP DEBUG:", {
-      totalRecords,
-      recordsWithUserId,
-      ownedTenantCount: tenantIds.length,
-      legacyRecordsCount: legacyRecords.length,
-      linkedLegacyRecords,
-      legacyRecords,
-    });
-
     const ownershipFilter = await getOwnedRecordFilter(userId);
 
     const sendoffs = await SendOff.find(ownershipFilter)
       .sort({ createdAt: -1 })
       .lean();
-
-    console.log("VISIBLE SENDOFF RECORDS:", sendoffs.length);
 
     return res.status(200).json({
       success: true,

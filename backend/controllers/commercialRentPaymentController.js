@@ -135,8 +135,6 @@ export const generateMonthlyCommercialRent = async () => {
         type: "Commercial",
       });
     }
-
-    console.log("✅ Commercial Rent Generated");
   } catch (error) {
     console.log(error);
   }

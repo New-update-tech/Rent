@@ -8,8 +8,6 @@ import { getAuth } from "@clerk/express";
 export const addHouse = async (req, res) => {
   try {
     const { userId } = req.auth();
-    console.log("HOUSE CONTROLLER VERSION: optional-fields-v2");
-    console.log("HOUSE REQUEST BODY:", req.body);
 
     if (!userId) {
       return res.status(401).json({
@@ -283,16 +281,9 @@ export const updateHouse = async (req, res) => {
 
 export const deleteHouse = async (req, res) => {
   try {
-    console.log("🗑️ DELETE HOUSE CONTROLLER RUNNING");
-
     // Get the authenticated Clerk user
     const auth = req.auth();
     const userId = auth?.userId;
-
-    console.log("DELETE HOUSE AUTH DEBUG:", {
-      userId: userId ?? null,
-      hasAuthorization: Boolean(req.headers.authorization),
-    });
 
     // Do not allow unauthenticated deletion
     if (!userId) {

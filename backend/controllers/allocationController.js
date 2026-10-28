@@ -30,8 +30,6 @@ export const addAllocation = async (req, res) => {
       });
     }
 
-    console.log("BODY:", req.body);
-
     const {
       tenantId,
       tenantName,
@@ -131,13 +129,6 @@ export const addAllocation = async (req, res) => {
       _id: houseId,
       userId,
     });
-    console.log("🏠 HOUSE ALLOCATION DEBUG:", {
-      houseId: String(house?._id),
-      houseNumber: house?.houseNumber,
-      suitableFor: house?.suitableFor,
-      allocationClosed: house?.allocationClosed,
-      sharedHouse: house ? allowsMultipleTenants(house) : false,
-    });
 
     if (!house) {
       return res.status(403).json({
@@ -159,14 +150,6 @@ export const addAllocation = async (req, res) => {
     // Regular houses allow only one active allocation.
     // Bachelor/Bachelorette houses allow multiple active allocations.
     const sharedHouse = allowsMultipleTenants(house);
-
-    console.log("Allocation debug:", {
-      houseId: String(house._id),
-      houseNumber: house.houseNumber,
-      suitableFor: house.suitableFor,
-      allocationClosed: house.allocationClosed,
-      sharedHouse,
-    });
 
     if (!sharedHouse) {
       const alreadyAllocated = await Allocation.findOne({
@@ -233,7 +216,7 @@ export const addAllocation = async (req, res) => {
       data: newAllocation,
     });
   } catch (error) {
-    console.error("🔥 ADD ALLOCATION FAILED");
+    console.error(" ADD ALLOCATION FAILED");
     console.error("Error name:", error.name);
     console.error("Error message:", error.message);
     console.error("Error stack:", error.stack);
@@ -301,8 +284,6 @@ export const getAllAllocations = async (req, res) => {
   try {
     const { userId } = req.auth();
 
-    console.log("📦 GET ALLOCATIONS USER:", userId ?? null);
-
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -326,14 +307,7 @@ export const getAllAllocations = async (req, res) => {
       })
       .sort({ createdAt: -1 });
 
-    console.log(
-      "ALLOCATED TENANT PHOTO DEBUG:",
-      allocations.map((allocation) => ({
-        tenantName: allocation.tenantName,
-        tenantId: allocation.tenantId,
-        photoFile: allocation.tenantId?.photoFile,
-      })),
-    );
+    c;
     return res.status(200).json({
       success: true,
       data: allocations,
@@ -565,9 +539,6 @@ export const getByTenant = async (req, res) => {
   try {
     const { userId } = req.auth();
 
-    console.log("GET BY TENANT USER ID:", userId);
-    console.log("TENANT ID:", req.params.id);
-
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -628,14 +599,6 @@ export const getHousesWithStatus = async (req, res) => {
     const auth = req.auth();
     const userId = auth?.userId;
 
-    // Debug information
-    console.log("HOUSES STATUS DEBUG:", {
-      userId: userId ?? null,
-      hasAuthHeader: Boolean(req.headers.authorization),
-      database: House.db.name,
-      collection: House.collection.name,
-    });
-
     // Check authentication
     if (!userId) {
       return res.status(401).json({
@@ -646,8 +609,6 @@ export const getHousesWithStatus = async (req, res) => {
 
     // Find only houses belonging to this user
     const houses = await House.find({ userId });
-
-    console.log("HOUSES FOUND:", houses.length);
 
     // Get each house's active allocation
 
