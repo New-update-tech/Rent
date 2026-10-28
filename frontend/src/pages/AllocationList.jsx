@@ -15,7 +15,6 @@ const AllocationList = () => {
 
       const res = await api.get("/api/allocation/all");
 
-      console.log("ALLOCATION DATA:", res.data);
       setData(res.data.data || []);
     } catch (err) {
       console.error(

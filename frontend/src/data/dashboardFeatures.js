@@ -6,7 +6,7 @@ export const dashboardFeatures = {
       path: "/tenant-details",
     },
     {
-      title: "Home Details",
+      title: "House Details",
       icon: "🏠",
       path: "/home-details",
     },

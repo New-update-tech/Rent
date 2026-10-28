@@ -21,7 +21,7 @@ export const sidebarMenus = {
       path: "/tenant-details",
     },
     {
-      title: "Home Details",
+      title: "House Details",
       icon: <FiHome />,
       path: "/home-details",
     },

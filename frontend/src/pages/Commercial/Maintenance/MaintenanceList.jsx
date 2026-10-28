@@ -52,6 +52,7 @@ const MaintenanceList = () => {
 
   return (
     <div className="p-6">
+      <Header title="Sendoff key handover" showBack={true} />
       <PageHeader
         title="Maintenance Management"
         subtitle="Track all commercial maintenance expenses"
@@ -85,7 +86,28 @@ const MaintenanceList = () => {
       <div className="mt-6">
         <MaintenanceSummaryCards expenses={maintenance} />
 
-        <MaintenanceTable maintenance={maintenance} onDelete={handleDelete} />
+        {/* Maintenance Table */}
+        <div className="w-full">
+          <MaintenanceTable maintenance={maintenance} onDelete={handleDelete} />
+        </div>
+
+        {/* Bottom Add Maintenance Button */}
+        <div className="flex justify-center w-full mt-8 mb-8">
+          <button
+            type="button"
+            onClick={() => navigate("/commercial/maintenance/add")}
+            className="inline-flex items-center justify-center gap-2
+        bg-blue-600 hover:bg-blue-700
+        text-white font-semibold
+        px-6 py-3 rounded-lg shadow-md
+        transition-colors duration-200"
+          >
+            <span className="text-xl leading-none">+</span>
+            Add Maintenance
+          </button>
+        </div>
+
+        {/* Expense Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
           <MonthlyExpenseChart maintenance={maintenance} />
           <CategoryPieChart maintenance={maintenance} />
