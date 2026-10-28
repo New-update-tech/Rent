@@ -248,6 +248,11 @@ const AddHouseDetails = () => {
       required: true,
     },
     {
+      label: "City",
+      name: "city",
+      placeholder: "Enter City",
+    },
+    {
       label: "Property Remarks",
       name: "propertyRemarks",
       placeholder: "Enter Property Remarks (Optional)",
@@ -298,11 +303,7 @@ const AddHouseDetails = () => {
       name: "landmark",
       placeholder: "Enter Landmark",
     },
-    {
-      label: "City",
-      name: "city",
-      placeholder: "Enter City",
-    },
+
     {
       label: "District",
       name: "district",

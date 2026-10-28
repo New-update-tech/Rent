@@ -307,7 +307,6 @@ export const getAllAllocations = async (req, res) => {
       })
       .sort({ createdAt: -1 });
 
-    c;
     return res.status(200).json({
       success: true,
       data: allocations,
