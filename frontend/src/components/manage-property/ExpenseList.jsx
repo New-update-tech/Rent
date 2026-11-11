@@ -25,6 +25,17 @@ const ExpenseList = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [addingNew, setAddingNew] = useState(false);
+
+  const [newForm, setNewForm] = useState({
+    houseNumber: "",
+    handoverDate: "",
+    expenseNote: "",
+    drainage: "",
+    tenantName: "",
+    expensePaidBy: "",
+  });
+
   useEffect(() => {
     fetchExpenseData();
   }, []);
@@ -57,6 +68,92 @@ const ExpenseList = () => {
       alert("Failed to fetch maintenance records. Check the API URL.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleNewChange = (e) => {
+    const { name, value } = e.target;
+
+    setNewForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const cancelNewRow = () => {
+    setAddingNew(false);
+    setNewForm({
+      houseNumber: "",
+      handoverDate: "",
+      expenseNote: "",
+      drainage: "",
+      tenantName: "",
+      expensePaidBy: "",
+    });
+  };
+
+  const handleCreateMaintenance = async () => {
+    if (saving) return;
+
+    if (
+      !newForm.houseNumber.trim() ||
+      !newForm.handoverDate ||
+      !newForm.expenseNote.trim() ||
+      !newForm.tenantName.trim() ||
+      !newForm.expensePaidBy.trim() ||
+      newForm.drainage === "" ||
+      !Number.isFinite(Number(newForm.drainage)) ||
+      Number(newForm.drainage) < 0
+    ) {
+      alert("Please fill in all fields with valid values.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const payload = {
+        houseNumber: newForm.houseNumber.trim(),
+        handoverDate: newForm.handoverDate,
+        expenseNote: newForm.expenseNote.trim(),
+        drainage: Number(newForm.drainage),
+        tenantName: newForm.tenantName.trim(),
+        expensePaidBy: newForm.expensePaidBy.trim(),
+      };
+
+      const response = await api.post("/api/sendoff/create", payload);
+
+      if (!response.data?.success) {
+        throw new Error(
+          response.data?.message || "Failed to create maintenance record",
+        );
+      }
+
+      setAddingNew(false);
+      setNewForm({
+        houseNumber: "",
+        handoverDate: "",
+        expenseNote: "",
+        drainage: "",
+        tenantName: "",
+        expensePaidBy: "",
+      });
+
+      await fetchExpenseData();
+      alert("Maintenance record added successfully.");
+    } catch (error) {
+      console.error(
+        "Create Maintenance Error:",
+        error.response?.data || error.message,
+      );
+
+      alert(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to add maintenance record.",
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -234,6 +331,98 @@ const ExpenseList = () => {
           </thead>
 
           <tbody>
+            {addingNew && (
+              <tr className="bg-yellow-50">
+                <td className="border px-3 py-2">
+                  <input
+                    name="houseNumber"
+                    value={newForm.houseNumber}
+                    onChange={handleNewChange}
+                    placeholder="House No"
+                    className="w-full min-w-24 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    type="date"
+                    name="handoverDate"
+                    value={newForm.handoverDate}
+                    onChange={handleNewChange}
+                    className="w-full min-w-36 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    name="expenseNote"
+                    value={newForm.expenseNote}
+                    onChange={handleNewChange}
+                    placeholder="Expense"
+                    className="w-full min-w-40 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    type="number"
+                    min="0"
+                    name="drainage"
+                    value={newForm.drainage}
+                    onChange={handleNewChange}
+                    placeholder="Amount"
+                    className="w-full min-w-24 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    name="tenantName"
+                    value={newForm.tenantName}
+                    onChange={handleNewChange}
+                    placeholder="Tenant name"
+                    className="w-full min-w-36 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    name="expensePaidBy"
+                    value={newForm.expensePaidBy}
+                    onChange={handleNewChange}
+                    placeholder="Paid by"
+                    className="w-full min-w-32 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">New</td>
+
+                <td className="border px-3 py-2">
+                  <div className="flex justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleCreateMaintenance()}
+                      disabled={saving}
+                      title="Save new maintenance"
+                      className="text-green-600 disabled:opacity-50"
+                    >
+                      <FiSave size={18} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={cancelNewRow}
+                      title="Cancel"
+                      className="text-gray-600"
+                    >
+                      <FiX size={18} />
+                    </button>
+                  </div>
+                </td>
+
+                <td className="border px-3 py-2">—</td>
+              </tr>
+            )}
             {loading ? (
               <tr>
                 <td colSpan={headers.length} className="py-8">
@@ -351,6 +540,18 @@ const ExpenseList = () => {
             )}
           </tbody>
         </table>
+      </div>
+      {/* Add Maintenance Button */}
+      <div className="flex justify-center py-6">
+        <button
+          type="button"
+          onClick={() => setAddingNew(true)}
+          disabled={addingNew}
+          className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-blue-700 disabled:opacity-50"
+        >
+          <span className="text-xl">+</span>
+          Add Maintenance
+        </button>
       </div>
     </div>
   );
