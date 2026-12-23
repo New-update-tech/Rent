@@ -76,8 +76,6 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
     const requiredFields = [
       ["tenantName", "Tenant Name"],
       ["phone", "Mobile Number"],
-      ["maritalStatus", "Marital Status"],
-      ["gender", "Gender"],
       ["city", "District"],
       ["state", "State"],
     ];
@@ -319,7 +317,7 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
               <div className="mt-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {[
-                    { label: "Door Number", name: "doot", type: "number" },
+                    { label: "Door Number", name: "doorNumber", type: "text" },
                     {
                       label: "Relative Number",
                       name: "relativeNumber",
