@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import SummaryCards from "./SummaryCards";
 import { FiEye, FiEdit2, FiTrash2 } from "react-icons/fi";
 import DownloadMenu from "../common/DownloadMenu";
@@ -9,27 +9,113 @@ import { exportTenantWord } from "../../utils/exportWord";
 import { useNavigate } from "react-router-dom";
 import useApi from "../../hook/useApi";
 
+const getId = (value) => {
+  if (value && typeof value === "object") {
+    return String(value._id ?? value.id ?? "");
+  }
+  return String(value ?? "");
+};
+
 const TenantSummaryTable = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const navigate = useNavigate();
   const [tenants, setTenants] = useState([]);
+  const [allocations, setAllocations] = useState([]);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchTenants();
-  }, []);
+  const fetchData = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
 
-  const fetchTenants = async () => {
-    try {
-      const res = await api.get("/api/tenant/all");
+    const [tenantRes, allocationRes] = await Promise.allSettled([
+      api.get("/api/tenant/all"),
+      api.get("/api/allocation/all"),
+    ]);
 
-      setTenants(res.data.data);
-    } catch (error) {
-      console.log(error);
+    if (tenantRes.status === "fulfilled") {
+      setTenants(tenantRes.value.data?.data || []);
+    } else {
+      console.error("Failed to fetch tenants:", tenantRes.reason);
     }
-  };
 
-  const filteredTenants = tenants.filter((tenant) => {
+    if (allocationRes.status === "fulfilled") {
+      setAllocations(allocationRes.value.data?.data || []);
+    } else {
+      console.error("Failed to fetch allocations:", allocationRes.reason);
+    }
+  }, [api, isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Combine tenant records with active/latest allocations, including manual allocations (tenantId: null).
+  const combinedTenants = useMemo(() => {
+    const matchedAllocationIds = new Set();
+
+    const tenantRows = tenants.map((tenant) => {
+      const tenantId = getId(tenant._id);
+      const matchingAllocations = allocations.filter((allocation) => {
+        if (allocation.isDeleted) return false;
+        const allocTenantId = getId(allocation.tenantId);
+        if (allocTenantId && tenantId) return allocTenantId === tenantId;
+        return (
+          !allocTenantId &&
+          String(allocation.tenantName || "")
+            .trim()
+            .toLowerCase() ===
+            String(tenant.tenantName || "")
+              .trim()
+              .toLowerCase()
+        );
+      });
+
+      const allocation =
+        matchingAllocations.find((a) => a.status === "Active") ||
+        matchingAllocations[0] ||
+        null;
+
+      matchingAllocations.forEach((a) => matchedAllocationIds.add(getId(a._id)));
+
+      return {
+        ...tenant,
+        houseNumber:
+          allocation?.houseId?.houseNumber ||
+          allocation?.houseNumber ||
+          tenant.houseNumber ||
+          "",
+        monthlyRent: allocation?.rentAmount ?? tenant.monthlyRent ?? 0,
+        status: allocation?.status || tenant.status || "Not Allocated",
+        hasActiveAllocation: allocation?.status === "Active",
+        isManualAllocation: false,
+      };
+    });
+
+    const manualRows = allocations
+      .filter(
+        (allocation) =>
+          !allocation.isDeleted &&
+          allocation.status === "Active" &&
+          !matchedAllocationIds.has(getId(allocation._id)),
+      )
+      .map((allocation) => ({
+        _id: `allocation-${allocation._id}`,
+        tenantName: allocation.tenantName || "Unnamed Tenant",
+        phone: allocation.phone || "",
+        houseNumber:
+          allocation.houseId?.houseNumber || allocation.houseNumber || "",
+        monthlyRent: allocation.rentAmount ?? 0,
+        joinDate: allocation.keyHandoverDate || allocation.createdAt || "",
+        status: allocation.status || "Active",
+        photoFile: allocation.tenantId?.photoFile || "",
+        hasActiveAllocation: true,
+        isManualAllocation: true,
+      }));
+
+    return [...tenantRows, ...manualRows];
+  }, [tenants, allocations]);
+
+  const filteredTenants = combinedTenants.filter((tenant) => {
     const keyword = search.toLowerCase();
 
     return (
@@ -62,7 +148,7 @@ const TenantSummaryTable = () => {
 
   return (
     <div className="bg-white rounded-2xl shadow-md p-6">
-      <SummaryCards tenants={tenants} />
+      <SummaryCards tenants={combinedTenants} allocations={allocations} />
 
       {/* Heading */}
       <div className="flex justify-between items-center mb-6">
@@ -108,7 +194,11 @@ const TenantSummaryTable = () => {
               filteredTenants.map((tenant) => (
                 <tr
                   key={tenant._id}
-                  onClick={() => navigate(`/tenant-summary/${tenant._id}`)}
+                  onClick={() => {
+                    if (!tenant.isManualAllocation) {
+                      navigate(`/tenant-summary/${tenant._id}`);
+                    }
+                  }}
                   className="hover:bg-blue-50 cursor-pointer transition"
                 >
                   <td className="border p-3">
@@ -190,7 +280,7 @@ const TenantSummaryTable = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="text-center py-8 text-gray-500">
+                <td colSpan={7} className="text-center py-8 text-gray-500">
                   No tenants found
                 </td>
               </tr>

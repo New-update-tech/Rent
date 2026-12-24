@@ -150,22 +150,36 @@ const Dashboard360 = () => {
 
       const [tenantResult, allocationResult, houseResult] = results;
 
+      const failedLabels = [];
+
       if (tenantResult.status === "fulfilled") {
         setTenants(getArray(tenantResult.value));
+      } else {
+        console.error("Dashboard 360 tenants fetch failed:", tenantResult.reason);
+        failedLabels.push("tenants");
       }
 
       if (allocationResult.status === "fulfilled") {
         setAllocations(getArray(allocationResult.value));
+      } else {
+        console.error(
+          "Dashboard 360 allocations fetch failed:",
+          allocationResult.reason,
+        );
+        failedLabels.push("allocations");
       }
 
       if (houseResult.status === "fulfilled") {
         setHouses(getArray(houseResult.value));
+      } else {
+        console.error("Dashboard 360 houses fetch failed:", houseResult.reason);
+        failedLabels.push("houses");
       }
 
-      const failed = results.every((result) => result.status === "rejected");
-
-      if (failed) {
-        setError("Unable to load Dashboard 360 data. Please try again.");
+      if (failedLabels.length > 0) {
+        setError(
+          `Unable to load some Dashboard 360 data (${failedLabels.join(", ")}). Please try again.`,
+        );
       }
 
       setLoading(false);
@@ -176,10 +190,12 @@ const Dashboard360 = () => {
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn]);
+  }, [api, isLoaded, isSignedIn]);
 
   const tenantCards = useMemo(() => {
-    return tenants.map((tenant) => {
+    const matchedAllocationIds = new Set();
+
+    const cardsFromTenants = tenants.map((tenant) => {
       const allocation = allocations.find((item) => {
         const allocationTenantId = getId(item.tenantId);
         const tenantId = getId(tenant._id ?? tenant.id);
@@ -197,6 +213,10 @@ const Dashboard360 = () => {
             .toLowerCase()
         );
       });
+
+      if (allocation) {
+        matchedAllocationIds.add(getId(allocation._id ?? allocation.id));
+      }
 
       const house = houses.find((item) => {
         const allocationHouseId = getId(allocation?.houseId);
@@ -252,6 +272,56 @@ const Dashboard360 = () => {
         id: getId(tenant._id ?? tenant.id),
       };
     });
+
+    // Include manual allocations (e.g. tenantId: null) that do not have a Tenant document.
+    const manualAllocationCards = allocations
+      .filter(
+        (allocation) =>
+          !allocation.isDeleted &&
+          allocation.status === "Active" &&
+          !matchedAllocationIds.has(getId(allocation._id ?? allocation.id)),
+      )
+      .map((allocation) => {
+        const house = houses.find((item) => {
+          const allocationHouseId = getId(allocation?.houseId);
+          const houseId = getId(item._id ?? item.id);
+          return allocationHouseId && houseId === allocationHouseId;
+        });
+
+        const propertyRecord = {
+          ...house,
+          ...allocation,
+          houseNumber:
+            allocation?.houseNumber || house?.houseNumber || "",
+          district: house?.district || allocation?.district || "",
+          state: house?.state || allocation?.state || "",
+          city: house?.city || allocation?.city || "",
+        };
+
+        return {
+          tenant: null,
+          allocation,
+          house,
+          propertyRecord,
+          name: allocation.tenantName || "Unnamed tenant",
+          phone: allocation.phone || "",
+          photo: allocation.tenantId?.photoFile || "",
+          propertyName: getPropertyName(propertyRecord),
+          location: getLocation(propertyRecord),
+          state: propertyRecord.state,
+          district: propertyRecord.district,
+          rent: allocation?.rentAmount ?? house?.rentAmount ?? null,
+          maintenance:
+            allocation?.maintenanceAmount ??
+            allocation?.maintenanceExpense ??
+            null,
+          date: getRecordDate(null, allocation),
+          status: getStatus(null, allocation),
+          id: getId(allocation.tenantId) || "",
+        };
+      });
+
+    return [...cardsFromTenants, ...manualAllocationCards];
   }, [tenants, allocations, houses]);
 
   const states = useMemo(

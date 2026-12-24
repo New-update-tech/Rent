@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import SummaryCards from "./SummaryCards";
 import PaymentButton from "./PaymentButton";
@@ -6,7 +6,12 @@ import PaymentDialog from "../payment/PaymentDialog";
 import ReceiptDialog from "../payment/ReceiptDialog";
 import useApi from "../../hook/useApi";
 
-const PaymentTable = () => {
+const PaymentTable = ({
+  search = "",
+  month = "",
+  status = "",
+  onMonthOptionsChange,
+}) => {
   const api = useApi();
   const { isLoaded, isSignedIn } = useAuth();
   const [payments, setPayments] = useState([]);
@@ -19,20 +24,55 @@ const PaymentTable = () => {
 
     try {
       const res = await api.get("/api/rent-payment");
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
 
-      res.data.data.forEach((payment) => {
-        console.log("Payment ID:", payment._id, payment);
-      });
+      setPayments(list);
 
-      setPayments(res.data.data || []);
+      const uniqueMonths = [
+        ...new Set(
+          list
+            .map((payment) => Number(payment.month))
+            .filter((m) => Number.isFinite(m) && m >= 1 && m <= 12),
+        ),
+      ].sort((a, b) => a - b);
+
+      onMonthOptionsChange?.(uniqueMonths);
     } catch (error) {
       console.log(error);
     }
-  }, [api, isLoaded, isSignedIn]);
+  }, [api, isLoaded, isSignedIn, onMonthOptionsChange]);
 
   useEffect(() => {
     fetchPayments();
   }, [fetchPayments]);
+
+  const filteredPayments = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return payments.filter((payment) => {
+      const matchesSearch =
+        !query ||
+        String(payment.tenantName || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(payment.houseNumber || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(payment.city || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(payment.phone || "")
+          .toLowerCase()
+          .includes(query);
+
+      const matchesMonth =
+        !month || String(payment.month ?? "") === String(month);
+
+      const matchesStatus = !status || payment.status === status;
+
+      return matchesSearch && matchesMonth && matchesStatus;
+    });
+  }, [payments, search, month, status]);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -79,7 +119,7 @@ const PaymentTable = () => {
 
   return (
     <div className="bg-white rounded-2xl shadow-md p-6 mt-6">
-      <SummaryCards payments={payments} />
+      <SummaryCards payments={filteredPayments} />
       <div className="flex justify-between items-center mb-5 py-5">
         <h2 className="text-2xl font-bold">Rent Payment Status</h2>
 
@@ -101,8 +141,8 @@ const PaymentTable = () => {
           </thead>
 
         <tbody>
-          {payments.length > 0 ? (
-            payments.map((payment) => (
+          {filteredPayments.length > 0 ? (
+            filteredPayments.map((payment) => (
               <tr
                 key={payment._id}
                 className="border-b hover:bg-blue-50 transition duration-200"

@@ -18,18 +18,46 @@ const TotalRefund = () => {
   const fetchData = useCallback(async () => {
     if (!isLoaded || !isSignedIn) return;
 
-    try {
-      setError("");
-      const [sendoffRes, refundRes] = await Promise.all([
-        api.get("/api/sendoff/all"),
-        api.get("/api/refund/all"),
-      ]);
+    setError("");
+    const [sendoffResult, refundResult] = await Promise.allSettled([
+      api.get("/api/sendoff/all"),
+      api.get("/api/refund/all"),
+    ]);
 
-      setSendoffs(Array.isArray(sendoffRes.data?.data) ? sendoffRes.data.data : []);
-      setRefunds(Array.isArray(refundRes.data?.data) ? refundRes.data.data : []);
-    } catch (err) {
-      console.error("Refund load error:", err.response?.data || err.message);
-      setError(err.response?.data?.message || "Failed to load refund data.");
+    const errors = [];
+
+    if (sendoffResult.status === "fulfilled") {
+      setSendoffs(
+        Array.isArray(sendoffResult.value.data?.data)
+          ? sendoffResult.value.data.data
+          : [],
+      );
+    } else {
+      console.error(
+        "Sendoff load error:",
+        sendoffResult.reason?.response?.data || sendoffResult.reason?.message,
+      );
+      setSendoffs([]);
+      errors.push("sendoff records");
+    }
+
+    if (refundResult.status === "fulfilled") {
+      setRefunds(
+        Array.isArray(refundResult.value.data?.data)
+          ? refundResult.value.data.data
+          : [],
+      );
+    } else {
+      console.error(
+        "Refund list load error:",
+        refundResult.reason?.response?.data || refundResult.reason?.message,
+      );
+      setRefunds([]);
+      errors.push("saved refunds");
+    }
+
+    if (errors.length > 0) {
+      setError(`Failed to load ${errors.join(" and ")}.`);
     }
   }, [api, isLoaded, isSignedIn]);
 

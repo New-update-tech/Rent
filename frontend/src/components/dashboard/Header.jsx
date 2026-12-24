@@ -21,10 +21,12 @@ const Header = ({ title, showBack = false, backTo }) => {
       <div className="flex items-center gap-4">
         {showBack && (
           <button
+            type="button"
             onClick={handleBack}
-            className="p-2 rounded-lg hover:bg-gray-100 transition"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-[#193948] hover:bg-gray-100 transition"
           >
             <FaArrowLeftLong />
+            <span>Back</span>
           </button>
         )}
 
