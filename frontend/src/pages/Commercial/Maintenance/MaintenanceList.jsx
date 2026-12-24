@@ -74,11 +74,7 @@ const MaintenanceList = () => {
 
   return (
     <div className="p-6">
-      <Header
-        title="Maintenance"
-        showBack={true}
-        backTo="/commercial/dashboard"
-      />
+      <Header title="Maintenance" showBack={true} />
       <PageHeader
         title="Maintenance Management"
         subtitle="Track all commercial maintenance expenses"

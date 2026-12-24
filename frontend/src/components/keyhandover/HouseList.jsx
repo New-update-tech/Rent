@@ -116,7 +116,7 @@ const HouseList = ({ setSelectedHouse }) => {
           />
 
           <DropDown
-            label="City"
+            label="Area"
             options={cityOptions}
             value={form.city}
             onChange={(val) =>
@@ -201,7 +201,7 @@ const HouseList = ({ setSelectedHouse }) => {
                     <strong>District:</strong> {localSelectedHouse.district}
                   </p>
                   <p>
-                    <strong>City:</strong> {localSelectedHouse.city}
+                    <strong>Area:</strong> {localSelectedHouse.city}
                   </p>
                   <p>
                     <strong>State:</strong> {localSelectedHouse.state}

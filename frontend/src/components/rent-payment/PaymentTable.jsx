@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import SummaryCards from "./SummaryCards";
 import PaymentButton from "./PaymentButton";
 import PaymentDialog from "../payment/PaymentDialog";
@@ -8,16 +8,15 @@ import useApi from "../../hook/useApi";
 
 const PaymentTable = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const [payments, setPayments] = useState([]);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
-  useEffect(() => {
-    fetchPayments();
-  }, []);
+  const fetchPayments = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
 
-  const fetchPayments = async () => {
     try {
       const res = await api.get("/api/rent-payment");
 
@@ -25,11 +24,15 @@ const PaymentTable = () => {
         console.log("Payment ID:", payment._id, payment);
       });
 
-      setPayments(res.data.data);
+      setPayments(res.data.data || []);
     } catch (error) {
       console.log(error);
     }
-  };
+  }, [api, isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    fetchPayments();
+  }, [fetchPayments]);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -82,19 +85,20 @@ const PaymentTable = () => {
 
         <p className="text-gray-500">Current Month Collection</p>
       </div>
-      <table className="w-full">
-        <thead className="border-b bg-gray-100">
-          <tr>
-            <th className="p-3 text-left">Tenant</th>
-            <th className="p-3 text-left">House</th>
-            <th className="p-3 text-left">City</th>
-            <th className="p-3 text-left">Rent</th>
-            <th className="p-3 text-left">Paid</th>
-            <th className="p-3 text-left">Due</th>
-            <th className="p-3 text-left">Status</th>
-            <th className="p-3 text-center">Payment</th>
-          </tr>
-        </thead>
+      <div className="w-full overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b bg-gray-100">
+            <tr>
+              <th className="p-3 text-left">Tenant</th>
+              <th className="p-3 text-left">House</th>
+              <th className="p-3 text-left">Area</th>
+              <th className="p-3 text-left">Rent</th>
+              <th className="p-3 text-left">Paid</th>
+              <th className="p-3 text-left">Due</th>
+              <th className="p-3 text-left">Status</th>
+              <th className="p-3 text-center">Payment</th>
+            </tr>
+          </thead>
 
         <tbody>
           {payments.length > 0 ? (
@@ -128,6 +132,7 @@ const PaymentTable = () => {
                     payment={payment}
                     onCollect={handlePayment}
                     onReceipt={(payment) => {
+                      setSelectedPayment(payment);
                       setReceipt(payment);
                     }}
                   />
@@ -143,6 +148,7 @@ const PaymentTable = () => {
           )}
         </tbody>
       </table>
+      </div>
       <PaymentDialog
         open={openDialog}
         payment={selectedPayment}
@@ -153,14 +159,16 @@ const PaymentTable = () => {
           setReceipt(paymentData);
         }}
       />
-      {receipt && (
-        <ReceiptDialog
-          payment={receipt}
-          tenant={selectedPayment}
-          house={selectedPayment}
-          onClose={() => setReceipt(null)}
-        />
-      )}
+      <ReceiptDialog
+        open={Boolean(receipt)}
+        payment={receipt}
+        tenant={selectedPayment || receipt}
+        house={selectedPayment || receipt}
+        onClose={() => {
+          setReceipt(null);
+          setSelectedPayment(null);
+        }}
+      />
     </div>
   );
 };

@@ -13,6 +13,8 @@ import Onboardings from "./pages/Onboardings";
 // import SignUpPage from "./pages/SignupPage";
 import Dashboard from "./pages/Dashboard";
 import TopBar from "./components/dashboard/TopBar";
+import Sidebar from "./components/dashboard/Sidebar";
+import Header from "./components/dashboard/Header";
 import VerifyOtpPage from "./pages/VerifyOtpPage";
 import TenantDetails from "./pages/TenantDetailsPage";
 import AddTenant from "./components/tenant-details/AddTenant";
@@ -115,7 +117,20 @@ const App = () => {
         <Route path="/house-list-table" element={<HouseListTable />} />
         <Route path="/tenant-list" element={<TenantList />} />
         <Route path="/allocations" element={<AllocationList />} />
-        <Route path="/expense-list" element={<ExpenseList />} />
+        <Route
+          path="/expense-list"
+          element={
+            <div className="flex min-h-screen bg-[#F3F2F9]">
+              <Sidebar />
+              <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+                <Header title="Maintenance Expense" showBack={true} />
+                <div className="p-6">
+                  <ExpenseList />
+                </div>
+              </div>
+            </div>
+          }
+        />
         <Route path="/total-refund" element={<TotalRefund />} />
         <Route path="/business-tenant" element={<BusinessTenantList />} />
 

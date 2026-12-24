@@ -2,6 +2,20 @@ import React, { forwardRef } from "react";
 
 const ReceiptContent = forwardRef(
   ({ payment, tenant, house, receiptNumber }, ref) => {
+    const rentAmount =
+      payment.rentAmount ??
+      payment.rentPaymentId?.rentAmount ??
+      payment.allocationId?.rentAmount ??
+      payment.amount ??
+      0;
+    const paidAmount = payment.paidAmount ?? payment.amount ?? 0;
+    const dueAmount =
+      payment.dueAmount ?? payment.rentPaymentId?.dueAmount ?? 0;
+    const status = payment.status ?? payment.rentPaymentId?.status ?? "Paid";
+    const formattedDate = payment.paymentDate
+      ? new Date(payment.paymentDate).toLocaleDateString("en-GB")
+      : "-";
+
     return (
       <div ref={ref} className="p-6 overflow-y-auto flex-1">
         <div className="text-center border-b pb-5">
@@ -81,36 +95,34 @@ const ReceiptContent = forwardRef(
             <div className="space-y-3">
               <div className="flex justify-between">
                 <span>Monthly Rent</span>
-                <b>₹ {payment.rentAmount}</b>
+                <b>₹ {rentAmount}</b>
               </div>
 
               <div className="flex justify-between">
                 <span>Paid Amount</span>
-                <b className="text-green-600">₹ {payment.paidAmount}</b>
+                <b className="text-green-600">₹ {paidAmount}</b>
               </div>
 
               <div className="flex justify-between">
                 <span>Due Amount</span>
-                <b className="text-red-600">₹ {payment.dueAmount}</b>
+                <b className="text-red-600">₹ {dueAmount}</b>
               </div>
 
               <div className="flex justify-between">
                 <span>Payment Method</span>
-                <b>{payment.paymentMethod}</b>
+                <b>{payment.paymentMethod || "-"}</b>
               </div>
 
               <div className="flex justify-between">
                 <span>Payment Date</span>
-                <b>
-                  {new Date(payment.paymentDate).toLocaleDateString("en-GB")}
-                </b>
+                <b>{formattedDate}</b>
               </div>
 
               <div className="flex justify-between">
                 <span>Status</span>
 
                 <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full">
-                  {payment.status}
+                  {status}
                 </span>
               </div>
             </div>

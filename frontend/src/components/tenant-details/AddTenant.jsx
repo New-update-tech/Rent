@@ -108,16 +108,20 @@ const AddTenant = ({ onClose, onTenantAdded }) => {
       // useApi supplies the configured API base URL and authentication behavior.
       const response = await api.post("/api/tenant/add", formData);
 
-      if (onTenantAdded) {
-        await onTenantAdded();
-      }
-
       setForm({ ...initialForm });
       setAadharFile(null);
       setPanFile(null);
       setRationFile(null);
       setIdFile(null);
       setPhotoFile(null);
+
+      if (onTenantAdded) {
+        try {
+          await onTenantAdded();
+        } catch (refreshError) {
+          console.error("Tenant saved, but list refresh failed:", refreshError);
+        }
+      }
 
       toast.success(response?.data?.message || "Tenant added successfully!");
       onClose?.();

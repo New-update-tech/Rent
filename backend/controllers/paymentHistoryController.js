@@ -1,7 +1,17 @@
 import PaymentHistory from "../models/PaymentHistory.js";
+import { getAuth } from "@clerk/express";
 
 export const getPaymentHistory = async (req, res) => {
   try {
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Please sign in.",
+      });
+    }
+
     const { month, year, paymentMethod, tenantId, houseId, search } = req.query;
 
     const filter = {};
@@ -25,6 +35,7 @@ export const getPaymentHistory = async (req, res) => {
       .populate("tenantId")
       .populate("houseId")
       .populate("allocationId")
+      .populate("rentPaymentId")
       .sort({ paymentDate: -1 });
 
     // Search by tenant name

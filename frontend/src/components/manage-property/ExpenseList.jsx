@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import { FiEdit, FiTrash2, FiSave, FiX } from "react-icons/fi";
 import DropDown from "../common/DropDown";
 import useApi from "../../hook/useApi";
 
 const headers = [
   "House No",
+  "Location",
   "Date",
   "Expense",
   "Amount",
@@ -17,6 +19,9 @@ const headers = [
 
 const ExpenseList = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
+  const tableContainerRef = useRef(null);
+  const newHouseNoInputRef = useRef(null);
 
   const [expenseData, setExpenseData] = useState([]);
   const [form, setForm] = useState({ houseLocation: "" });
@@ -29,6 +34,7 @@ const ExpenseList = () => {
 
   const [newForm, setNewForm] = useState({
     houseNumber: "",
+    houseLocation: "",
     handoverDate: "",
     expenseNote: "",
     drainage: "",
@@ -36,11 +42,9 @@ const ExpenseList = () => {
     expensePaidBy: "",
   });
 
-  useEffect(() => {
-    fetchExpenseData();
-  }, []);
+  const fetchExpenseData = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
 
-  const fetchExpenseData = async () => {
     try {
       setLoading(true);
 
@@ -69,7 +73,18 @@ const ExpenseList = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [api, isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    fetchExpenseData();
+  }, [fetchExpenseData]);
+
+  useEffect(() => {
+    if (addingNew) {
+      tableContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      newHouseNoInputRef.current?.focus();
+    }
+  }, [addingNew]);
 
   const handleNewChange = (e) => {
     const { name, value } = e.target;
@@ -84,6 +99,7 @@ const ExpenseList = () => {
     setAddingNew(false);
     setNewForm({
       houseNumber: "",
+      houseLocation: "",
       handoverDate: "",
       expenseNote: "",
       drainage: "",
@@ -114,6 +130,7 @@ const ExpenseList = () => {
 
       const payload = {
         houseNumber: newForm.houseNumber.trim(),
+        houseLocation: newForm.houseLocation.trim(),
         handoverDate: newForm.handoverDate,
         expenseNote: newForm.expenseNote.trim(),
         drainage: Number(newForm.drainage),
@@ -132,6 +149,7 @@ const ExpenseList = () => {
       setAddingNew(false);
       setNewForm({
         houseNumber: "",
+        houseLocation: "",
         handoverDate: "",
         expenseNote: "",
         drainage: "",
@@ -163,6 +181,7 @@ const ExpenseList = () => {
 
     setEditForm({
       houseNumber: item.houseNumber ?? "",
+      houseLocation: item.houseLocation ?? "",
       handoverDate: item.handoverDate
         ? new Date(item.handoverDate).toISOString().slice(0, 10)
         : "",
@@ -231,8 +250,7 @@ const ExpenseList = () => {
     if (!confirmed) return;
 
     try {
-      // Assumes your backend supports DELETE /api/sendoff/:id.
-      await api.delete(`/api/sendoff/${id}`);
+      await api.delete(`/api/sendoff/delete/${id}`);
 
       setExpenseData((prev) => prev.filter((item) => item._id !== id));
 
@@ -315,7 +333,10 @@ const ExpenseList = () => {
         )}
       </div>
 
-      <div className="h-[65vh] overflow-auto rounded-2xl shadow-lg bg-white py-4 px-6">
+      <div
+        ref={tableContainerRef}
+        className="h-[65vh] overflow-auto rounded-2xl shadow-lg bg-white py-4 px-6"
+      >
         <table className="w-full text-sm text-center border-collapse">
           <thead className="sticky top-0 z-20 bg-linear-to-r from-blue-500 to-indigo-500 text-white">
             <tr>
@@ -335,11 +356,22 @@ const ExpenseList = () => {
               <tr className="bg-yellow-50">
                 <td className="border px-3 py-2">
                   <input
+                    ref={newHouseNoInputRef}
                     name="houseNumber"
                     value={newForm.houseNumber}
                     onChange={handleNewChange}
                     placeholder="House No"
                     className="w-full min-w-24 rounded border px-2 py-1"
+                  />
+                </td>
+
+                <td className="border px-3 py-2">
+                  <input
+                    name="houseLocation"
+                    value={newForm.houseLocation}
+                    onChange={handleNewChange}
+                    placeholder="Location"
+                    className="w-full min-w-28 rounded border px-2 py-1"
                   />
                 </td>
 
@@ -445,6 +477,12 @@ const ExpenseList = () => {
                       {isEditing
                         ? renderInput("houseNumber")
                         : item.houseNumber}
+                    </td>
+
+                    <td className="border px-3 py-2 min-w-28">
+                      {isEditing
+                        ? renderInput("houseLocation")
+                        : item.houseLocation || "-"}
                     </td>
 
                     <td className="border px-3 py-2 min-w-36">

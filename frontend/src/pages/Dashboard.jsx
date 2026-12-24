@@ -47,8 +47,25 @@ const Dashboard = () => {
     fetchHouses();
   }, [isLoaded, isSignedIn, getToken]);
 
+  const normalizeDistrict = (value) => {
+    const normalized = String(value || "")
+      .trim()
+      .toLowerCase();
+    const aliases = {
+      kancheepuram: "kanchipuram",
+      kanniyakumari: "kanyakumari",
+      thiruvallur: "tiruvallur",
+      thiruvarur: "tiruvarur",
+      tirupathur: "tirupattur",
+    };
+    return aliases[normalized] || normalized;
+  };
+
   const filteredHouses = houses.filter((house) => {
-    return selectedDistrict === "" || house.district === selectedDistrict;
+    return (
+      selectedDistrict === "" ||
+      normalizeDistrict(house.district) === normalizeDistrict(selectedDistrict)
+    );
   });
 
   const handleBusinessSelect = (type) => {

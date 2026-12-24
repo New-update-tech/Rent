@@ -2,12 +2,14 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
 import useApi from "../../hook/useApi";
+import AddHouseDetails from "./AddHouseDetails";
 
-const HouseList = () => {
+const HouseList = ({ refreshRef }) => {
   const api = useApi();
   const [houses, setHouses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [editingHouse, setEditingHouse] = useState(null);
 
   const { getToken, isLoaded, isSignedIn } = useAuth();
 
@@ -34,11 +36,7 @@ const HouseList = () => {
         return;
       }
 
-      const res = await axios.get(`${API_URL}/list`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await api.get(`${API_URL}/list`);
 
       const houseData = res.data?.data;
 
@@ -61,7 +59,7 @@ const HouseList = () => {
     } finally {
       setLoading(false);
     }
-  }, [getToken, isLoaded, isSignedIn]);
+  }, [api, getToken, isLoaded, isSignedIn]);
 
   // Delete a house using the Clerk authentication token
   const deleteHouse = async (id) => {
@@ -99,8 +97,18 @@ const HouseList = () => {
   };
 
   useEffect(() => {
+    if (refreshRef) {
+      refreshRef.current = fetchHouses;
+    }
+
     fetchHouses();
-  }, [fetchHouses]);
+
+    return () => {
+      if (refreshRef) {
+        refreshRef.current = null;
+      }
+    };
+  }, [fetchHouses, refreshRef]);
 
   return (
     <div className="p-5">
@@ -132,7 +140,7 @@ const HouseList = () => {
                 Landmark
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
-                City
+                Area
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 District
@@ -178,6 +186,9 @@ const HouseList = () => {
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 Amenities
+              </th>
+              <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
+                Edit
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 Delete
@@ -266,6 +277,16 @@ const HouseList = () => {
                   </details>
                 </td>
 
+                <td className="border border-gray-300 px-3 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditingHouse(house)}
+                    className="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600"
+                  >
+                    Edit
+                  </button>
+                </td>
+
                 <td>
                   <button
                     onClick={() => deleteHouse(house._id)}
@@ -279,6 +300,14 @@ const HouseList = () => {
           </tbody>
         </table>
       </div>
+
+      {editingHouse && (
+        <AddHouseDetails
+          houseToEdit={editingHouse}
+          onClose={() => setEditingHouse(null)}
+          onSaved={() => fetchHouses()}
+        />
+      )}
     </div>
   );
 };

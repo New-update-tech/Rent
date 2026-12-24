@@ -3,6 +3,7 @@ import axios from "axios";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
 import StatsCards from "../dashboard/StatsCards";
+import AddHouseDetails from "../house-details/AddHouseDetails";
 import useApi from "../../hook/useApi";
 
 const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
@@ -10,6 +11,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
   const [houses, setHouses] = useState([]);
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
   const [allocations, setAllocations] = useState([]);
+  const [editingHouse, setEditingHouse] = useState(null);
 
   const [form, setForm] = useState({
     state: "",
@@ -191,7 +193,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
           />
 
           <DropDown
-            label="City"
+            label="Area"
             options={cityOptions}
             value={form.city}
             onChange={(val) =>
@@ -322,9 +324,18 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
           <div className="bg-gray-50 rounded-xl p-5 shadow">
             {localSelectedHouse ? (
               <>
-                <h2 className="text-xl font-bold mb-4 text-blue-600">
-                  {localSelectedHouse.houseNumber}
-                </h2>
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-blue-600">
+                    {localSelectedHouse.houseNumber}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setEditingHouse(localSelectedHouse)}
+                    className="rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-600"
+                  >
+                    Edit House
+                  </button>
+                </div>
 
                 <div className="space-y-2 text-sm">
                   <p>
@@ -334,7 +345,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                     <strong>District:</strong> {localSelectedHouse.district}
                   </p>
                   <p>
-                    <strong>City:</strong> {localSelectedHouse.city}
+                    <strong>Area:</strong> {localSelectedHouse.city}
                   </p>
                   <p>
                     <strong>State:</strong> {localSelectedHouse.state}
@@ -447,6 +458,21 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
       </div>
 
       {/* Bottom Buttons */}
+      {editingHouse && (
+        <AddHouseDetails
+          houseToEdit={editingHouse}
+          onClose={() => setEditingHouse(null)}
+          onSaved={(updatedHouse) => {
+            fetchHouses();
+            if (updatedHouse) {
+              setLocalSelectedHouse((prev) => ({ ...prev, ...updatedHouse }));
+              setSelectedHouse?.((prev) =>
+                prev ? { ...prev, ...updatedHouse } : updatedHouse,
+              );
+            }
+          }}
+        />
+      )}
     </>
   );
 };

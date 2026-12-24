@@ -27,24 +27,28 @@ const DropDown = ({ label, options, value, onChange }) => {
       </button>
 
       {isOpen && (
-        <ul className="absolute top-full left-0 w-full bg-white border rounded mt-1 shadow z-10">
-          {normalizedOptions.map((item) => (
-            <li
-              key={item.value}
-              onClick={() => {
-                if (!item.disabled) {
-                  handleSelect(item);
-                }
-              }}
-              className={`px-4 py-2 ${
-                item.disabled
-                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  : "cursor-pointer hover:bg-indigo-500 hover:text-white"
-              }`}
-            >
-              {item.label}
-            </li>
-          ))}
+        <ul className="absolute top-full left-0 w-full max-h-60 overflow-y-auto bg-white border rounded mt-1 shadow z-30">
+          {normalizedOptions.length === 0 ? (
+            <li className="px-4 py-2 text-gray-500">No options available</li>
+          ) : (
+            normalizedOptions.map((item) => (
+              <li
+                key={item.value}
+                onClick={() => {
+                  if (!item.disabled) {
+                    handleSelect(item);
+                  }
+                }}
+                className={`px-4 py-2 ${
+                  item.disabled
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "cursor-pointer hover:bg-indigo-500 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </li>
+            ))
+          )}
         </ul>
       )}
     </div>
