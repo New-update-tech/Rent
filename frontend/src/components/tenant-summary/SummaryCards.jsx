@@ -1,17 +1,50 @@
 import React from "react";
 
-const SummaryCards = ({ tenants = [] }) => {
-  const totalTenants = tenants?.length || 0;
-  const totalRent = (tenants || []).reduce(
-    (sum, tenant) => sum + Number(tenant.monthlyRent || 0),
-    0,
+const getId = (value) => {
+  if (value && typeof value === "object") {
+    return String(value._id ?? value.id ?? "");
+  }
+  return String(value ?? "");
+};
+
+const SummaryCards = ({ tenants = [], allocations = [] }) => {
+  const activeAllocations = allocations.filter(
+    (allocation) => allocation.status === "Active" && !allocation.isDeleted,
   );
 
-  const occupiedHouses = new Set(
-    (tenants || []).map((tenant) => tenant.houseNumber),
-  ).size;
+  const totalTenants = tenants.length;
 
-  const activeTenants = tenants.length;
+  const occupiedHouseSet = new Set();
+  if (activeAllocations.length > 0) {
+    activeAllocations.forEach((allocation) => {
+      const key =
+        getId(allocation.houseId) ||
+        String(allocation.houseNumber || "").trim();
+      if (key) occupiedHouseSet.add(key);
+    });
+  } else {
+    tenants.forEach((tenant) => {
+      const houseNo = String(tenant.houseNumber || "").trim();
+      if (houseNo) occupiedHouseSet.add(houseNo);
+    });
+  }
+  const occupiedHouses = occupiedHouseSet.size;
+
+  const totalRent =
+    activeAllocations.length > 0
+      ? activeAllocations.reduce(
+          (sum, allocation) => sum + Number(allocation.rentAmount || 0),
+          0,
+        )
+      : tenants.reduce(
+          (sum, tenant) => sum + Number(tenant.monthlyRent || 0),
+          0,
+        );
+
+  const activeTenants =
+    activeAllocations.length > 0
+      ? activeAllocations.length
+      : tenants.filter((tenant) => tenant.status !== "Vacated").length;
 
   const cards = [
     {

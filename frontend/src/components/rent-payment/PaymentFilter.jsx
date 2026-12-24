@@ -1,8 +1,30 @@
 import React from "react";
-import { FiSearch } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
-const PaymentFilter = () => {
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const PaymentFilter = ({
+  search = "",
+  setSearch,
+  month = "",
+  setMonth,
+  status = "",
+  setStatus,
+  monthOptions = [],
+}) => {
   const navigate = useNavigate();
 
   return (
@@ -10,25 +32,41 @@ const PaymentFilter = () => {
       <input
         type="text"
         placeholder="Search tenant..."
-        className="flex-1 border rounded-xl px-4 py-3"
+        value={search}
+        onChange={(e) => setSearch?.(e.target.value)}
+        className="flex-1 min-w-48 border rounded-xl px-4 py-3"
       />
 
       {/* Month */}
-      <select className="border rounded-xl px-4 py-3">
-        <option>All Months</option>
+      <select
+        value={month}
+        onChange={(e) => setMonth?.(e.target.value)}
+        className="border rounded-xl px-4 py-3 bg-white"
+      >
+        <option value="">All Months</option>
+        {monthOptions.map((m) => (
+          <option key={m} value={String(m)}>
+            {MONTH_NAMES[Number(m) - 1] || `Month ${m}`}
+          </option>
+        ))}
       </select>
 
       {/* Status */}
-      <select className="border rounded-xl px-4 py-3">
-        <option>All Status</option>
-        <option>Paid</option>
-        <option>Pending</option>
-        <option>Partial</option>
-        <option>Overdue</option>
+      <select
+        value={status}
+        onChange={(e) => setStatus?.(e.target.value)}
+        className="border rounded-xl px-4 py-3 bg-white"
+      >
+        <option value="">All Status</option>
+        <option value="Paid">Paid</option>
+        <option value="Pending">Pending</option>
+        <option value="Partial">Partial</option>
+        <option value="Overdue">Overdue</option>
       </select>
 
       {/* Payment History */}
       <button
+        type="button"
         onClick={() => navigate("/payment-history")}
         className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-medium transition"
       >

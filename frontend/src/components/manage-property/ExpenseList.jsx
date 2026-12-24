@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import { FiEdit, FiTrash2, FiSave, FiX } from "react-icons/fi";
-import DropDown from "../common/DropDown";
 import useApi from "../../hook/useApi";
 
 const headers = [
@@ -17,6 +16,21 @@ const headers = [
   "Delete",
 ];
 
+const normalizeKey = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
+
+const normalizePaidBy = (value) => {
+  const lower = normalizeKey(value);
+  if (lower === "owner") return "Owner";
+  if (lower === "tenant") return "Tenant";
+  return value || "";
+};
+
+const normalizeStatus = (value) =>
+  normalizeKey(value) === "paid" ? "Paid" : "Not Paid";
+
 const ExpenseList = () => {
   const api = useApi();
   const { isLoaded, isSignedIn } = useAuth();
@@ -24,7 +38,12 @@ const ExpenseList = () => {
   const newHouseNoInputRef = useRef(null);
 
   const [expenseData, setExpenseData] = useState([]);
-  const [form, setForm] = useState({ houseLocation: "" });
+  const [houses, setHouses] = useState([]);
+  const [form, setForm] = useState({
+    state: "",
+    district: "",
+    houseLocation: "",
+  });
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [loading, setLoading] = useState(false);
@@ -39,7 +58,8 @@ const ExpenseList = () => {
     expenseNote: "",
     drainage: "",
     tenantName: "",
-    expensePaidBy: "",
+    expensePaidBy: "Owner",
+    status: "Not Paid",
   });
 
   const fetchExpenseData = useCallback(async () => {
@@ -48,28 +68,42 @@ const ExpenseList = () => {
     try {
       setLoading(true);
 
-      const response = await api.get("/api/sendoff/all");
+      const [expenseResult, houseResult] = await Promise.allSettled([
+        api.get("/api/sendoff/all"),
+        api.get("/api/house/list"),
+      ]);
 
-      console.log("Maintenance API URL:", response.config?.url);
-      console.log("Maintenance response:", response.data);
-      console.log("Response content type:", response.headers?.["content-type"]);
+      if (expenseResult.status === "fulfilled") {
+        const records = expenseResult.value.data?.data;
 
-      const records = response.data?.data;
-
-      if (!Array.isArray(records)) {
-        console.error("Expected an array at response.data.data", response.data);
+        if (!Array.isArray(records)) {
+          console.error(
+            "Expected an array at response.data.data",
+            expenseResult.value.data,
+          );
+          setExpenseData([]);
+        } else {
+          setExpenseData(records);
+        }
+      } else {
+        console.error(
+          "Maintenance Fetch Error:",
+          expenseResult.reason?.response?.data || expenseResult.reason?.message,
+        );
         setExpenseData([]);
-        return;
+        alert("Failed to fetch maintenance records. Check the API URL.");
       }
 
-      setExpenseData(records);
-    } catch (error) {
-      console.error(
-        "Maintenance Fetch Error:",
-        error.response?.data || error.message,
-      );
-      setExpenseData([]);
-      alert("Failed to fetch maintenance records. Check the API URL.");
+      if (houseResult.status === "fulfilled") {
+        const houseRecords = houseResult.value.data?.data;
+        setHouses(Array.isArray(houseRecords) ? houseRecords : []);
+      } else {
+        console.error(
+          "Houses Fetch Error:",
+          houseResult.reason?.response?.data || houseResult.reason?.message,
+        );
+        setHouses([]);
+      }
     } finally {
       setLoading(false);
     }
@@ -104,7 +138,8 @@ const ExpenseList = () => {
       expenseNote: "",
       drainage: "",
       tenantName: "",
-      expensePaidBy: "",
+      expensePaidBy: "Owner",
+      status: "Not Paid",
     });
   };
 
@@ -136,6 +171,7 @@ const ExpenseList = () => {
         drainage: Number(newForm.drainage),
         tenantName: newForm.tenantName.trim(),
         expensePaidBy: newForm.expensePaidBy.trim(),
+        status: normalizeStatus(newForm.status),
       };
 
       const response = await api.post("/api/sendoff/create", payload);
@@ -154,7 +190,8 @@ const ExpenseList = () => {
         expenseNote: "",
         drainage: "",
         tenantName: "",
-        expensePaidBy: "",
+        expensePaidBy: "Owner",
+        status: "Not Paid",
       });
 
       await fetchExpenseData();
@@ -188,7 +225,8 @@ const ExpenseList = () => {
       expenseNote: item.expenseNote ?? "",
       drainage: item.drainage ?? 0,
       tenantName: item.tenantName ?? "",
-      expensePaidBy: item.expensePaidBy ?? "",
+      expensePaidBy: normalizePaidBy(item.expensePaidBy),
+      status: normalizeStatus(item.status),
     });
   };
 
@@ -274,30 +312,146 @@ const ExpenseList = () => {
     setEditForm({});
   };
 
-  // Show all records when no location is selected.
-  const locationOptions = [
-    ...new Set(expenseData.map((item) => item.houseLocation).filter(Boolean)),
-  ];
+  const houseByNumber = useMemo(() => {
+    const map = new Map();
+    houses.forEach((house) => {
+      const key = normalizeKey(house.houseNumber);
+      if (key) map.set(key, house);
+    });
+    return map;
+  }, [houses]);
 
-  const filteredExpenses = form.houseLocation
-    ? expenseData.filter((item) => item.houseLocation === form.houseLocation)
-    : expenseData;
+  const enrichedExpenses = useMemo(
+    () =>
+      expenseData.map((item) => {
+        const matchedHouse = houseByNumber.get(normalizeKey(item.houseNumber));
+        return {
+          ...item,
+          resolvedState: item.state || matchedHouse?.state || "",
+          resolvedDistrict: item.district || matchedHouse?.district || "",
+        };
+      }),
+    [expenseData, houseByNumber],
+  );
 
-  const getStatus = (item) => {
-    if (item.tenantCollectible > 0) return "Refund Pending";
-    if (item.tenantCollectible < 0) return "Tenant Due";
-    return "Settled";
+  const stateOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          [
+            ...houses.map((house) => house.state),
+            ...enrichedExpenses.map((item) => item.resolvedState),
+          ]
+            .map((value) => String(value || "").trim())
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [houses, enrichedExpenses],
+  );
+
+  const districtOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          [
+            ...houses
+              .filter(
+                (house) =>
+                  !form.state ||
+                  normalizeKey(house.state) === normalizeKey(form.state),
+              )
+              .map((house) => house.district),
+            ...enrichedExpenses
+              .filter(
+                (item) =>
+                  !form.state ||
+                  normalizeKey(item.resolvedState) === normalizeKey(form.state),
+              )
+              .map((item) => item.resolvedDistrict),
+          ]
+            .map((value) => String(value || "").trim())
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [houses, enrichedExpenses, form.state],
+  );
+
+  const locationOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          enrichedExpenses
+            .filter(
+              (item) =>
+                (!form.state ||
+                  normalizeKey(item.resolvedState) ===
+                    normalizeKey(form.state)) &&
+                (!form.district ||
+                  normalizeKey(item.resolvedDistrict) ===
+                    normalizeKey(form.district)),
+            )
+            .map((item) => String(item.houseLocation || "").trim())
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [enrichedExpenses, form.state, form.district],
+  );
+
+  const filteredExpenses = enrichedExpenses.filter((item) => {
+    const matchesState =
+      !form.state ||
+      normalizeKey(item.resolvedState) === normalizeKey(form.state);
+    const matchesDistrict =
+      !form.district ||
+      normalizeKey(item.resolvedDistrict) === normalizeKey(form.district);
+    const matchesLocation =
+      !form.houseLocation ||
+      normalizeKey(item.houseLocation) === normalizeKey(form.houseLocation);
+    return matchesState && matchesDistrict && matchesLocation;
+  });
+
+  const hasActiveFilters = Boolean(
+    form.state || form.district || form.houseLocation,
+  );
+
+  const getStatus = (item) => normalizeStatus(item.status);
+
+  const getStatusClass = (item) =>
+    getStatus(item) === "Paid"
+      ? "bg-green-100 text-green-700"
+      : "bg-red-100 text-red-700";
+
+  const renderPaidBySelect = (name, value, onChange) => {
+    const normalized = normalizePaidBy(value);
+    const hasCustomValue =
+      normalized && normalized !== "Owner" && normalized !== "Tenant";
+
+    return (
+      <select
+        name={name}
+        value={normalized}
+        onChange={onChange}
+        className="w-full min-w-28 rounded border border-blue-300 bg-white px-2 py-1 outline-none focus:ring-2 focus:ring-blue-300"
+      >
+        <option value="">Select</option>
+        <option value="Owner">Owner</option>
+        <option value="Tenant">Tenant</option>
+        {hasCustomValue && <option value={normalized}>{normalized}</option>}
+      </select>
+    );
   };
 
-  const getStatusClass = (item) => {
-    if (item.tenantCollectible > 0) {
-      return "bg-green-100 text-green-700";
-    }
-    if (item.tenantCollectible < 0) {
-      return "bg-red-100 text-red-700";
-    }
-    return "bg-yellow-100 text-yellow-700";
-  };
+  const renderStatusSelect = (name, value, onChange) => (
+    <select
+      name={name}
+      value={normalizeStatus(value)}
+      onChange={onChange}
+      className="w-full min-w-28 rounded border border-blue-300 bg-white px-2 py-1 outline-none focus:ring-2 focus:ring-blue-300"
+    >
+      <option value="Paid">Paid</option>
+      <option value="Not Paid">Not Paid</option>
+    </select>
+  );
 
   const renderInput = (name, type = "text") => (
     <input
@@ -313,22 +467,93 @@ const ExpenseList = () => {
 
   return (
     <div className="space-y-4">
-      {/* Optional location filter */}
-      <div className="grid grid-cols-1 mb-6 bg-white p-5 rounded-2xl shadow-lg">
-        <DropDown
-          label="House Location"
-          options={locationOptions}
-          value={form.houseLocation}
-          onChange={(val) => setForm({ houseLocation: val })}
-        />
+      {/* State, District, and House Location filters */}
+      <div className="mb-6 bg-white p-5 rounded-2xl shadow-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="flex flex-col text-sm">
+            <label htmlFor="expense-filter-state" className="text-sm text-gray-600 mb-1">
+              State
+            </label>
+            <select
+              id="expense-filter-state"
+              value={form.state}
+              onChange={(e) =>
+                setForm({
+                  state: e.target.value,
+                  district: "",
+                  houseLocation: "",
+                })
+              }
+              className="w-full border rounded-lg px-3 py-2.5 bg-white"
+            >
+              <option value="">All</option>
+              {stateOptions.map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {form.houseLocation && (
+          <div className="flex flex-col text-sm">
+            <label htmlFor="expense-filter-district" className="text-sm text-gray-600 mb-1">
+              District
+            </label>
+            <select
+              id="expense-filter-district"
+              value={form.district}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  district: e.target.value,
+                  houseLocation: "",
+                }))
+              }
+              className="w-full border rounded-lg px-3 py-2.5 bg-white"
+            >
+              <option value="">All</option>
+              {districtOptions.map((district) => (
+                <option key={district} value={district}>
+                  {district}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col text-sm">
+            <label htmlFor="expense-filter-location" className="text-sm text-gray-600 mb-1">
+              House Location
+            </label>
+            <select
+              id="expense-filter-location"
+              value={form.houseLocation}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  houseLocation: e.target.value,
+                }))
+              }
+              className="w-full border rounded-lg px-3 py-2.5 bg-white"
+            >
+              <option value="">All</option>
+              {locationOptions.map((location) => (
+                <option key={location} value={location}>
+                  {location}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {hasActiveFilters && (
           <button
             type="button"
-            onClick={() => setForm({ houseLocation: "" })}
+            onClick={() =>
+              setForm({ state: "", district: "", houseLocation: "" })
+            }
             className="mt-3 text-sm text-blue-600 hover:underline"
           >
-            Show all houses
+            Show all expenses
           </button>
         )}
       </div>
@@ -418,16 +643,16 @@ const ExpenseList = () => {
                 </td>
 
                 <td className="border px-3 py-2">
-                  <input
-                    name="expensePaidBy"
-                    value={newForm.expensePaidBy}
-                    onChange={handleNewChange}
-                    placeholder="Paid by"
-                    className="w-full min-w-32 rounded border px-2 py-1"
-                  />
+                  {renderPaidBySelect(
+                    "expensePaidBy",
+                    newForm.expensePaidBy,
+                    handleNewChange,
+                  )}
                 </td>
 
-                <td className="border px-3 py-2">New</td>
+                <td className="border px-3 py-2">
+                  {renderStatusSelect("status", newForm.status, handleNewChange)}
+                </td>
 
                 <td className="border px-3 py-2">
                   <div className="flex justify-center gap-3">
@@ -515,16 +740,24 @@ const ExpenseList = () => {
 
                     <td className="border px-3 py-2 min-w-32">
                       {isEditing
-                        ? renderInput("expensePaidBy")
-                        : item.expensePaidBy || "-"}
+                        ? renderPaidBySelect(
+                            "expensePaidBy",
+                            editForm.expensePaidBy,
+                            handleChange,
+                          )
+                        : normalizePaidBy(item.expensePaidBy) || "-"}
                     </td>
 
                     <td className="border px-3 py-2 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-1 rounded text-xs ${getStatusClass(item)}`}
-                      >
-                        {getStatus(item)}
-                      </span>
+                      {isEditing ? (
+                        renderStatusSelect("status", editForm.status, handleChange)
+                      ) : (
+                        <span
+                          className={`px-2 py-1 rounded text-xs ${getStatusClass(item)}`}
+                        >
+                          {getStatus(item)}
+                        </span>
+                      )}
                     </td>
 
                     <td className="border px-3 py-2">

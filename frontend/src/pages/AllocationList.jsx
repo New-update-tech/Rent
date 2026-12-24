@@ -1,14 +1,25 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
+import Sidebar from "../components/dashboard/Sidebar";
+import Header from "../components/dashboard/Header";
 import useApi from "../hook/useApi.js";
 
 const AllocationList = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
 
   const fetchAllocations = useCallback(async () => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setError("Please sign in to view allocations.");
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -30,7 +41,7 @@ const AllocationList = () => {
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, isLoaded, isSignedIn]);
 
   useEffect(() => {
     fetchAllocations();
@@ -62,7 +73,12 @@ const AllocationList = () => {
   };
 
   return (
-    <div className="p-6 bg-white rounded-lg shadow-md">
+    <div className="flex min-h-screen bg-[#F3F2F9]">
+      <Sidebar />
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+        <Header title="Allocation List" showBack={true} />
+        <div className="p-6">
+          <div className="p-6 bg-white rounded-lg shadow-md">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold">Allocation List</h2>
 
@@ -172,6 +188,9 @@ const AllocationList = () => {
           </table>
         </div>
       )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

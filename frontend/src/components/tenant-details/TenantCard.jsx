@@ -1,30 +1,19 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import useApi from "../../hook/useApi";
 
 const TenantCard = ({ refreshRef }) => {
   const [tenants, setTenants] = useState([]);
-  const { getToken } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const api = useApi();
 
-  const fetchTenants = async () => {
+  const fetchTenants = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
+
     try {
-      const token = await getToken();
+      const res = await api.get("/api/tenant/all");
 
-      const authTest = await api.get("/api/auth-test", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const res = await api.get("/api/tenant/all", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setTenants(res.data.data);
+      setTenants(res.data?.data || []);
     } catch (error) {
       if (error.response) {
         console.error("API error:", error.response.data);
@@ -33,7 +22,7 @@ const TenantCard = ({ refreshRef }) => {
         console.error("Network error:", error.message);
       }
     }
-  };
+  }, [api, isLoaded, isSignedIn]);
 
   useEffect(() => {
     if (refreshRef) {
@@ -47,7 +36,7 @@ const TenantCard = ({ refreshRef }) => {
         refreshRef.current = null;
       }
     };
-  }, []);
+  }, [fetchTenants, refreshRef]);
 
   return (
     <div className="flex flex-wrap gap-2 w-full py-2 border border-gray-200 rounded-2xl bg-white -mt-4 justify-center">
