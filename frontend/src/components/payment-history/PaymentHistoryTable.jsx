@@ -1,22 +1,22 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import ReceiptDialog from "../payment/ReceiptDialog";
 import useApi from "../../hook/useApi";
 
 const PaymentHistoryTable = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const [payments, setPayments] = useState([]);
   const [search, setSearch] = useState("");
   const [month, setMonth] = useState("");
   const [method, setMethod] = useState("");
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [openReceipt, setOpenReceipt] = useState(false);
+  const [receiptAction, setReceiptAction] = useState(null);
 
-  useEffect(() => {
-    fetchHistory();
-  }, [search, month, method]);
+  const fetchHistory = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
 
-  const fetchHistory = async () => {
     try {
       const res = await api.get("/api/payment-history", {
         params: {
@@ -26,10 +26,20 @@ const PaymentHistoryTable = () => {
         },
       });
 
-      setPayments(res.data.data);
+      setPayments(res.data.data || []);
     } catch (err) {
       console.log(err);
     }
+  }, [api, isLoaded, isSignedIn, search, month, method]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
+
+  const openReceiptWithAction = (payment, action = null) => {
+    setSelectedPayment(payment);
+    setReceiptAction(action);
+    setOpenReceipt(true);
   };
 
   return (
@@ -89,7 +99,8 @@ const PaymentHistoryTable = () => {
         </button>
       </div>
 
-      <table className="w-full">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full">
         <thead className="bg-gray-100 border-b">
           <tr>
             <th className="p-3 text-left">Tenant</th>
@@ -124,20 +135,29 @@ const PaymentHistoryTable = () => {
                 <td className="p-3">
                   <div className="flex justify-center gap-2">
                     <button
-                      onClick={() => {
-                        setSelectedPayment(payment);
-                        setOpenReceipt(true);
-                      }}
+                      type="button"
+                      title="View receipt"
+                      onClick={() => openReceiptWithAction(payment, null)}
                       className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg"
                     >
                       👁
                     </button>
 
-                    <button className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg">
+                    <button
+                      type="button"
+                      title="Download PDF"
+                      onClick={() => openReceiptWithAction(payment, "download")}
+                      className="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg"
+                    >
                       📄
                     </button>
 
-                    <button className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg">
+                    <button
+                      type="button"
+                      title="Print receipt"
+                      onClick={() => openReceiptWithAction(payment, "print")}
+                      className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg"
+                    >
                       🖨
                     </button>
                   </div>
@@ -146,22 +166,26 @@ const PaymentHistoryTable = () => {
             ))
           ) : (
             <tr>
-              <td colSpan={6} className="text-center py-8 text-gray-500">
+              <td colSpan={7} className="text-center py-8 text-gray-500">
                 No payment history found.
               </td>
             </tr>
           )}
         </tbody>
       </table>
+      </div>
 
       <ReceiptDialog
         payment={selectedPayment}
         tenant={selectedPayment?.tenantId}
         house={selectedPayment?.houseId}
         open={openReceipt}
+        autoAction={receiptAction}
+        onActionComplete={() => setReceiptAction(null)}
         onClose={() => {
           setOpenReceipt(false);
           setSelectedPayment(null);
+          setReceiptAction(null);
         }}
       />
     </div>

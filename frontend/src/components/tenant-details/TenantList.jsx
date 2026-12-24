@@ -8,8 +8,8 @@ const TEXT_FIELDS = [
   ["phone", "Phone Number"],
   ["relativeNumber", "Relative Phone"],
   ["houseNumber", "House Number"],
-  ["doorNumber", "Door Number", true],
-  ["address", "Street / Address", true],
+  ["doorNumber", "Door Number"],
+  ["address", "Street / Address"],
   ["city", "City", true],
   ["state", "State", true],
   ["religion", "Religion"],
@@ -29,7 +29,7 @@ const FILE_FIELDS = [
   ["idFile", "Other ID Proof", ".pdf,.jpg,.jpeg,.png"],
 ];
 
-const TenantList = () => {
+const TenantList = ({ refreshRef }) => {
   const api = useApi();
   const { isLoaded, isSignedIn } = useAuth();
 
@@ -37,6 +37,7 @@ const TenantList = () => {
   const [search, setSearch] = useState("");
   const [editData, setEditData] = useState(null);
   const [files, setFiles] = useState({});
+  const [photoPreview, setPhotoPreview] = useState("");
   const [saving, setSaving] = useState(false);
 
   const fetchTenants = async () => {
@@ -66,8 +67,34 @@ const TenantList = () => {
   };
 
   useEffect(() => {
+    if (refreshRef) {
+      refreshRef.current = fetchTenants;
+    }
+
     if (isLoaded && isSignedIn) fetchTenants();
+
+    return () => {
+      if (refreshRef) {
+        refreshRef.current = null;
+      }
+    };
   }, [isLoaded, isSignedIn]);
+
+  useEffect(() => {
+    const selectedPhoto = files.photoFile;
+
+    if (!(selectedPhoto instanceof File)) {
+      setPhotoPreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedPhoto);
+    setPhotoPreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [files.photoFile]);
 
   const openEditor = (tenant) => {
     setEditData({
@@ -344,6 +371,73 @@ const TenantList = () => {
               </button>
             </div>
 
+            <div className="mb-5 flex flex-col gap-4 rounded-xl border border-gray-200 p-4 sm:flex-row sm:items-center">
+              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border bg-gray-50 flex items-center justify-center">
+                {photoPreview || editData.photoFile ? (
+                  <img
+                    src={
+                      photoPreview ||
+                      (editData.photoFile?.startsWith("http")
+                        ? editData.photoFile
+                        : `/uploads/${editData.photoFile}`)
+                    }
+                    alt={editData.tenantName || "Tenant photo"}
+                    className="h-full w-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = "/default-avatar.png";
+                    }}
+                  />
+                ) : (
+                  <span className="text-xs text-gray-400">No photo</span>
+                )}
+              </div>
+
+              <div className="flex-1">
+                <label className="block text-sm font-medium">
+                  Tenant Photo (Upload / Replace)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) =>
+                      setFiles((previous) => ({
+                        ...previous,
+                        photoFile: event.target.files?.[0] || null,
+                      }))
+                    }
+                    className="mt-1 block w-full rounded-lg border p-2 text-sm font-normal"
+                  />
+                </label>
+                <div className="mt-1 flex items-center gap-3 text-xs">
+                  {files.photoFile ? (
+                    <>
+                      <span className="text-green-700">
+                        New photo: {files.photoFile.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiles((previous) => ({
+                            ...previous,
+                            photoFile: null,
+                          }))
+                        }
+                        className="text-red-600 hover:underline"
+                      >
+                        Remove selection
+                      </button>
+                    </>
+                  ) : editData.photoFile ? (
+                    <span className="text-gray-500">
+                      Current photo saved. Choose a new image to replace it.
+                    </span>
+                  ) : (
+                    <span className="text-gray-500">No photo uploaded.</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {TEXT_FIELDS.map(([name, label, required]) => (
                 <label key={name} className="block text-sm font-medium">
@@ -405,7 +499,8 @@ const TenantList = () => {
                 </span>
               </label>
 
-              {FILE_FIELDS.map(([name, label, accept]) => (
+              {FILE_FIELDS.filter(([name]) => name !== "photoFile").map(
+                ([name, label, accept]) => (
                 <label key={name} className="block text-sm font-medium">
                   {label}
                   <input

@@ -1,9 +1,10 @@
 import React from "react";
 
-const Button = ({ onClick, text = "Add Tenant" }) => {
+const Button = ({ onClick, text = "Add Tenant", type = "button" }) => {
   return (
     <div className="flex justify-end pr-4 pb-1">
       <button
+        type={type}
         className=" group px-7 py-1 bg-blue-500 rounded-sm text-white cursor-pointer active:scale-95 transition duration-300 hover:bg-blue-700"
         onClick={onClick}
       >

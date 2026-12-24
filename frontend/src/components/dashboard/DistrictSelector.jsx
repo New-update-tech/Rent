@@ -12,8 +12,8 @@ const DistrictSelector = ({ selectedDistrict, setSelectedDistrict }) => {
     "Dindigul",
     "Erode",
     "Kallakurichi",
-    "Kancheepuram",
-    "Kanniyakumari",
+    "Kanchipuram",
+    "Kanyakumari",
     "Karur",
     "Krishnagiri",
     "Madurai",
@@ -30,12 +30,12 @@ const DistrictSelector = ({ selectedDistrict, setSelectedDistrict }) => {
     "Tenkasi",
     "Thanjavur",
     "Theni",
-    "Thiruvallur",
-    "Thiruvarur",
+    "Tiruvallur",
+    "Tiruvarur",
     "Thoothukudi",
     "Tiruchirappalli",
     "Tirunelveli",
-    "Tirupathur",
+    "Tirupattur",
     "Tiruppur",
     "Tiruvannamalai",
     "Vellore",
@@ -153,7 +153,7 @@ const DistrictSelector = ({ selectedDistrict, setSelectedDistrict }) => {
             </div>
 
             {/* District List */}
-            <div className="overflow-y-auto px-4 pb-4">
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
               {filteredDistricts.length > 0 ? (
                 <div className="space-y-1">
                   {filteredDistricts.map((district) => (

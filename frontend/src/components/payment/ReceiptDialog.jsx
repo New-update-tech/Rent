@@ -1,14 +1,24 @@
-import React, { useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useReactToPrint } from "react-to-print";
 import ReceiptContent from "./ReceiptContent";
 
-const ReceiptDialog = ({ payment, tenant, house, open, onClose }) => {
+const ReceiptDialog = ({
+  payment,
+  tenant,
+  house,
+  open,
+  onClose,
+  autoAction = null,
+  onActionComplete,
+}) => {
   const receiptRef = useRef();
   // Safe receipt number
   const receiptNumber = payment
-    ? `RCP-${payment.year}${String(payment.month).padStart(2, "0")}-${payment._id
+    ? `RCP-${payment.year || ""}${String(payment.month || "").padStart(2, "0")}-${String(
+        payment._id || "",
+      )
         .slice(-4)
         .toUpperCase()}`
     : "";
@@ -18,43 +28,64 @@ const ReceiptDialog = ({ payment, tenant, house, open, onClose }) => {
     documentTitle: `Rent_Receipt_${receiptNumber}`,
   });
 
-  if (!open || !payment) return null;
-
-  const downloadPDF = async () => {
+  const downloadPDF = useCallback(async () => {
     if (!receiptRef.current) return;
 
-    const canvas = await html2canvas(receiptRef.current, {
-      scale: 2,
-      useCORS: true,
-    });
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+      });
 
-    const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL("image/png");
 
-    const pdf = new jsPDF("p", "mm", "a4");
+      const pdf = new jsPDF("p", "mm", "a4");
 
-    const pageWidth = 210;
-    const pageHeight = 297;
-    const margin = 10;
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 10;
 
-    let imgWidth = pageWidth - margin * 2;
-    let imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let imgWidth = pageWidth - margin * 2;
+      let imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    if (imgHeight > pageHeight - margin * 2) {
-      imgHeight = pageHeight - margin * 2;
-      imgWidth = (canvas.width * imgHeight) / canvas.height;
+      if (imgHeight > pageHeight - margin * 2) {
+        imgHeight = pageHeight - margin * 2;
+        imgWidth = (canvas.width * imgHeight) / canvas.height;
+      }
+
+      pdf.addImage(
+        imgData,
+        "PNG",
+        (pageWidth - imgWidth) / 2,
+        margin,
+        imgWidth,
+        imgHeight,
+      );
+
+      pdf.save(`Rent_Receipt_${receiptNumber}.pdf`);
+    } catch (error) {
+      console.error("Failed to download receipt PDF:", error);
+      alert("Failed to generate PDF receipt. Please use Print instead.");
     }
+  }, [receiptNumber]);
 
-    pdf.addImage(
-      imgData,
-      "PNG",
-      (pageWidth - imgWidth) / 2,
-      margin,
-      imgWidth,
-      imgHeight,
-    );
+  useEffect(() => {
+    if (!open || !payment || !autoAction) return;
 
-    pdf.save(`Rent_Receipt_${receiptNumber}.pdf`);
-  };
+    const timer = setTimeout(async () => {
+      if (autoAction === "download") {
+        await downloadPDF();
+      } else if (autoAction === "print") {
+        handlePrint();
+      }
+      onActionComplete?.();
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [open, payment, autoAction, downloadPDF, handlePrint, onActionComplete]);
+
+  if (!open || !payment) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">

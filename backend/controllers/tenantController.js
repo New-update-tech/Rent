@@ -372,6 +372,14 @@ export const updateTenant = async (req, res) => {
       tenant.photoFile = uploadedPhoto.secure_url;
     }
 
+    // Handle optional document replacements
+    for (const docField of ["aadharFile", "panFile", "rationFile", "idFile"]) {
+      const docFile = req.files?.[docField]?.[0];
+      if (docFile?.filename) {
+        tenant[docField] = docFile.filename;
+      }
+    }
+
     await tenant.save();
 
     return res.status(200).json({

@@ -134,7 +134,7 @@ const TenantProfile = () => {
             </div>
 
             <div>
-              <p className="text-gray-500">City</p>
+              <p className="text-gray-500">Area</p>
               <h3 className="font-semibold">{house.city}</h3>
             </div>
 

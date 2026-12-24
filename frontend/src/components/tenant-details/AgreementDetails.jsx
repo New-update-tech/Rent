@@ -24,7 +24,7 @@ const AgreementDetails = () => {
       {/* 🔥 Overlay */}
       <div
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={() => navigate("/dashboard")}
+        onClick={() => navigate(-1)}
       ></div>
 
       {/* 🔥 Main Container */}
@@ -32,7 +32,7 @@ const AgreementDetails = () => {
         {/* Header */}
         <div className="flex items-center gap-4 px-6 py-4 border-b">
           <button
-            onClick={() => navigate("/dashboard")}
+            onClick={() => navigate(-1)}
             className="flex items-center gap-2 px-3 py-1 border rounded-lg hover:bg-gray-100"
           >
             <ArrowLeft size={15} />

@@ -7,12 +7,42 @@ import DropDown from "../common/DropDown";
 import { useAuth } from "@clerk/clerk-react";
 import useApi from "../../hook/useApi";
 
-const AddHouseDetails = () => {
+const DEFAULT_AMENITIES = {
+  drinkingWater: false,
+  roWater: false,
+  corporationWater: false,
+  gasConnection: false,
+  wasteDisposalSystem: false,
+  airConditioning: false,
+  heatingSystem: false,
+  inverter: false,
+  wifi: false,
+  housekeeping: false,
+  security: false,
+  cctv: false,
+  emergencyExit: false,
+  garden: false,
+  parking: false,
+  elevator: false,
+};
+
+const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
   const api = useApi();
   const navigate = useNavigate();
-  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const isEditing = Boolean(houseToEdit?._id);
+  const [showMoreDetails, setShowMoreDetails] = useState(isEditing);
   const [loading, setLoading] = useState(false);
   const { getToken, isSignedIn } = useAuth();
+
+  const handleClose = () => {
+    if (onClose) {
+      onClose();
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/dashboard");
+    }
+  };
 
   const tamilNaduDistricts = [
     "Ariyalur",
@@ -55,49 +85,35 @@ const AddHouseDetails = () => {
     "Virudhunagar",
   ];
 
-  const [form, setForm] = useState({
-    propertyName: "",
-    houseNumber: "",
-    doorNumber: "",
-    propertyRemarks: "",
-    roomType: "",
-    propertyType: "",
-    suitableFor: "",
-    address: "",
-    landmark: "",
-    city: "",
-    ebNumber: "",
-    district: "",
-    state: "",
-    propertyTaxNumber: "",
-    pincode: "",
-    rentAmount: "",
-    rentType: "",
-    vacateIntimate: "",
-    advance: "",
-    direction: "",
-    floor: "",
-    maintenance: "",
+  const [form, setForm] = useState(() => ({
+    propertyName: houseToEdit?.propertyName ?? "",
+    houseNumber: houseToEdit?.houseNumber ?? "",
+    doorNumber: houseToEdit?.doorNumber ?? "",
+    propertyRemarks: houseToEdit?.propertyRemarks ?? "",
+    roomType: houseToEdit?.roomType ?? "",
+    propertyType: houseToEdit?.propertyType ?? "",
+    suitableFor: houseToEdit?.suitableFor ?? "",
+    address: houseToEdit?.address ?? "",
+    landmark: houseToEdit?.landmark ?? "",
+    city: houseToEdit?.city ?? "",
+    ebNumber: houseToEdit?.ebNumber ?? "",
+    district: houseToEdit?.district ?? "",
+    state: houseToEdit?.state ?? "",
+    propertyTaxNumber: houseToEdit?.propertyTaxNumber ?? "",
+    pincode: houseToEdit?.pincode ?? "",
+    rentAmount: houseToEdit?.rentAmount ?? "",
+    rentType: houseToEdit?.rentType ?? "",
+    vacateIntimate: houseToEdit?.vacateIntimate ?? "",
+    advance: houseToEdit?.advance ?? "",
+    direction: houseToEdit?.direction ?? "",
+    floor: houseToEdit?.floor ?? "",
+    maintenance: houseToEdit?.maintenance ?? "",
 
     amenities: {
-      drinkingWater: false,
-      roWater: false,
-      corporationWater: false,
-      gasConnection: false,
-      wasteDisposalSystem: false,
-      airConditioning: false,
-      heatingSystem: false,
-      inverter: false,
-      wifi: false,
-      housekeeping: false,
-      security: false,
-      cctv: false,
-      emergencyExit: false,
-      garden: false,
-      parking: false,
-      elevator: false,
+      ...DEFAULT_AMENITIES,
+      ...(houseToEdit?.amenities || {}),
     },
-  });
+  }));
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -193,16 +209,31 @@ const AddHouseDetails = () => {
         suitableFor: form.suitableFor,
       });
 
-      const houseResponse = await api.post("/api/house/add", form, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const houseResponse = isEditing
+        ? await api.put(`/api/house/update/${houseToEdit._id}`, form, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          })
+        : await api.post("/api/house/add", form, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
 
-      console.log("House creation response:", houseResponse.data);
+      console.log("House save response:", houseResponse.data);
 
-      alert("House added successfully");
-      navigate("/house-list-table");
+      alert(
+        isEditing ? "House updated successfully" : "House added successfully",
+      );
+      if (onSaved) {
+        onSaved(houseResponse.data?.data);
+      }
+      if (onClose) {
+        onClose();
+      } else {
+        navigate("/house-list-table");
+      }
     } catch (error) {
       console.error("Error adding house:", error);
       console.error("HTTP status:", error.response?.status);
@@ -248,9 +279,9 @@ const AddHouseDetails = () => {
       required: true,
     },
     {
-      label: "City",
+      label: "Area",
       name: "city",
-      placeholder: "Enter City",
+      placeholder: "Enter Area",
     },
     {
       label: "Property Remarks",
@@ -355,7 +386,7 @@ const AddHouseDetails = () => {
       {/* Background overlay */}
       <div
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={() => navigate("/dashboard")}
+        onClick={handleClose}
       />
 
       {/* Main modal */}
@@ -364,7 +395,7 @@ const AddHouseDetails = () => {
         <div className="flex shrink-0 items-center gap-4 border-b border-gray-300 px-6 py-5">
           <button
             type="button"
-            onClick={() => navigate("/dashboard")}
+            onClick={handleClose}
             className="flex items-center gap-2 rounded-xl border border-gray-900 px-4 py-2 hover:bg-gray-100"
           >
             <ArrowLeft size={18} />
@@ -373,7 +404,7 @@ const AddHouseDetails = () => {
 
           <h2 className="flex items-center gap-2 text-lg font-semibold text-black">
             <Home size={21} className="text-orange-500" />
-            Add House Details
+            {isEditing ? "Edit House Details" : "Add House Details"}
           </h2>
         </div>
 
@@ -579,7 +610,10 @@ const AddHouseDetails = () => {
                         <CheckBox
                           label={label}
                           name={name}
-                          onChange={(checked) => handleCheckbox(name, checked)}
+                          checked={Boolean(form.amenities[name])}
+                          onChange={(_, checked) =>
+                            handleCheckbox(name, checked)
+                          }
                         />
                       </div>
                     ))}
@@ -595,7 +629,13 @@ const AddHouseDetails = () => {
             disabled={loading}
             className="my-3 w-full rounded-xl bg-blue-600 py-4 text-lg font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Saving House..." : "Save House"}
+            {loading
+              ? isEditing
+                ? "Updating House..."
+                : "Saving House..."
+              : isEditing
+                ? "Update House"
+                : "Save House"}
           </button>
         </form>
       </div>

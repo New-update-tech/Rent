@@ -325,11 +325,7 @@ Status: ${item.status}`,
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col ml-64">
-        <Header
-          title="Sendoff key handover"
-          showBack={true}
-          backTo="/expense-list"
-        />
+        <Header title="Sendoff key handover" showBack={true} />
         <div className="  mx-auto pl-6 pt-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
           <div className="grid grid-cols-2 gap-6">
             <DropDown

@@ -6,9 +6,9 @@ export const dashboardFeatures = {
       path: "/tenant-details",
     },
     {
-      title: "House Details",
-      icon: "🏠",
-      path: "/home-details",
+      title: "House360 View",
+      icon: "🏡",
+      path: "/house360",
     },
     {
       title: "Agreement Details",
@@ -41,19 +41,9 @@ export const dashboardFeatures = {
       path: "/expense-list",
     },
     {
-      title: "Tenant List",
-      icon: "📋",
-      path: "/tenant-list",
-    },
-    {
       title: "Allocation List",
       icon: "🏘️",
       path: "/allocations",
-    },
-    {
-      title: "House360 View",
-      icon: "🏡",
-      path: "/house360",
     },
     {
       title: "Rent Payment",
