@@ -42,7 +42,7 @@ const ManageProperty = () => {
     <>
       <div className="flex h-screen bg-[#F3F2F9]">
         <Sidebar />
-        <div className="flex-1 flex flex-col ml-64">
+        <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
           <Header title="Manage property" showBack={true} />
           <div className="flex justify-between px-45 py-2 border-gray-200 rounded-md mt-2 overflow-hidden w-full max-w-310  bg-white mx-auto">
             <button

@@ -73,7 +73,19 @@ const App = () => {
     <>
       <Toaster position="top-right" />
       <Routes>
-        <Route path="/" element={<Onboardings />} />
+        <Route
+          path="/"
+          element={
+            <>
+              <SignedIn>
+                <Dashboard360 />
+              </SignedIn>
+              <SignedOut>
+                <Onboardings />
+              </SignedOut>
+            </>
+          }
+        />
 
         {/* <Route path="/signup" element={<SignUpPage />} /> */}
         <Route
@@ -83,7 +95,7 @@ const App = () => {
               <SignIn
                 routing="path"
                 path="/sign-in"
-                forceRedirectUrl="/dashboard"
+                forceRedirectUrl="/"
               />
             </div>
           }
@@ -95,7 +107,7 @@ const App = () => {
               <SignUp
                 routing="path"
                 path="/sign-up"
-                forceRedirectUrl="/dashboard"
+                forceRedirectUrl="/"
               />
             </div>
           }
@@ -122,7 +134,7 @@ const App = () => {
           element={
             <div className="flex min-h-screen bg-[#F3F2F9]">
               <Sidebar />
-              <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+              <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
                 <Header title="Maintenance Expense" showBack={true} />
                 <div className="p-6">
                   <ExpenseList />

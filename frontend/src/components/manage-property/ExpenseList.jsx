@@ -453,6 +453,44 @@ const ExpenseList = () => {
     </select>
   );
 
+  const summaryStats = useMemo(() => {
+    const getAmount = (item) =>
+      Number(item.totalDeductions || item.drainage || 0);
+
+    const totalAmount = filteredExpenses.reduce(
+      (sum, item) => sum + getAmount(item),
+      0,
+    );
+    const paidItems = filteredExpenses.filter(
+      (item) => normalizeStatus(item.status) === "Paid",
+    );
+    const notPaidItems = filteredExpenses.filter(
+      (item) => normalizeStatus(item.status) !== "Paid",
+    );
+    const ownerItems = filteredExpenses.filter(
+      (item) => normalizePaidBy(item.expensePaidBy) === "Owner",
+    );
+    const tenantItems = filteredExpenses.filter(
+      (item) => normalizePaidBy(item.expensePaidBy) === "Tenant",
+    );
+
+    return {
+      totalCount: filteredExpenses.length,
+      totalAmount,
+      paidCount: paidItems.length,
+      paidAmount: paidItems.reduce((sum, item) => sum + getAmount(item), 0),
+      notPaidCount: notPaidItems.length,
+      notPaidAmount: notPaidItems.reduce(
+        (sum, item) => sum + getAmount(item),
+        0,
+      ),
+      ownerCount: ownerItems.length,
+      ownerAmount: ownerItems.reduce((sum, item) => sum + getAmount(item), 0),
+      tenantCount: tenantItems.length,
+      tenantAmount: tenantItems.reduce((sum, item) => sum + getAmount(item), 0),
+    };
+  }, [filteredExpenses]);
+
   const renderInput = (name, type = "text") => (
     <input
       name={name}
@@ -467,6 +505,59 @@ const ExpenseList = () => {
 
   return (
     <div className="space-y-4">
+      {/* Dynamic Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
+          <p className="text-xs font-medium text-blue-700">Total Expenses</p>
+          <p className="mt-1 text-2xl font-bold text-gray-800">
+            ₹{summaryStats.totalAmount.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-600">
+            {summaryStats.totalCount} record(s)
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-green-200 bg-green-50 p-4 shadow-sm">
+          <p className="text-xs font-medium text-green-700">Paid</p>
+          <p className="mt-1 text-2xl font-bold text-green-700">
+            ₹{summaryStats.paidAmount.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-600">
+            {summaryStats.paidCount} record(s)
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm">
+          <p className="text-xs font-medium text-red-700">Not Paid</p>
+          <p className="mt-1 text-2xl font-bold text-red-700">
+            ₹{summaryStats.notPaidAmount.toLocaleString("en-IN")}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-600">
+            {summaryStats.notPaidCount} record(s)
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-purple-200 bg-purple-50 p-4 shadow-sm">
+          <p className="text-xs font-medium text-purple-700">
+            Owner vs Tenant
+          </p>
+          <div className="mt-1 space-y-0.5 text-sm font-semibold text-gray-800">
+            <p>
+              Owner: ₹{summaryStats.ownerAmount.toLocaleString("en-IN")}{" "}
+              <span className="text-xs font-normal text-gray-600">
+                ({summaryStats.ownerCount})
+              </span>
+            </p>
+            <p>
+              Tenant: ₹{summaryStats.tenantAmount.toLocaleString("en-IN")}{" "}
+              <span className="text-xs font-normal text-gray-600">
+                ({summaryStats.tenantCount})
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* State, District, and House Location filters */}
       <div className="mb-6 bg-white p-5 rounded-2xl shadow-lg">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

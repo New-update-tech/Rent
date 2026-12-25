@@ -75,7 +75,7 @@ const AllocationList = () => {
   return (
     <div className="flex min-h-screen bg-[#F3F2F9]">
       <Sidebar />
-      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
         <Header title="Allocation List" showBack={true} />
         <div className="p-6">
           <div className="p-6 bg-white rounded-lg shadow-md">

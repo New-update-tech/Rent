@@ -15,7 +15,7 @@ const KeyHandoverPage = () => {
   return (
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
-      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
         <Header title="House360 view " showBack={true} />
         <div className="flex flex-wrap justify-center gap-6 sm:gap-12 px-4 py-2 border-gray-200 rounded-md mt-2 overflow-visible w-full max-w-310 bg-white mx-auto">
           <button

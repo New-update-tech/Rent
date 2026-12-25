@@ -11,11 +11,34 @@ const editableFields = [
   "advance",
   "rentBalance",
   "drainage",
+  "deductions",
+  "totalDeductions",
+  "pendingDues",
+  "finalRefund",
   "expenseNote",
   "tenantPayable",
   "tenantCollectible",
   "status",
 ];
+
+const normalizeDeductions = (deductions) => {
+  if (!Array.isArray(deductions)) return null;
+
+  const cleaned = [];
+  for (const row of deductions) {
+    const label = String(row?.label || "").trim();
+    const rawAmount = row?.amount;
+    if (!label && (rawAmount === "" || rawAmount == null)) continue;
+
+    const amount = Number(rawAmount ?? 0);
+    if (!Number.isFinite(amount) || amount < 0) {
+      return { error: "Each deduction amount must be a valid non-negative number" };
+    }
+    cleaned.push({ label: label || "Deduction", amount });
+  }
+
+  return { items: cleaned };
+};
 
 const getUserId = (req) => req.auth?.()?.userId;
 
@@ -48,6 +71,34 @@ export const createSendOff = async (req, res) => {
 
     const payload = { ...req.body };
     delete payload.userId;
+
+    // Support multiple deduction rows while keeping old single-deduction payloads working
+    if (Array.isArray(payload.deductions)) {
+      const normalized = normalizeDeductions(payload.deductions);
+      if (normalized?.error) {
+        return res.status(400).json({
+          success: false,
+          message: normalized.error,
+        });
+      }
+
+      const advance = Number(payload.advance ?? 0);
+      const pendingDues = Number(payload.pendingDues ?? payload.rentBalance ?? 0);
+      const totalDeductions = normalized.items.reduce(
+        (sum, row) => sum + row.amount,
+        0,
+      );
+      const finalRefund = advance - totalDeductions - pendingDues;
+
+      payload.deductions = normalized.items;
+      payload.totalDeductions = totalDeductions;
+      payload.pendingDues = pendingDues;
+      payload.finalRefund = finalRefund;
+      payload.drainage =
+        payload.drainage !== undefined ? Number(payload.drainage) : totalDeductions;
+      payload.tenantPayable = totalDeductions + pendingDues;
+      payload.tenantCollectible = finalRefund;
+    }
 
     // Verify tenant ownership when a tenant is linked.
     if (payload.tenantId) {
@@ -187,10 +238,28 @@ export const updateSendOff = async (req, res) => {
       });
     }
 
+    if (updates.deductions !== undefined) {
+      const normalized = normalizeDeductions(updates.deductions);
+      if (!normalized || normalized.error) {
+        return res.status(400).json({
+          success: false,
+          message: normalized?.error || "Deductions must be an array",
+        });
+      }
+      updates.deductions = normalized.items;
+      updates.totalDeductions = normalized.items.reduce(
+        (sum, row) => sum + row.amount,
+        0,
+      );
+    }
+
     for (const field of [
       "advance",
       "rentBalance",
       "drainage",
+      "totalDeductions",
+      "pendingDues",
+      "finalRefund",
       "tenantPayable",
       "tenantCollectible",
     ]) {

@@ -93,7 +93,7 @@ const TotalRefund = () => {
   return (
     <div className="flex min-h-screen bg-[#F3F2F9]">
       <Sidebar />
-      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
         <Header title="Total Refund" showBack={true} />
 
         <div className="p-6 space-y-6">
