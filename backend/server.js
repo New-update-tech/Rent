@@ -11,6 +11,7 @@ import houseRoutes from "./routes/houseRoutes.js";
 import allocationRoutes from "./routes/allocationRoutes.js";
 import sendOffRoutes from "./routes/sendOffRoutes.js";
 import refundRoutes from "./routes/refundRoutes.js";
+import agreementRoutes from "./routes/agreementRoutes.js";
 import rentPaymentRoute from "./routes/rentPaymentRoute.js";
 import paymentHistoryRoute from "./routes/paymentHistoryRoute.js";
 import "./cron/rentGenerator.js";
@@ -91,6 +92,7 @@ app.use("/api/house", houseRoutes);
 app.use("/api/allocation", allocationRoutes);
 app.use("/api/sendoff", sendOffRoutes);
 app.use("/api/refund", refundRoutes);
+app.use("/api/agreement", agreementRoutes);
 
 app.use("/uploads", express.static("backend/uploads"));
 app.use("/api/rent-payment", rentPaymentRoute);

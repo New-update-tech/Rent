@@ -42,6 +42,11 @@ const sendOffSchema = new mongoose.Schema(
       default: 0,
     },
 
+    tenantPaidExpense: {
+      type: Number,
+      default: 0,
+    },
+
     pendingDues: {
       type: Number,
       default: 0,

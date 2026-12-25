@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@clerk/clerk-react";
 import useApi from "../../hook/useApi";
 
 const allowsMultipleTenants = (house) => {
@@ -17,12 +18,31 @@ const allowsMultipleTenants = (house) => {
     .toLowerCase();
 
   return (
-    suitability.includes("bachelor") || suitability.includes("bachelorette")
+    suitability.includes("bachelor") ||
+    suitability.includes("bachelorette") ||
+    suitability.includes("shared") ||
+    suitability.includes("group living")
   );
+};
+
+const getHouseCapacityInfo = (house) => {
+  const shared = allowsMultipleTenants(house);
+  const occupied = Number(house.occupiedSlots ?? house.activeTenantCount ?? 0);
+  const capacity =
+    house.capacity != null && Number(house.capacity) >= 1
+      ? Number(house.capacity)
+      : shared
+        ? null
+        : 1;
+  const vacant =
+    capacity !== null ? Math.max(0, capacity - occupied) : null;
+  const full = capacity !== null && occupied >= capacity;
+  return { shared, occupied, capacity, vacant, full };
 };
 
 const NewAllocation = () => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const navigate = useNavigate();
 
   /* ---------------- TABLE HEADERS ---------------- */
@@ -79,12 +99,12 @@ const NewAllocation = () => {
   // console.log("HOUSES:", houses);
   /* ---------------- LOAD DATA ---------------- */
   useEffect(() => {
-    console.log("Key Allocation useEffect executed");
+    if (!isLoaded || !isSignedIn) return;
 
     fetchTenants();
     fetchAllocations();
     fetchHouses();
-  }, []);
+  }, [isLoaded, isSignedIn]);
 
   const fetchTenants = async () => {
     try {
@@ -343,11 +363,36 @@ const NewAllocation = () => {
     }
   };
 
+  const occupiedTenantIds = new Set();
+  const occupiedManualNames = new Set();
+  allAllocations.forEach((alloc) => {
+    if (alloc.status === "Active" && !alloc.isDeleted) {
+      const allocTenantId =
+        typeof alloc.tenantId === "object"
+          ? alloc.tenantId?._id
+          : alloc.tenantId;
+      if (allocTenantId) {
+        occupiedTenantIds.add(String(allocTenantId));
+      } else if (alloc.tenantName) {
+        occupiedManualNames.add(String(alloc.tenantName).trim().toLowerCase());
+      }
+    }
+  });
+
+  // Only show unoccupied tenants in Key Handover dropdown
+  const availableTenants = tenants.filter(
+    (tenant) =>
+      !occupiedTenantIds.has(String(tenant._id)) &&
+      !occupiedManualNames.has(
+        String(tenant.tenantName || "").trim().toLowerCase(),
+      ),
+  );
+
   /* ---------------- UI ---------------- */
   return (
     <div className="mx-auto p-6 bg-white rounded-md w-full max-w-7xl shadow-sm my-4">
       {/* FORM */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label htmlFor="allocationTenant" className="text-sm text-gray-600">
             Select Tenant
@@ -361,13 +406,19 @@ const NewAllocation = () => {
           >
             <option value="__manual__">Manual entry</option>
 
-            {tenants.map((tenant) => (
+            {availableTenants.map((tenant) => (
               <option key={tenant._id} value={tenant._id}>
                 {tenant.tenantName}
                 {tenant.phone ? ` — ${tenant.phone}` : ""}
               </option>
             ))}
           </select>
+
+          {tenants.length > 0 && availableTenants.length === 0 && (
+            <p className="mt-1 text-xs text-amber-600">
+              All existing tenants are currently allocated.
+            </p>
+          )}
 
           {!form.tenantId && (
             <input
@@ -386,7 +437,7 @@ const NewAllocation = () => {
         </div>
 
         {form.tenantId && (
-          <div className="col-span-2 flex items-center gap-4 rounded-xl border p-4">
+          <div className="md:col-span-2 flex items-center gap-4 rounded-xl border p-4">
             <div className="w-20 h-20 rounded-full overflow-hidden border bg-gray-50 flex items-center justify-center shrink-0">
               {selectedTenant?.photoFile ? (
                 <img
@@ -474,18 +525,22 @@ const NewAllocation = () => {
         <DropDown
           label="House"
           options={filteredHouses.map((house) => {
-            const shared = allowsMultipleTenants(house);
+            const { shared, occupied, capacity, vacant, full } =
+              getHouseCapacityInfo(house);
             const closed = house.allocationClosed === true;
-            const occupied = house.status === "occupied";
-            const blocked = closed || (!shared && occupied);
+            const occupiedSingle = !shared && house.status === "occupied";
+            const blocked = closed || occupiedSingle || (shared && full);
 
             let availabilityLabel;
 
             if (closed) {
               availabilityLabel = "Allocation Closed";
             } else if (shared) {
-              availabilityLabel = `${house.activeTenantCount || 0} tenant(s) - Shared`;
-            } else if (occupied) {
+              availabilityLabel =
+                capacity !== null
+                  ? `${occupied}/${capacity} occupied · ${vacant} vacant${full ? " (Full)" : ""}`
+                  : `${occupied} tenant(s) - Shared`;
+            } else if (occupiedSingle) {
               availabilityLabel = "Occupied";
             } else {
               availabilityLabel = "Available";
@@ -505,16 +560,24 @@ const NewAllocation = () => {
 
             if (!selectedHouse) return;
 
-            const shared = allowsMultipleTenants(selectedHouse);
+            const { shared, capacity, full } =
+              getHouseCapacityInfo(selectedHouse);
             const closed = selectedHouse.allocationClosed === true;
-            const occupied = selectedHouse.status === "occupied";
+            const occupied = !shared && selectedHouse.status === "occupied";
 
             if (closed) {
               toast.error("Allocation is closed for this house.");
               return;
             }
 
-            if (!shared && occupied) {
+            if (shared && full) {
+              toast.error(
+                `This shared property has reached its maximum capacity of ${capacity}.`,
+              );
+              return;
+            }
+
+            if (occupied) {
               toast.error("This regular house already has an active tenant.");
               return;
             }
@@ -574,7 +637,7 @@ const NewAllocation = () => {
           />
         </div>
 
-        <div className="col-span-2">
+        <div className="md:col-span-2">
           <label className="text-sm text-gray-600">Notes</label>
           <textarea
             rows="3"
@@ -596,7 +659,8 @@ const NewAllocation = () => {
         <div className="space-y-3">
           {houses.map((house) => {
             const closed = house.allocationClosed === true;
-            const shared = allowsMultipleTenants(house);
+            const { shared, occupied, capacity, vacant } =
+              getHouseCapacityInfo(house);
 
             return (
               <div
@@ -612,7 +676,9 @@ const NewAllocation = () => {
                     {" · "}
                     {shared ? "Shared accommodation" : "Regular house"}
                     {" · "}
-                    {house.activeTenantCount || 0} active tenant(s)
+                    {shared && capacity !== null
+                      ? `${occupied} occupied, ${vacant} vacant (capacity ${capacity})`
+                      : `${occupied} active tenant(s)`}
                   </p>
 
                   <p

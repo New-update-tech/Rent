@@ -45,6 +45,12 @@ const houseSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // Number of occupants allowed (used for Shared / Group Living)
+    capacity: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
 
     // More Details — optional
     address: { type: String, trim: true, default: "" },

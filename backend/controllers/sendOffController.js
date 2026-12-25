@@ -13,6 +13,7 @@ const editableFields = [
   "drainage",
   "deductions",
   "totalDeductions",
+  "tenantPaidExpense",
   "pendingDues",
   "finalRefund",
   "expenseNote",
@@ -72,25 +73,43 @@ export const createSendOff = async (req, res) => {
     const payload = { ...req.body };
     delete payload.userId;
 
-    // Support multiple deduction rows while keeping old single-deduction payloads working
-    if (Array.isArray(payload.deductions)) {
-      const normalized = normalizeDeductions(payload.deductions);
-      if (normalized?.error) {
-        return res.status(400).json({
-          success: false,
-          message: normalized.error,
-        });
+    // Support multiple deduction rows + tenant-paid expenses while keeping legacy payloads working
+    if (
+      Array.isArray(payload.deductions) ||
+      payload.tenantPaidExpense !== undefined
+    ) {
+      let deductionItems = [];
+      if (Array.isArray(payload.deductions)) {
+        const normalized = normalizeDeductions(payload.deductions);
+        if (normalized?.error) {
+          return res.status(400).json({
+            success: false,
+            message: normalized.error,
+          });
+        }
+        deductionItems = normalized.items;
       }
 
       const advance = Number(payload.advance ?? 0);
       const pendingDues = Number(payload.pendingDues ?? payload.rentBalance ?? 0);
-      const totalDeductions = normalized.items.reduce(
-        (sum, row) => sum + row.amount,
-        0,
-      );
-      const finalRefund = advance - totalDeductions - pendingDues;
+      const tenantPaidExpense = Number(payload.tenantPaidExpense ?? 0);
+      if (!Number.isFinite(tenantPaidExpense) || tenantPaidExpense < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Tenant-paid expense must be a valid non-negative number",
+        });
+      }
 
-      payload.deductions = normalized.items;
+      const totalDeductions = Array.isArray(payload.deductions)
+        ? deductionItems.reduce((sum, row) => sum + row.amount, 0)
+        : Number(payload.drainage ?? 0);
+      const finalRefund =
+        advance + tenantPaidExpense - totalDeductions - pendingDues;
+
+      if (Array.isArray(payload.deductions)) {
+        payload.deductions = deductionItems;
+      }
+      payload.tenantPaidExpense = tenantPaidExpense;
       payload.totalDeductions = totalDeductions;
       payload.pendingDues = pendingDues;
       payload.finalRefund = finalRefund;
@@ -258,6 +277,7 @@ export const updateSendOff = async (req, res) => {
       "rentBalance",
       "drainage",
       "totalDeductions",
+      "tenantPaidExpense",
       "pendingDues",
       "finalRefund",
       "tenantPayable",
@@ -283,7 +303,71 @@ export const updateSendOff = async (req, res) => {
       updates.handoverDate = null;
     }
 
+    if (
+      updates.tenantPaidExpense !== undefined &&
+      updates.tenantPaidExpense !== null &&
+      updates.tenantPaidExpense < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Tenant-paid expense must be a valid non-negative number",
+      });
+    }
+
     const ownershipFilter = await getOwnedRecordFilter(userId);
+    const existing = await SendOff.findOne({
+      $and: [{ _id: id }, ownershipFilter],
+    });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Record not found or access denied",
+      });
+    }
+
+    const shouldRecalculate =
+      Object.prototype.hasOwnProperty.call(updates, "advance") ||
+      Object.prototype.hasOwnProperty.call(updates, "tenantPaidExpense") ||
+      Object.prototype.hasOwnProperty.call(updates, "pendingDues") ||
+      Object.prototype.hasOwnProperty.call(updates, "rentBalance") ||
+      Object.prototype.hasOwnProperty.call(updates, "deductions");
+
+    if (shouldRecalculate) {
+      const effectiveDeductions =
+        updates.deductions !== undefined
+          ? updates.deductions
+          : existing.deductions;
+      const totalDeductions =
+        Array.isArray(effectiveDeductions) && effectiveDeductions.length > 0
+          ? effectiveDeductions.reduce(
+              (sum, row) => sum + Number(row.amount || 0),
+              0,
+            )
+          : updates.deductions !== undefined
+            ? 0
+            : Number(updates.drainage ?? existing.drainage ?? 0);
+      const advance = Number(updates.advance ?? existing.advance ?? 0);
+      const tenantPaidExpense = Number(
+        updates.tenantPaidExpense ?? existing.tenantPaidExpense ?? 0,
+      );
+      const pendingDues = Number(
+        updates.pendingDues ??
+          updates.rentBalance ??
+          existing.pendingDues ??
+          existing.rentBalance ??
+          0,
+      );
+      const finalRefund =
+        advance + tenantPaidExpense - totalDeductions - pendingDues;
+
+      updates.totalDeductions = totalDeductions;
+      updates.pendingDues = pendingDues;
+      updates.tenantPaidExpense = tenantPaidExpense;
+      updates.finalRefund = finalRefund;
+      updates.tenantPayable = totalDeductions + pendingDues;
+      updates.tenantCollectible = finalRefund;
+    }
 
     const updated = await SendOff.findOneAndUpdate(
       { $and: [{ _id: id }, ownershipFilter] },

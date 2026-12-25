@@ -596,7 +596,9 @@ const Dashboard360 = () => {
       const isVacant =
         status === "vacant" ||
         status === "available" ||
-        house.isOccupied === false;
+        status === "partially-occupied" ||
+        house.isOccupied === false ||
+        (house.allowsMultipleTenants && Number(house.vacantSlots) > 0);
 
       const matchesState = !selectedState || house.state === selectedState;
       const matchesDistrict =
@@ -961,12 +963,17 @@ const Dashboard360 = () => {
                           </div>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between">
+                        <div className="mt-4 flex items-center justify-between gap-2">
                           <span
-                            className="rounded-full bg-red-50 px-3 py-1
-                            text-xs font-semibold text-red-700"
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              house.status === "partially-occupied"
+                                ? "bg-yellow-100 text-yellow-800"
+                                : "bg-red-50 text-red-700"
+                            }`}
                           >
-                            Vacant
+                            {house.allowsMultipleTenants && house.capacity != null
+                              ? `${house.occupiedSlots ?? house.activeTenantCount ?? 0}/${house.capacity} occupied · ${house.vacantSlots ?? 0} vacant`
+                              : "Vacant"}
                           </span>
                           <span className="font-semibold text-gray-800">
                             {house.rentAmount != null
