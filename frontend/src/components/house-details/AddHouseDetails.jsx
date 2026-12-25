@@ -93,6 +93,7 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
     roomType: houseToEdit?.roomType ?? "",
     propertyType: houseToEdit?.propertyType ?? "",
     suitableFor: houseToEdit?.suitableFor ?? "",
+    capacity: houseToEdit?.capacity ?? "",
     address: houseToEdit?.address ?? "",
     landmark: houseToEdit?.landmark ?? "",
     city: houseToEdit?.city ?? "",
@@ -150,6 +151,13 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
     }));
   };
 
+  const isSharedGroupLiving = (value) => {
+    const lower = String(value || "")
+      .trim()
+      .toLowerCase();
+    return lower.includes("shared") || lower.includes("group living");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     console.count("Add house submit triggered");
@@ -167,6 +175,14 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
     for (const [name, label] of requiredFields) {
       if (!String(form[name] ?? "").trim()) {
         alert(`Please enter or select ${label}.`);
+        return;
+      }
+    }
+
+    if (isSharedGroupLiving(form.suitableFor)) {
+      const cap = Math.floor(Number(form.capacity));
+      if (!Number.isFinite(cap) || cap < 1) {
+        alert("Please enter a valid Number of Occupants / Capacity (at least 1).");
         return;
       }
     }
@@ -209,13 +225,20 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
         suitableFor: form.suitableFor,
       });
 
+      const payload = {
+        ...form,
+        capacity: isSharedGroupLiving(form.suitableFor)
+          ? Math.floor(Number(form.capacity))
+          : 1,
+      };
+
       const houseResponse = isEditing
-        ? await api.put(`/api/house/update/${houseToEdit._id}`, form, {
+        ? await api.put(`/api/house/update/${houseToEdit._id}`, payload, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           })
-        : await api.post("/api/house/add", form, {
+        : await api.post("/api/house/add", payload, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -454,6 +477,27 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
                 )}
               </div>
             ))}
+
+            {isSharedGroupLiving(form.suitableFor) && (
+              <div className="min-w-0">
+                <label htmlFor="capacity" className="text-base text-gray-600">
+                  Number of Occupants / Capacity
+                  <span className="ml-1 text-red-500">*</span>
+                </label>
+                <input
+                  id="capacity"
+                  name="capacity"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.capacity}
+                  onChange={handleChange}
+                  placeholder="Enter max occupants (e.g. 4)"
+                  required
+                  className={inputClass}
+                />
+              </div>
+            )}
           </div>
 
           {/* Divider */}

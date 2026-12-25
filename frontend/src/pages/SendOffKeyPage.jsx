@@ -16,10 +16,12 @@ import SendOffTable from "../components/sendoff/SendOffTable";
 import Swal from "sweetalert2";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { useAuth } from "@clerk/clerk-react";
 import useApi from "../hook/useApi";
 
 const SendOffKeyPage = (text) => {
   const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const [sendOffs, setSendOffs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [handoverDate, setHandoverDate] = useState(new Date());
@@ -48,11 +50,13 @@ const SendOffKeyPage = (text) => {
     advanceGiven: "",
     rentBalance: "",
     drainage: "",
+    tenantPaidExpense: "",
     expensePaidBy: "",
     expenseNote: "",
   });
 
   const advance = Number(form.advanceGiven || 0);
+  const tenantPaidExpense = Number(form.tenantPaidExpense || 0);
   const pendingDues = Number(form.rentBalance || 0);
   const rentBalance = pendingDues;
   const totalDeductions = deductions.reduce(
@@ -61,9 +65,11 @@ const SendOffKeyPage = (text) => {
   );
   const drainage = totalDeductions;
 
-  // tenant payable & final refund
+  // tenant payable & final refund:
+  // Final Refund = Advance + Expense Paid by Tenant - Deductions/Owner-Paid Expenses - Pending Rent
   const tenantPayable = pendingDues + totalDeductions;
-  const finalRefund = advance - totalDeductions - pendingDues;
+  const finalRefund =
+    advance + tenantPaidExpense - totalDeductions - pendingDues;
   const tenantCollectible = finalRefund;
 
   const handleDeductionChange = (index, field, value) => {
@@ -106,10 +112,12 @@ const SendOffKeyPage = (text) => {
   ];
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     fetchAllocations();
     fetchSendOffs();
-  }, []);
+  }, [isLoaded, isSignedIn]);
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     const testAuth = async () => {
       try {
         const response = await api.get("/api/auth-test");
@@ -124,7 +132,7 @@ const SendOffKeyPage = (text) => {
     };
 
     testAuth();
-  }, []);
+  }, [isLoaded, isSignedIn]);
 
   const headers = [
     "Name",
@@ -327,6 +335,7 @@ Status: ${item.status}`,
         drainage: totalDeductions,
         deductions: cleanedDeductions,
         totalDeductions,
+        tenantPaidExpense,
         pendingDues,
         finalRefund,
         expenseNote: form.expenseNote,
@@ -348,6 +357,7 @@ Status: ${item.status}`,
         advanceGiven: "",
         rentBalance: "",
         drainage: "",
+        tenantPaidExpense: "",
         expensePaidBy: "",
         expenseNote: "",
       });
@@ -391,18 +401,85 @@ Status: ${item.status}`,
                 console.log("ALLOCATION ID:", selected._id);
                 console.log("ACTUAL TENANT ID:", tenantId);
 
+                const houseNumber =
+                  selected.houseId?.houseNumber || selected.houseNumber || "";
+                const tenantName = selected.tenantName || "";
+
+                // Auto-pull maintenance expenses for the selected house / tenant
+                // (exclude prior Send-Off Key handover records so they are never double-counted)
+                const norm = (val) =>
+                  String(val || "")
+                    .trim()
+                    .toLowerCase();
+                const isSendOffKeyRecord = (exp) => {
+                  const hasHandoverFinancials =
+                    (exp.advance != null && Number(exp.advance) > 0) ||
+                    (exp.rentBalance != null && Number(exp.rentBalance) > 0) ||
+                    exp.tenantPayable != null ||
+                    exp.tenantCollectible != null ||
+                    Boolean(exp.keyHandoverDate);
+                  const hasDeductionRows =
+                    Array.isArray(exp.deductions) && exp.deductions.length > 0;
+                  return hasHandoverFinancials || hasDeductionRows;
+                };
+                const matchingExpenses = sendOffs.filter((exp) => {
+                  if (isSendOffKeyRecord(exp)) return false;
+
+                  const expTenantId =
+                    typeof exp.tenantId === "object"
+                      ? exp.tenantId?._id
+                      : exp.tenantId;
+                  const hasAssignedTenant =
+                    Boolean(expTenantId) || Boolean(norm(exp.tenantName));
+                  const sameTenant =
+                    (tenantId &&
+                      expTenantId &&
+                      String(expTenantId) === String(tenantId)) ||
+                    (norm(tenantName) &&
+                      norm(exp.tenantName) === norm(tenantName));
+                  const sameHouse =
+                    norm(houseNumber) &&
+                    norm(exp.houseNumber) === norm(houseNumber);
+
+                  return sameTenant || (!hasAssignedTenant && sameHouse);
+                });
+
+                const tenantPaidSum = matchingExpenses
+                  .filter((exp) => norm(exp.expensePaidBy) === "tenant")
+                  .reduce(
+                    (sum, exp) =>
+                      sum + Number(exp.totalDeductions || exp.drainage || 0),
+                    0,
+                  );
+
+                const ownerDeductions = matchingExpenses
+                  .filter((exp) => norm(exp.expensePaidBy) === "owner")
+                  .map((exp) => ({
+                    label: exp.expenseNote || "Owner Expense",
+                    amount: String(
+                      Number(exp.totalDeductions || exp.drainage || 0),
+                    ),
+                  }))
+                  .filter((row) => Number(row.amount) > 0);
+
                 setForm((prev) => ({
                   ...prev,
                   allocationId: selected._id,
                   tenantId: tenantId || "",
-                  tenantName: selected.tenantName || "",
-                  vacantHouseNumber:
-                    selected.houseId?.houseNumber || selected.houseNumber || "",
+                  tenantName,
+                  vacantHouseNumber: houseNumber,
                   houseLocation:
                     selected.houseLocation || selected.houseId?.city || "",
                   advanceGiven: selected.advanceAmount ?? "",
                   rentBalance: selected.rentAmount ?? "",
+                  tenantPaidExpense: tenantPaidSum > 0 ? String(tenantPaidSum) : "",
                 }));
+
+                setDeductions(
+                  ownerDeductions.length > 0
+                    ? ownerDeductions
+                    : [{ label: "Drainage", amount: "" }],
+                );
               }}
             />
 
@@ -448,6 +525,11 @@ Status: ${item.status}`,
               {
                 label: "Pending Dues (Rent Balance)",
                 key: "rentBalance",
+                readOnly: false,
+              },
+              {
+                label: "Expense Paid by Tenant (Adds to Refund)",
+                key: "tenantPaidExpense",
                 readOnly: false,
               },
             ].map((field, index) => (
@@ -521,19 +603,25 @@ Status: ${item.status}`,
                 </div>
               ))}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t text-sm">
                 <div className="rounded-lg bg-white p-2.5 border">
                   <p className="text-xs text-gray-500">Advance</p>
                   <p className="font-semibold">{formatCurrency(advance)}</p>
                 </div>
                 <div className="rounded-lg bg-white p-2.5 border">
-                  <p className="text-xs text-gray-500">Total Deductions</p>
+                  <p className="text-xs text-gray-500">+ Tenant-Paid Exp.</p>
+                  <p className="font-semibold text-blue-600">
+                    {formatCurrency(tenantPaidExpense)}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2.5 border">
+                  <p className="text-xs text-gray-500">- Total Deductions</p>
                   <p className="font-semibold text-red-600">
                     {formatCurrency(totalDeductions)}
                   </p>
                 </div>
                 <div className="rounded-lg bg-white p-2.5 border">
-                  <p className="text-xs text-gray-500">Pending Dues</p>
+                  <p className="text-xs text-gray-500">- Pending Dues</p>
                   <p className="font-semibold text-orange-600">
                     {formatCurrency(pendingDues)}
                   </p>

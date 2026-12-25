@@ -24,6 +24,7 @@ export const addHouse = async (req, res) => {
       roomType,
       propertyType,
       suitableFor,
+      capacity,
       address,
       landmark,
       city,
@@ -66,6 +67,14 @@ export const addHouse = async (req, res) => {
       });
     }
 
+    const isSharedLiving =
+      String(suitableFor || "").toLowerCase().includes("shared") ||
+      String(suitableFor || "").toLowerCase().includes("group living");
+    const parsedCapacity =
+      isSharedLiving && Number(capacity) >= 1
+        ? Math.floor(Number(capacity))
+        : 1;
+
     const newHouse = new House({
       userId,
       propertyName,
@@ -75,6 +84,7 @@ export const addHouse = async (req, res) => {
       roomType,
       propertyType,
       suitableFor,
+      capacity: parsedCapacity,
       address,
       landmark,
       city,
@@ -211,6 +221,7 @@ export const updateHouse = async (req, res) => {
       "roomType",
       "propertyType",
       "suitableFor",
+      "capacity",
       "address",
       "landmark",
       "city",
@@ -234,6 +245,26 @@ export const updateHouse = async (req, res) => {
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
         updates[field] = req.body[field];
+      }
+    }
+
+    if (updates.capacity !== undefined || updates.suitableFor !== undefined) {
+      const targetSuitability = String(updates.suitableFor ?? "").toLowerCase();
+      if (updates.capacity !== undefined) {
+        const numericCapacity = Math.floor(Number(updates.capacity));
+        if (!Number.isFinite(numericCapacity) || numericCapacity < 1) {
+          return res.status(400).json({
+            success: false,
+            message: "Capacity must be a positive integer (at least 1).",
+          });
+        }
+        updates.capacity = numericCapacity;
+      } else if (
+        targetSuitability &&
+        !targetSuitability.includes("shared") &&
+        !targetSuitability.includes("group living")
+      ) {
+        updates.capacity = 1;
       }
     }
 

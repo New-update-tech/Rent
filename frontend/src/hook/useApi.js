@@ -2,7 +2,7 @@ import axios from "axios";
 import { useAuth } from "@clerk/clerk-react";
 import { useMemo } from "react";
 
-const API_URL = "https://rentapp-api-vxdq.onrender.com";
+export const API_URL = "https://rentapp-api-vxdq.onrender.com";
 
 const useApi = () => {
   const { getToken, isSignedIn, isLoaded } = useAuth();

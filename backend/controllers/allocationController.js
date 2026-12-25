@@ -5,14 +5,32 @@ import Allocation from "../models/Allocation.js";
 import { createNotification } from "../services/notificationService.js";
 
 // Identify houses that allow multiple active tenants
+const isSharedGroupLiving = (house) => {
+  const suitability = String(house.suitableFor || "")
+    .trim()
+    .toLowerCase();
+
+  return suitability.includes("shared") || suitability.includes("group living");
+};
+
 const allowsMultipleTenants = (house) => {
   const suitability = String(house.suitableFor || "")
     .trim()
     .toLowerCase();
 
   return (
-    suitability.includes("bachelor") || suitability.includes("bachelorette")
+    suitability.includes("bachelor") ||
+    suitability.includes("bachelorette") ||
+    isSharedGroupLiving(house)
   );
+};
+
+const getEffectiveCapacity = (house) => {
+  if (!allowsMultipleTenants(house)) return 1;
+  const parsed = Math.floor(Number(house.capacity));
+  if (Number.isFinite(parsed) && parsed >= 1) return parsed;
+  // Backward compatibility: bachelor/bachelorette without explicit capacity stay open
+  return isSharedGroupLiving(house) ? 1 : null;
 };
 
 /* ----------------------------------
@@ -148,20 +166,36 @@ export const addAllocation = async (req, res) => {
     }
 
     // Regular houses allow only one active allocation.
-    // Bachelor/Bachelorette houses allow multiple active allocations.
+    // Bachelor/Bachelorette/Shared houses allow multiple active allocations up to capacity.
     const sharedHouse = allowsMultipleTenants(house);
+    const maxCapacity = getEffectiveCapacity(house);
 
     if (!sharedHouse) {
       const alreadyAllocated = await Allocation.findOne({
         houseId: house._id,
         userId,
         status: "Active",
+        isDeleted: { $ne: true },
       });
 
       if (alreadyAllocated) {
         return res.status(400).json({
           success: false,
           message: "This regular house already has an active tenant.",
+        });
+      }
+    } else if (maxCapacity !== null) {
+      const activeCount = await Allocation.countDocuments({
+        houseId: house._id,
+        userId,
+        status: "Active",
+        isDeleted: { $ne: true },
+      });
+
+      if (activeCount >= maxCapacity) {
+        return res.status(400).json({
+          success: false,
+          message: `This shared property has reached its maximum capacity of ${maxCapacity}.`,
         });
       }
     }
@@ -622,14 +656,18 @@ export const getHousesWithStatus = async (req, res) => {
         }).select("tenantId tenantName");
 
         const sharedHouse = allowsMultipleTenants(house);
+        const maxCapacity = getEffectiveCapacity(house);
         const activeTenantCount = activeAllocations.length;
+        const vacantSlots =
+          maxCapacity !== null ? Math.max(0, maxCapacity - activeTenantCount) : null;
+        const isFull = maxCapacity !== null && activeTenantCount >= maxCapacity;
 
         let status = "vacant";
 
         if (house.allocationClosed === true) {
           status = "closed";
         } else if (sharedHouse && activeTenantCount > 0) {
-          status = "partially-occupied";
+          status = isFull ? "occupied" : "partially-occupied";
         } else if (activeTenantCount > 0) {
           status = "occupied";
         }
@@ -638,6 +676,10 @@ export const getHousesWithStatus = async (req, res) => {
           ...house.toObject(),
           status,
           allowsMultipleTenants: sharedHouse,
+          capacity: maxCapacity,
+          occupiedSlots: activeTenantCount,
+          vacantSlots,
+          isFull,
           allocationClosed: house.allocationClosed === true,
           activeTenantCount,
           tenantNames: activeAllocations.map(

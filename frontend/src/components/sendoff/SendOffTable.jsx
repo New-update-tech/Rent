@@ -125,6 +125,7 @@ Status: ${item.status}
               "Date",
               "Expense Paid By",
               "Advance",
+              "Tenant Exp.",
               "Rent Balance",
               "Deductions",
               "Tenant Payable",
@@ -158,6 +159,10 @@ Status: ${item.status}
               <td className="border px-4 py-2">{item.expensePaidBy}</td>
 
               <td className="border px-4 py-2">₹{item.advance ?? 0}</td>
+
+              <td className="border px-4 py-2 text-blue-600">
+                ₹{item.tenantPaidExpense ?? 0}
+              </td>
 
               <td className="border px-4 py-2">
                 ₹{item.pendingDues ?? item.rentBalance ?? 0}
