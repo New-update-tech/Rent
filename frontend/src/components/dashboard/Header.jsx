@@ -17,7 +17,7 @@ const Header = ({ title, showBack = false, backTo }) => {
   };
 
   return (
-    <div className="bg-white backdrop-blur-xl border-b border-white/20 px-8 py-6 w-full flex items-center justify-between sticky top-0 z-10">
+    <div className="bg-white backdrop-blur-xl border-b border-white/20 pl-14 pr-4 md:px-8 py-4 md:py-6 w-full flex items-center justify-between sticky top-0 z-10">
       <div className="flex items-center gap-4">
         {showBack && (
           <button

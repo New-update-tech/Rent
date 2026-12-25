@@ -35,6 +35,9 @@ const SendOffKeyPage = (text) => {
     }).format(amount);
 
   const [allocations, setAllocations] = useState([]);
+  const [deductions, setDeductions] = useState([
+    { label: "Drainage", amount: "" },
+  ]);
   const [form, setForm] = useState({
     allocationId: "",
     tenantId: "",
@@ -50,15 +53,34 @@ const SendOffKeyPage = (text) => {
   });
 
   const advance = Number(form.advanceGiven || 0);
-  const rentBalance = Number(form.rentBalance || 0);
-  const drainage = Number(form.drainage || 0);
+  const pendingDues = Number(form.rentBalance || 0);
+  const rentBalance = pendingDues;
+  const totalDeductions = deductions.reduce(
+    (sum, row) => sum + (Number(row.amount) || 0),
+    0,
+  );
+  const drainage = totalDeductions;
 
-  // tenant payable
-  const tenantPayable = rentBalance + drainage;
+  // tenant payable & final refund
+  const tenantPayable = pendingDues + totalDeductions;
+  const finalRefund = advance - totalDeductions - pendingDues;
+  const tenantCollectible = finalRefund;
 
-  // remaining amount
-  //const tenantCollectible = Math.max(advance - tenantPayable, 0);
-  const tenantCollectible = advance - tenantPayable;
+  const handleDeductionChange = (index, field, value) => {
+    setDeductions((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
+    );
+  };
+
+  const addDeductionRow = () => {
+    setDeductions((prev) => [...prev, { label: "", amount: "" }]);
+  };
+
+  const removeDeductionRow = (index) => {
+    setDeductions((prev) =>
+      prev.length <= 1 ? [{ label: "", amount: "" }] : prev.filter((_, i) => i !== index),
+    );
+  };
 
   const data = [
     [
@@ -281,6 +303,18 @@ Status: ${item.status}`,
 
     try {
       console.log("Submitted");
+      const cleanedDeductions = deductions
+        .map((row) => ({
+          label: String(row.label || "").trim(),
+          amount: Number(row.amount || 0),
+        }))
+        .filter((row) => row.label || row.amount > 0);
+
+      if (cleanedDeductions.some((row) => !Number.isFinite(row.amount) || row.amount < 0)) {
+        toast.error("Each deduction amount must be a valid non-negative number");
+        return;
+      }
+
       const payload = {
         tenantId: form.tenantId,
         tenantName: form.tenantName,
@@ -290,7 +324,11 @@ Status: ${item.status}`,
         expensePaidBy: form.expensePaidBy,
         advance,
         rentBalance,
-        drainage,
+        drainage: totalDeductions,
+        deductions: cleanedDeductions,
+        totalDeductions,
+        pendingDues,
+        finalRefund,
         expenseNote: form.expenseNote,
         tenantPayable,
         tenantCollectible,
@@ -302,6 +340,7 @@ Status: ${item.status}`,
 
       toast.success("Send off saved");
       setForm({
+        allocationId: "",
         tenantId: "",
         tenantName: "",
         vacantHouseNumber: "",
@@ -310,7 +349,9 @@ Status: ${item.status}`,
         rentBalance: "",
         drainage: "",
         expensePaidBy: "",
+        expenseNote: "",
       });
+      setDeductions([{ label: "Drainage", amount: "" }]);
 
       setHandoverDate(new Date());
     } catch (error) {
@@ -324,10 +365,10 @@ Status: ${item.status}`,
   return (
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
-      <div className="flex-1 flex flex-col ml-64">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
         <Header title="Sendoff key handover" showBack={true} />
-        <div className="  mx-auto pl-6 pt-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
-          <div className="grid grid-cols-2 gap-6">
+        <div className="mx-auto p-4 md:p-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <DropDown
               label="Tenant Name"
               options={allocations.map((item) => ({
@@ -405,19 +446,17 @@ Status: ${item.status}`,
                 readOnly: true,
               },
               {
-                label: "Rent balance",
+                label: "Pending Dues (Rent Balance)",
                 key: "rentBalance",
-                readOnly: true,
-              },
-              {
-                label: "Drainage",
-                key: "drainage",
+                readOnly: false,
               },
             ].map((field, index) => (
               <div key={`${field.key}-${index}`} className="flex flex-col m-2">
                 <label className="text-sm text-gray-600">{field.label}</label>
 
                 <input
+                  type={field.readOnly ? "text" : "number"}
+                  min={field.readOnly ? undefined : "0"}
                   value={form[field.key] || ""}
                   readOnly={field.readOnly || false}
                   onChange={(e) =>
@@ -433,6 +472,84 @@ Status: ${item.status}`,
                 />
               </div>
             ))}
+
+            <div className="md:col-span-2 rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-sm font-semibold text-gray-700">
+                  Deductions
+                </label>
+                <button
+                  type="button"
+                  onClick={addDeductionRow}
+                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                >
+                  + Add Deduction
+                </button>
+              </div>
+
+              {deductions.map((row, index) => (
+                <div
+                  key={index}
+                  className="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center"
+                >
+                  <input
+                    type="text"
+                    placeholder="Deduction label (e.g., Drainage, Painting)"
+                    value={row.label}
+                    onChange={(e) =>
+                      handleDeductionChange(index, "label", e.target.value)
+                    }
+                    className="flex-1 min-w-0 w-full border rounded-lg bg-white p-2.5 text-sm"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Amount"
+                    value={row.amount}
+                    onChange={(e) =>
+                      handleDeductionChange(index, "amount", e.target.value)
+                    }
+                    className="w-full sm:w-40 border rounded-lg bg-white p-2.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeDeductionRow(index)}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-100"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t text-sm">
+                <div className="rounded-lg bg-white p-2.5 border">
+                  <p className="text-xs text-gray-500">Advance</p>
+                  <p className="font-semibold">{formatCurrency(advance)}</p>
+                </div>
+                <div className="rounded-lg bg-white p-2.5 border">
+                  <p className="text-xs text-gray-500">Total Deductions</p>
+                  <p className="font-semibold text-red-600">
+                    {formatCurrency(totalDeductions)}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2.5 border">
+                  <p className="text-xs text-gray-500">Pending Dues</p>
+                  <p className="font-semibold text-orange-600">
+                    {formatCurrency(pendingDues)}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2.5 border">
+                  <p className="text-xs text-gray-500">Final Refund</p>
+                  <p
+                    className={`font-bold ${
+                      finalRefund >= 0 ? "text-green-600" : "text-red-600"
+                    }`}
+                  >
+                    {formatCurrency(finalRefund)}
+                  </p>
+                </div>
+              </div>
+            </div>
             <div>
               <label className="text-sm text-gray-600">Expense Notes</label>
 
@@ -462,20 +579,23 @@ Status: ${item.status}`,
             />
           </div>
 
-          <div className="flex gap-4 right-15 bottom-50 absolute  ">
-            <div
+          <div className="flex justify-end gap-3 mt-4">
+            <button
+              type="button"
               onClick={handleDownloadOptions}
-              className=" border-blue-400 border-2 p-2 rounded-sm hover:bg-gray-100"
+              title="Download"
+              className="border-blue-400 border-2 p-2 rounded-sm hover:bg-gray-100"
             >
               <MdOutlineFileDownload color="#2696E7" size={16} />
-            </div>
-            <div className="border-2 border-blue-400 p-2 rounded-sm hover:bg-gray-100">
-              <FaRegShareSquare
-                color="#2696E7"
-                size={14}
-                onClick={handleShare}
-              />
-            </div>
+            </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              title="Share"
+              className="border-2 border-blue-400 p-2 rounded-sm hover:bg-gray-100"
+            >
+              <FaRegShareSquare color="#2696E7" size={14} />
+            </button>
           </div>
 
           {/* Table */}
@@ -483,7 +603,7 @@ Status: ${item.status}`,
             <SendOffTable sendOffs={sendOffs} fetchSendOffs={fetchSendOffs} />
           </div>
 
-          <div className="flex gap-3 justify-end mb-2">
+          <div className="flex flex-wrap gap-3 justify-end mb-2">
             <Button
               text={loading ? "Saving..." : "Submit"}
               onClick={handleSubmit}

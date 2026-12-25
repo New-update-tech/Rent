@@ -126,8 +126,9 @@ Status: ${item.status}
               "Expense Paid By",
               "Advance",
               "Rent Balance",
+              "Deductions",
               "Tenant Payable",
-              "Tenant Collectible",
+              "Final Refund",
               "Status",
               "Download",
               "Share",
@@ -156,27 +157,48 @@ Status: ${item.status}
 
               <td className="border px-4 py-2">{item.expensePaidBy}</td>
 
-              <td className="border px-4 py-2">₹{item.advance}</td>
+              <td className="border px-4 py-2">₹{item.advance ?? 0}</td>
 
-              <td className="border px-4 py-2">₹{item.rentBalance}</td>
+              <td className="border px-4 py-2">
+                ₹{item.pendingDues ?? item.rentBalance ?? 0}
+              </td>
 
-              <td className="border px-4 py-2">₹{item.tenantPayable}</td>
+              <td className="border px-4 py-2 text-left whitespace-nowrap">
+                {Array.isArray(item.deductions) && item.deductions.length > 0 ? (
+                  <div className="text-xs space-y-0.5">
+                    {item.deductions.map((row, idx) => (
+                      <div key={idx}>
+                        {row.label}: ₹{row.amount ?? 0}
+                      </div>
+                    ))}
+                    <div className="font-semibold border-t pt-0.5">
+                      Total: ₹{item.totalDeductions ?? 0}
+                    </div>
+                  </div>
+                ) : (
+                  <span>₹{item.drainage ?? 0}</span>
+                )}
+              </td>
 
-              <td className="border px-4 py-2">₹{item.tenantCollectible}</td>
+              <td className="border px-4 py-2">₹{item.tenantPayable ?? 0}</td>
+
+              <td className="border px-4 py-2 font-semibold">
+                ₹{item.finalRefund ?? item.tenantCollectible ?? 0}
+              </td>
 
               <td className="border px-4 py-2">
                 <span
                   className={`px-2 py-1 rounded text-sm ${
-                    item.tenantCollectible > 0
+                    (item.finalRefund ?? item.tenantCollectible ?? 0) > 0
                       ? "bg-green-100 text-green-700"
-                      : item.tenantCollectible < 0
+                      : (item.finalRefund ?? item.tenantCollectible ?? 0) < 0
                         ? "bg-red-100 text-red-700"
                         : "bg-yellow-100 text-yellow-700"
                   }`}
                 >
-                  {item.tenantCollectible > 0
+                  {(item.finalRefund ?? item.tenantCollectible ?? 0) > 0
                     ? "Refund Pending"
-                    : item.tenantCollectible < 0
+                    : (item.finalRefund ?? item.tenantCollectible ?? 0) < 0
                       ? "Tenant Due"
                       : "Settled"}
                 </span>

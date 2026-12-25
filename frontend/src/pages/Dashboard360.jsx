@@ -109,6 +109,114 @@ const getStatus = (tenant, allocation) => {
   };
 };
 
+const isInCurrentMonth = (dateValue) => {
+  if (!dateValue) return false;
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return false;
+  const now = new Date();
+  return (
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear()
+  );
+};
+
+const getPaymentCardTheme = (paymentState) => {
+  if (paymentState === "paid") {
+    return {
+      key: "paid",
+      label: "Paid (Rent & Maintenance)",
+      cardClass: "bg-green-50 border-green-400",
+      badgeClass: "bg-green-600 text-white",
+    };
+  }
+  if (paymentState === "partial") {
+    return {
+      key: "partial",
+      label: "Partial / Pending",
+      cardClass: "bg-yellow-50 border-yellow-400",
+      badgeClass: "bg-yellow-500 text-white",
+    };
+  }
+  if (paymentState === "unpaid") {
+    return {
+      key: "unpaid",
+      label: "Unpaid",
+      cardClass: "bg-red-50 border-red-400",
+      badgeClass: "bg-red-600 text-white",
+    };
+  }
+  return {
+    key: "none",
+    label: "Not Allocated",
+    cardClass: "bg-white border-gray-200",
+    badgeClass: "bg-gray-200 text-gray-700",
+  };
+};
+
+const resolveMonthlyPaymentState = ({
+  hasAllocation,
+  rentPayment,
+  maintenanceItems = [],
+}) => {
+  if (!hasAllocation && !rentPayment && maintenanceItems.length === 0) {
+    return getPaymentCardTheme("none");
+  }
+
+  let rentState = "none";
+  if (rentPayment) {
+    const rawStatus = String(rentPayment.status || "")
+      .trim()
+      .toLowerCase();
+    const paidAmount = Number(rentPayment.paidAmount || 0);
+    const dueAmount = Number(rentPayment.dueAmount ?? 0);
+
+    if (rawStatus === "paid" || (paidAmount > 0 && dueAmount === 0)) {
+      rentState = "paid";
+    } else if (rawStatus === "partial") {
+      rentState = "partial";
+    } else if (rawStatus === "overdue") {
+      rentState = "unpaid";
+    } else if (paidAmount > 0 && dueAmount > 0) {
+      rentState = "partial";
+    } else {
+      rentState = "unpaid";
+    }
+  } else if (hasAllocation) {
+    rentState = "unpaid";
+  }
+
+  let maintenanceState = "none";
+  if (maintenanceItems.length > 0) {
+    const paidCount = maintenanceItems.filter(
+      (item) =>
+        String(item.status || "")
+          .trim()
+          .toLowerCase() === "paid",
+    ).length;
+
+    if (paidCount === maintenanceItems.length) {
+      maintenanceState = "paid";
+    } else if (paidCount > 0) {
+      maintenanceState = "partial";
+    } else {
+      maintenanceState = "unpaid";
+    }
+  }
+
+  const activeStates = [rentState, maintenanceState].filter(
+    (state) => state !== "none",
+  );
+
+  if (activeStates.length === 0) return getPaymentCardTheme("none");
+  if (activeStates.every((state) => state === "paid")) {
+    return getPaymentCardTheme("paid");
+  }
+  if (activeStates.every((state) => state === "unpaid")) {
+    return getPaymentCardTheme("unpaid");
+  }
+  return getPaymentCardTheme("partial");
+};
+
 const Dashboard360 = () => {
   const api = useApi();
   const navigate = useNavigate();
@@ -117,6 +225,8 @@ const Dashboard360 = () => {
   const [tenants, setTenants] = useState([]);
   const [allocations, setAllocations] = useState([]);
   const [houses, setHouses] = useState([]);
+  const [rentPayments, setRentPayments] = useState([]);
+  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -144,11 +254,19 @@ const Dashboard360 = () => {
         api.get("/api/tenant/list"),
         api.get("/api/allocation/all"),
         api.get("/api/allocation/houses-status"),
+        api.get("/api/rent-payment"),
+        api.get("/api/sendoff/all"),
       ]);
 
       if (cancelled) return;
 
-      const [tenantResult, allocationResult, houseResult] = results;
+      const [
+        tenantResult,
+        allocationResult,
+        houseResult,
+        rentPaymentResult,
+        maintenanceResult,
+      ] = results;
 
       const failedLabels = [];
 
@@ -176,6 +294,26 @@ const Dashboard360 = () => {
         failedLabels.push("houses");
       }
 
+      if (rentPaymentResult.status === "fulfilled") {
+        setRentPayments(getArray(rentPaymentResult.value));
+      } else {
+        console.error(
+          "Dashboard 360 rent payments fetch failed:",
+          rentPaymentResult.reason,
+        );
+        failedLabels.push("rent payments");
+      }
+
+      if (maintenanceResult.status === "fulfilled") {
+        setMaintenanceRecords(getArray(maintenanceResult.value));
+      } else {
+        console.error(
+          "Dashboard 360 maintenance fetch failed:",
+          maintenanceResult.reason,
+        );
+        failedLabels.push("maintenance");
+      }
+
       if (failedLabels.length > 0) {
         setError(
           `Unable to load some Dashboard 360 data (${failedLabels.join(", ")}). Please try again.`,
@@ -194,6 +332,56 @@ const Dashboard360 = () => {
 
   const tenantCards = useMemo(() => {
     const matchedAllocationIds = new Set();
+    const currentMonthMaintenance = maintenanceRecords.filter((item) =>
+      isInCurrentMonth(item.handoverDate || item.createdAt),
+    );
+
+    const findMonthlySignals = (tenant, allocation, houseNumber) => {
+      const allocationId = getId(allocation?._id ?? allocation?.id);
+      const tenantId = getId(tenant?._id ?? tenant?.id ?? allocation?.tenantId);
+      const normName = String(
+        tenant?.tenantName || tenant?.name || allocation?.tenantName || "",
+      )
+        .trim()
+        .toLowerCase();
+      const normHouse = String(houseNumber || "").trim().toLowerCase();
+
+      const rentPayment = rentPayments.find((payment) => {
+        const payAllocId = getId(payment.allocationId);
+        if (allocationId && payAllocId && payAllocId === allocationId) {
+          return true;
+        }
+        const payTenantId = getId(payment.tenantId);
+        if (tenantId && payTenantId && payTenantId === tenantId) {
+          return true;
+        }
+        return (
+          normName &&
+          String(payment.tenantName || "")
+            .trim()
+            .toLowerCase() === normName
+        );
+      });
+
+      const maintenanceItems = currentMonthMaintenance.filter((item) => {
+        const itemTenantId = getId(item.tenantId);
+        if (tenantId && itemTenantId && itemTenantId === tenantId) return true;
+        const itemHouse = String(item.houseNumber || "").trim().toLowerCase();
+        if (normHouse && itemHouse && itemHouse === normHouse) return true;
+        return (
+          normName &&
+          String(item.tenantName || "")
+            .trim()
+            .toLowerCase() === normName
+        );
+      });
+
+      return resolveMonthlyPaymentState({
+        hasAllocation: allocation?.status === "Active",
+        rentPayment,
+        maintenanceItems,
+      });
+    };
 
     const cardsFromTenants = tenants.map((tenant) => {
       const allocation = allocations.find((item) => {
@@ -269,6 +457,11 @@ const Dashboard360 = () => {
           null,
         date: getRecordDate(tenant, allocation),
         status: getStatus(tenant, allocation),
+        paymentTheme: findMonthlySignals(
+          tenant,
+          allocation,
+          propertyRecord.houseNumber,
+        ),
         id: getId(tenant._id ?? tenant.id),
       };
     });
@@ -317,12 +510,17 @@ const Dashboard360 = () => {
             null,
           date: getRecordDate(null, allocation),
           status: getStatus(null, allocation),
+          paymentTheme: findMonthlySignals(
+            null,
+            allocation,
+            propertyRecord.houseNumber,
+          ),
           id: getId(allocation.tenantId) || "",
         };
       });
 
     return [...cardsFromTenants, ...manualAllocationCards];
-  }, [tenants, allocations, houses]);
+  }, [tenants, allocations, houses, rentPayments, maintenanceRecords]);
 
   const states = useMemo(
     () =>
@@ -449,7 +647,7 @@ const Dashboard360 = () => {
     <div className="flex min-h-screen bg-[#F3F2F9]">
       <Sidebar />
 
-      <div className="ml-64 flex min-w-0 flex-1 flex-col">
+      <div className="ml-0 md:ml-64 flex min-w-0 flex-1 flex-col">
         <Header title="Dashboard 360" showBack />
 
         <main className="space-y-5 p-4 md:p-6">
@@ -590,10 +788,26 @@ const Dashboard360 = () => {
           ) : (
             <>
               <section>
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-gray-800">
-                    Tenant Details
-                  </h2>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-lg font-bold text-gray-800">
+                      Tenant Details
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-green-400 bg-green-50 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-green-600" />
+                        Both Paid
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400 bg-yellow-50 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-yellow-500" />
+                        Partial / Pending
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400 bg-red-50 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-red-600" />
+                        Unpaid
+                      </span>
+                    </div>
+                  </div>
                   <span className="text-sm text-gray-500">
                     {filteredCards.length} result(s)
                   </span>
@@ -608,9 +822,10 @@ const Dashboard360 = () => {
                     {filteredCards.map((card, index) => (
                       <article
                         key={card.id || `${card.name}-${index}`}
-                        className="overflow-hidden rounded-2xl border border-gray-100
-                          bg-white shadow-sm transition hover:-translate-y-1
-                          hover:shadow-md"
+                        className={`overflow-hidden rounded-2xl border-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md ${
+                          card.paymentTheme?.cardClass ||
+                          "bg-white border-gray-200"
+                        }`}
                       >
                         <div className="flex items-center gap-3 p-4">
                           {card.photo ? (
@@ -636,30 +851,30 @@ const Dashboard360 = () => {
                             <h3 className="truncate font-bold text-gray-800">
                               {card.name}
                             </h3>
-                            <p className="truncate text-sm text-gray-500">
+                            <p className="truncate text-sm text-gray-600">
                               {card.phone || "No phone number"}
                             </p>
                           </div>
 
                           <span
                             className={`shrink-0 rounded-full px-3 py-1 text-xs
-                              font-semibold ${card.status.className}`}
+                              font-semibold ${card.paymentTheme?.badgeClass || card.status.className}`}
                           >
-                            {card.status.label}
+                            {card.paymentTheme?.label || card.status.label}
                           </span>
                         </div>
 
                         <div className="space-y-3 px-4 pb-4">
-                          <div className="rounded-lg bg-gray-50 p-3">
+                          <div className="rounded-lg bg-white/80 p-3">
                             <p className="text-xs text-gray-500">Property</p>
                             <p className="font-semibold text-gray-800">
                               {card.propertyName}
                             </p>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-gray-600">
                               {card.location}
                             </p>
                             {card.district && (
-                              <p className="text-sm text-gray-500">
+                              <p className="text-sm text-gray-600">
                                 {card.district}
                                 {card.state ? `, ${card.state}` : ""}
                               </p>
@@ -667,7 +882,7 @@ const Dashboard360 = () => {
                           </div>
 
                           <div className="grid grid-cols-2 gap-3">
-                            <div className="rounded-lg border border-gray-100 p-3">
+                            <div className="rounded-lg border border-gray-200/80 bg-white/80 p-3">
                               <p className="text-xs text-gray-500">
                                 Monthly rent
                               </p>
@@ -678,7 +893,7 @@ const Dashboard360 = () => {
                               </p>
                             </div>
 
-                            <div className="rounded-lg border border-gray-100 p-3">
+                            <div className="rounded-lg border border-gray-200/80 bg-white/80 p-3">
                               <p className="text-xs text-gray-500">
                                 Maintenance
                               </p>
@@ -696,12 +911,14 @@ const Dashboard360 = () => {
                               card.id && navigate(`/tenant-summary/${card.id}`)
                             }
                             disabled={!card.id}
-                            className="w-full rounded-lg bg-blue-50 px-4 py-2
-                              text-sm font-semibold text-blue-700
-                              hover:bg-blue-100 disabled:cursor-not-allowed
-                              disabled:opacity-50"
+                            className="w-full rounded-lg bg-white/90 px-4 py-2
+                              text-sm font-semibold text-blue-700 border border-blue-200
+                              hover:bg-blue-50 disabled:cursor-not-allowed
+                              disabled:opacity-60"
                           >
-                            View Tenant Details
+                            {card.id
+                              ? "View Tenant Details"
+                              : "Manual Allocation"}
                           </button>
                         </div>
                       </article>

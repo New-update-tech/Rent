@@ -84,7 +84,7 @@ const Dashboard = () => {
         <Sidebar />
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col ml-64">
+        <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
           <Header title="Dashboard" />
 
           <TopBar

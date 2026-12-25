@@ -15,7 +15,7 @@ const RentPaymentPage = () => {
     <div className="flex h-screen bg-[#F3F2F9]">
       <Sidebar />
 
-      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-64">
+      <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
         <Header title="Rent Payment Status" showBack={true} />
 
         <div className="space-y-6 p-6">

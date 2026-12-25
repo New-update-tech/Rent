@@ -27,6 +27,31 @@ const sendOffSchema = new mongoose.Schema(
 
     drainage: Number,
 
+    deductions: {
+      type: [
+        {
+          label: { type: String, trim: true, default: "" },
+          amount: { type: Number, default: 0, min: 0 },
+        },
+      ],
+      default: [],
+    },
+
+    totalDeductions: {
+      type: Number,
+      default: 0,
+    },
+
+    pendingDues: {
+      type: Number,
+      default: 0,
+    },
+
+    finalRefund: {
+      type: Number,
+      default: 0,
+    },
+
     expenseNote: {
       type: String,
     },
