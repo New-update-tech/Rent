@@ -217,7 +217,7 @@ const TenantSummaryTable = () => {
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{tenant.tenantName}</p>
                     <p className="text-xs text-gray-500 truncate">
-                      {tenant.phone || "-"} · House {tenant.houseNumber || "-"}
+                      {tenant.phone || "-"} · Property {tenant.houseNumber || "-"}
                     </p>
                   </div>
                 </div>
@@ -301,7 +301,7 @@ const TenantSummaryTable = () => {
           <thead className="bg-gray-100">
             <tr>
               <th className="border p-3 text-left">Tenant Details</th>
-              <th className="border p-3">House No</th>
+              <th className="border p-3">Property No</th>
               <th className="border p-3">Monthly Rent</th>
               <th className="border p-3">Occupied Date</th>
               <th className="border p-3">Vacated Date</th>

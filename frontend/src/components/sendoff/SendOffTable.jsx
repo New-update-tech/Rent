@@ -47,7 +47,7 @@ const SendOffTable = ({ sendOffs = [], fetchSendOffs, onSettled }) => {
 
   const handleDownloadOptions = async (item) => {
     const result = await Swal.fire({
-      title: "Download Send-Off Summary",
+      title: "Download Tenant Exit Summary",
       text: "Choose format",
       showDenyButton: true,
       showCancelButton: true,
@@ -68,14 +68,14 @@ const SendOffTable = ({ sendOffs = [], fetchSendOffs, onSettled }) => {
   const downloadPDF = (item) => {
     const doc = new jsPDF();
     const statusInfo = getDisplayStatus(item);
-    doc.text("Send-Off Settlement Details", 14, 15);
+    doc.text("Tenant Exit Settlement Details", 14, 15);
 
     autoTable(doc, {
       startY: 25,
       head: [["Field", "Value"]],
       body: [
         ["Tenant", item.tenantName || "-"],
-        ["House No", item.houseNumber || "-"],
+        ["Property No", item.houseNumber || "-"],
         ["Location", item.houseLocation || "-"],
         [
           "Handover Date",
@@ -99,7 +99,7 @@ const SendOffTable = ({ sendOffs = [], fetchSendOffs, onSettled }) => {
     const statusInfo = getDisplayStatus(item);
     const row = {
       Tenant: item.tenantName || "",
-      "House No": item.houseNumber || "",
+      "Property No": item.houseNumber || "",
       Location: item.houseLocation || "",
       Date: item.handoverDate
         ? new Date(item.handoverDate).toLocaleDateString("en-GB")
@@ -139,10 +139,10 @@ Status: ${statusInfo.label}
 
   const handleShare = (item) => {
     const statusInfo = getDisplayStatus(item);
-    const text = `Send Off Details
+    const text = `Tenant Exit Details
 
 Tenant: ${item.tenantName || "-"}
-House: ${item.houseNumber || "-"}
+Property: ${item.houseNumber || "-"}
 Advance: ₹${item.advance ?? 0}
 Pending Rent: ₹${item.pendingDues ?? item.rentBalance ?? 0}
 Deductions: ₹${item.totalDeductions ?? item.drainage ?? 0}
@@ -158,14 +158,14 @@ Status: ${statusInfo.label}`;
       title: "Pay / Settle Refund?",
       html: `<div style="text-align:left;font-size:14px;line-height:1.6">
         <p><strong>Tenant:</strong> ${item.tenantName || "-"}</p>
-        <p><strong>House:</strong> ${item.houseNumber || "-"}</p>
+        <p><strong>Property:</strong> ${item.houseNumber || "-"}</p>
         <p><strong>Settlement Amount:</strong> ₹${finalAmount.toLocaleString("en-IN")}</p>
         <p style="margin-top:8px;color:#4b5563">Confirming will automatically:</p>
         <ul style="margin-left:18px;color:#4b5563;list-style:disc">
           <li>Mark this refund as <strong>Settled</strong></li>
           <li>Mark the Tenant as <strong>Inactive / Vacated</strong> (view-only)</li>
           <li>Mark the Allocation as <strong>Inactive / Vacated</strong></li>
-          <li>Switch House ${item.houseNumber || ""} to <strong>Ready to Occupy</strong></li>
+          <li>Switch Property ${item.houseNumber || ""} to <strong>Ready to Occupy</strong></li>
         </ul>
       </div>`,
       icon: "question",
@@ -218,7 +218,7 @@ Status: ${statusInfo.label}`;
       <div className="space-y-3 md:hidden">
         {rows.length === 0 ? (
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500">
-            No send-off records found.
+            No tenant exit records found.
           </div>
         ) : (
           rows.map((item) => {
@@ -329,7 +329,7 @@ Status: ${statusInfo.label}`;
             <tr>
               {[
                 "Name",
-                "House No",
+                "Property No",
                 "Location",
                 "Date",
                 "Expense Paid By",
@@ -359,7 +359,7 @@ Status: ${statusInfo.label}`;
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={16} className="py-8 text-gray-500">
-                  No send-off records found.
+                  No tenant exit records found.
                 </td>
               </tr>
             ) : (

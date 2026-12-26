@@ -146,14 +146,14 @@ const TenantProfile = () => {
         </div>
       </div>
 
-      {/* House Details */}
+      {/* Property Details */}
       <div className="bg-white rounded-2xl shadow-md p-6">
-        <h2 className="text-2xl font-semibold mb-6">🏠 House Details</h2>
+        <h2 className="text-2xl font-semibold mb-6">🏠 Property Details</h2>
 
         {house ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div>
-              <p className="text-gray-500">House Number</p>
+              <p className="text-gray-500">Property Number</p>
               <h3 className="font-semibold">{house.houseNumber}</h3>
             </div>
 
@@ -191,7 +191,7 @@ const TenantProfile = () => {
           <div className="text-center py-10">
             <div className="text-6xl mb-4">🏠</div>
 
-            <h3 className="text-xl font-semibold">No House Allocated</h3>
+            <h3 className="text-xl font-semibold">No Property Allocated</h3>
 
             <p className="text-gray-500 mt-2">
               This tenant has not been assigned a house yet.
@@ -383,7 +383,7 @@ const TenantProfile = () => {
                 🔑
               </div>
 
-              <h3 className="font-bold text-lg">House Allocated</h3>
+              <h3 className="font-bold text-lg">Property Allocated</h3>
 
               <p className="text-gray-500">
                 {new Date(allocation.keyHandoverDate).toLocaleDateString()}

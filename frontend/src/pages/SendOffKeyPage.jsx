@@ -287,7 +287,7 @@ Status: ${item.status}`,
   /* ---------------- SHARE ---------------- */
   const handleShare = () => {
     const text = `
-🏠 Send Off Details
+🏠 Tenant Exit Details
 
 👤 Tenant: ${form.tenantName}
 🏡 House: ${form.vacantHouseNumber}
@@ -370,10 +370,10 @@ Status: ${item.status}`,
       if (finalRefund === 0 && createdId) {
         await api.patch(`/api/sendoff/settle/${createdId}`);
         toast.success(
-          "Zero-balance send-off settled and statuses synced across all pages",
+          "Zero-balance tenant exit settled and statuses synced across all pages",
         );
       } else {
-        toast.success("Send-off settlement saved");
+        toast.success("Tenant exit settlement saved");
       }
 
       await fetchSendOffs();
@@ -408,7 +408,7 @@ Status: ${item.status}`,
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
-        <Header title="Sendoff key handover" showBack={true} />
+        <Header title="Tenant Exit" showBack={true} />
         <div className="mx-auto p-4 md:p-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <DropDown
@@ -557,7 +557,7 @@ Status: ${item.status}`,
             />
 
             <div>
-              <label className="text-sm text-gray-600">House Number</label>
+              <label className="text-sm text-gray-600">Property Number</label>
               <input
                 value={form.vacantHouseNumber || ""}
                 readOnly
@@ -566,7 +566,7 @@ Status: ${item.status}`,
             </div>
 
             <div>
-              <label className="text-sm text-gray-600">House Location</label>
+              <label className="text-sm text-gray-600">Property Location</label>
               <input
                 value={form.houseLocation}
                 readOnly
@@ -777,7 +777,7 @@ Status: ${item.status}`,
           {/* Table */}
           <div className="w-full my-8">
             <h3 className="text-base font-semibold text-gray-800 mb-3">
-              Send-Off & Refund Settlement Records
+              Tenant Exit & Refund Settlement Records
             </h3>
             <SendOffTable
               sendOffs={sendOffs}
@@ -797,7 +797,7 @@ Status: ${item.status}`,
               onClick={handleSubmit}
               className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 disabled:opacity-50 transition"
             >
-              {loading ? "Saving Settlement..." : "Save Send-Off Settlement"}
+              {loading ? "Saving Settlement..." : "Save Tenant Exit Settlement"}
             </button>
             <button
               type="button"

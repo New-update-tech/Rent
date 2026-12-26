@@ -157,7 +157,7 @@ const MonthlyRentSummary = () => {
 
           <div className="flex flex-col">
             <label className="text-xs text-gray-500 mb-1">
-              Search Tenant / House / EB No
+              Search Tenant / Property / EB No
             </label>
             <input
               type="text"
@@ -246,7 +246,7 @@ const MonthlyRentSummary = () => {
                         {row.tenantName}
                       </p>
                       <p className="text-xs text-gray-500 truncate">
-                        House {row.houseNumber || "-"} · EB:{" "}
+                        Property {row.houseNumber || "-"} · EB:{" "}
                         {row.ebNumber || "-"}
                       </p>
                     </div>
@@ -301,7 +301,7 @@ const MonthlyRentSummary = () => {
                 <thead className="bg-gray-100 border-b">
                   <tr>
                     <th className="p-3 text-left">Tenant Name</th>
-                    <th className="p-3 text-left">House Number</th>
+                    <th className="p-3 text-left">Property Number</th>
                     <th className="p-3 text-left">EB Number</th>
                     <th className="p-3 text-right">Monthly Rent</th>
                     <th className="p-3 text-right">Paid</th>

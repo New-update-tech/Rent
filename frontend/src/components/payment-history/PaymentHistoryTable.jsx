@@ -120,7 +120,7 @@ const PaymentHistoryTable = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="flex flex-col">
-            <label className="text-xs text-gray-500 mb-1">Search Tenant / House</label>
+            <label className="text-xs text-gray-500 mb-1">Search Tenant / Property</label>
             <input
               type="text"
               placeholder="Search..."
@@ -241,7 +241,7 @@ const PaymentHistoryTable = () => {
                         {row.tenantName}
                       </p>
                       <p className="text-xs text-gray-500 truncate">
-                        House {row.houseNumber || "-"} · {row.city || "-"}
+                        Property {row.houseNumber || "-"} · {row.city || "-"}
                       </p>
                     </div>
                     {getStatusBadge(row.status)}
@@ -312,7 +312,7 @@ const PaymentHistoryTable = () => {
                 <thead className="bg-gray-100 border-b">
                   <tr>
                     <th className="p-3 text-left">Tenant</th>
-                    <th className="p-3 text-left">House</th>
+                    <th className="p-3 text-left">Property</th>
                     <th className="p-3 text-center">Month</th>
                     <th className="p-3 text-center">Rent</th>
                     <th className="p-3 text-center">Paid</th>
@@ -410,7 +410,7 @@ const PaymentHistoryTable = () => {
                       {payment.tenantId?.tenantName || "-"}
                     </p>
                     <p className="text-xs text-gray-500">
-                      House {payment.houseId?.houseNumber || "-"} ·{" "}
+                      Property {payment.houseId?.houseNumber || "-"} ·{" "}
                       {new Date(payment.paymentDate).toLocaleDateString("en-GB")}
                     </p>
                   </div>
@@ -460,7 +460,7 @@ const PaymentHistoryTable = () => {
             <thead className="bg-gray-100 border-b">
               <tr>
                 <th className="p-3 text-left">Tenant</th>
-                <th className="p-3 text-left">House</th>
+                <th className="p-3 text-left">Property</th>
                 <th className="p-3 text-left">Amount</th>
                 <th className="p-3 text-left">Method</th>
                 <th className="p-3 text-left">Date</th>

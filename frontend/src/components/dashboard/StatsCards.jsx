@@ -13,7 +13,7 @@ const StatsCards = ({ filteredHouses = [] }) => {
 
   const stats = [
     {
-      label: "Total Units",
+      label: "Total Property",
       value: totalHouses,
     },
     {

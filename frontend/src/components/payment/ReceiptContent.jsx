@@ -92,7 +92,7 @@ const ReceiptContent = forwardRef(
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <p className="text-gray-500 text-xs">House No</p>
+                <p className="text-gray-500 text-xs">Property No</p>
                 <p className="font-semibold">{houseNumber}</p>
               </div>
 

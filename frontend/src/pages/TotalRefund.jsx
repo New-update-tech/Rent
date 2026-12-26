@@ -108,14 +108,14 @@ const TotalRefund = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
               <div>
                 <label className="block text-sm text-gray-600 mb-1">
-                  Sendoff Record
+                  Tenant Exit Record
                 </label>
                 <select
                   value={sendoffId}
                   onChange={(e) => setSendoffId(e.target.value)}
                   className="w-full border rounded-lg p-2.5 bg-white"
                 >
-                  <option value="">Select sendoff record</option>
+                  <option value="">Select tenant exit record</option>
                   {sendoffs.map((item) => (
                     <option key={item._id} value={item._id}>
                       {item.tenantName || "Tenant"} - House{" "}
@@ -153,7 +153,7 @@ const TotalRefund = () => {
             <div className="bg-white p-5 shadow rounded-2xl space-y-1">
               <h3 className="font-semibold mb-2">Latest Refund Summary</h3>
               <p>Tenant: {data.tenantName || "-"}</p>
-              <p>House No: {data.houseNumber || "-"}</p>
+              <p>Property No: {data.houseNumber || "-"}</p>
               <p>Advance: ₹{data.advanceAmount ?? 0}</p>
               <p>Pending Rent: ₹{data.pendingRent ?? 0}</p>
               <p>Maintenance: ₹{data.maintenanceCost ?? 0}</p>
@@ -170,7 +170,7 @@ const TotalRefund = () => {
               <thead className="bg-gray-100">
                 <tr>
                   <th className="border px-3 py-2">Tenant</th>
-                  <th className="border px-3 py-2">House No</th>
+                  <th className="border px-3 py-2">Property No</th>
                   <th className="border px-3 py-2">Advance</th>
                   <th className="border px-3 py-2">Pending Rent</th>
                   <th className="border px-3 py-2">Maintenance</th>

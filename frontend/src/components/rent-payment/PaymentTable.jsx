@@ -150,7 +150,7 @@ const PaymentTable = ({
                       {payment.tenantName}
                     </p>
                     <p className="text-xs text-gray-500 truncate">
-                      House {payment.houseNumber} · {payment.city || "-"}
+                      Property {payment.houseNumber} · {payment.city || "-"}
                     </p>
                   </div>
                   <div className="shrink-0 text-xs">
@@ -266,7 +266,7 @@ const PaymentTable = ({
           <thead className="border-b bg-gray-100">
             <tr>
               <th className="p-3 text-left">Tenant</th>
-              <th className="p-3 text-left">House</th>
+              <th className="p-3 text-left">Property</th>
               <th className="p-3 text-left">Area</th>
               <th className="p-3 text-center">Rent</th>
               <th className="p-3 text-center">Paid</th>

@@ -4,7 +4,7 @@ import { FiEdit, FiTrash2, FiSave, FiX } from "react-icons/fi";
 import useApi from "../../hook/useApi";
 
 const headers = [
-  "House No",
+  "Property No",
   "Location",
   "Date",
   "Expense",
@@ -48,6 +48,7 @@ const ExpenseList = () => {
   const [editForm, setEditForm] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   const [addingNew, setAddingNew] = useState(false);
 
@@ -558,94 +559,111 @@ const ExpenseList = () => {
         </div>
       </div>
 
-      {/* State, District, and House Location filters */}
-      <div className="mb-6 bg-white p-5 rounded-2xl shadow-lg">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="flex flex-col text-sm">
-            <label htmlFor="expense-filter-state" className="text-sm text-gray-600 mb-1">
-              State
-            </label>
-            <select
-              id="expense-filter-state"
-              value={form.state}
-              onChange={(e) =>
-                setForm({
-                  state: e.target.value,
-                  district: "",
-                  houseLocation: "",
-                })
-              }
-              className="w-full border rounded-lg px-3 py-2.5 bg-white"
-            >
-              <option value="">All</option>
-              {stateOptions.map((state) => (
-                <option key={state} value={state}>
-                  {state}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col text-sm">
-            <label htmlFor="expense-filter-district" className="text-sm text-gray-600 mb-1">
-              District
-            </label>
-            <select
-              id="expense-filter-district"
-              value={form.district}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  district: e.target.value,
-                  houseLocation: "",
-                }))
-              }
-              className="w-full border rounded-lg px-3 py-2.5 bg-white"
-            >
-              <option value="">All</option>
-              {districtOptions.map((district) => (
-                <option key={district} value={district}>
-                  {district}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col text-sm">
-            <label htmlFor="expense-filter-location" className="text-sm text-gray-600 mb-1">
-              House Location
-            </label>
-            <select
-              id="expense-filter-location"
-              value={form.houseLocation}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  houseLocation: e.target.value,
-                }))
-              }
-              className="w-full border rounded-lg px-3 py-2.5 bg-white"
-            >
-              <option value="">All</option>
-              {locationOptions.map((location) => (
-                <option key={location} value={location}>
-                  {location}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {hasActiveFilters && (
+      {/* Collapsible State, District, and Property Location filters */}
+      <div className="mb-6 bg-white p-4 sm:p-5 rounded-2xl shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() =>
-              setForm({ state: "", district: "", houseLocation: "" })
-            }
-            className="mt-3 text-sm text-blue-600 hover:underline"
+            onClick={() => setShowFilters((prev) => !prev)}
+            className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 transition"
           >
-            Show all expenses
+            <span>Filter</span>
+            {(form.state || form.district || form.houseLocation) && (
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+                {[form.state, form.district, form.houseLocation].filter(Boolean).length}
+              </span>
+            )}
           </button>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() =>
+                setForm({ state: "", district: "", houseLocation: "" })
+              }
+              className="text-sm text-blue-600 hover:underline"
+            >
+              Show all expenses
+            </button>
+          )}
+        </div>
+
+        {showFilters && (
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t pt-4">
+            <div className="flex flex-col text-sm">
+              <label htmlFor="expense-filter-state" className="text-sm text-gray-600 mb-1">
+                State
+              </label>
+              <select
+                id="expense-filter-state"
+                value={form.state}
+                onChange={(e) =>
+                  setForm({
+                    state: e.target.value,
+                    district: "",
+                    houseLocation: "",
+                  })
+                }
+                className="w-full border rounded-lg px-3 py-2.5 bg-white"
+              >
+                <option value="">All</option>
+                {stateOptions.map((state) => (
+                  <option key={state} value={state}>
+                    {state}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col text-sm">
+              <label htmlFor="expense-filter-district" className="text-sm text-gray-600 mb-1">
+                District
+              </label>
+              <select
+                id="expense-filter-district"
+                value={form.district}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    district: e.target.value,
+                    houseLocation: "",
+                  }))
+                }
+                className="w-full border rounded-lg px-3 py-2.5 bg-white"
+              >
+                <option value="">All</option>
+                {districtOptions.map((district) => (
+                  <option key={district} value={district}>
+                    {district}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col text-sm">
+              <label htmlFor="expense-filter-location" className="text-sm text-gray-600 mb-1">
+                Property Location
+              </label>
+              <select
+                id="expense-filter-location"
+                value={form.houseLocation}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    houseLocation: e.target.value,
+                  }))
+                }
+                className="w-full border rounded-lg px-3 py-2.5 bg-white"
+              >
+                <option value="">All</option>
+                {locationOptions.map((location) => (
+                  <option key={location} value={location}>
+                    {location}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         )}
       </div>
 

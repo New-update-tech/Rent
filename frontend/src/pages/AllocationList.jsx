@@ -122,7 +122,7 @@ const AllocationList = () => {
                           {item.tenantName || "-"}
                         </p>
                         <p className="text-xs text-gray-500">
-                          House {item.houseNumber || item.houseId?.houseNumber || "-"} ·{" "}
+                          Property {item.houseNumber || item.houseId?.houseNumber || "-"} ·{" "}
                           {item.houseLocation || "-"}
                         </p>
                       </div>
@@ -181,7 +181,7 @@ const AllocationList = () => {
                   <th className="border px-3 py-2">Vacated Date</th>
                   <th className="border px-3 py-2">Phone</th>
                   <th className="border px-3 py-2">Members</th>
-                  <th className="border px-3 py-2">House No</th>
+                  <th className="border px-3 py-2">Property No</th>
                   <th className="border px-3 py-2">Location</th>
                   <th className="border px-3 py-2">Rent</th>
                   <th className="border px-3 py-2">Advance</th>

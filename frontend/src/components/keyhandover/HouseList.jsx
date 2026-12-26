@@ -10,6 +10,13 @@ const HouseList = ({ setSelectedHouse }) => {
   const navigate = useNavigate();
   const [houses, setHouses] = useState([]);
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const hasPositiveMaintenance = (value) => {
+    if (value === null || value === undefined || value === "") return false;
+    const numeric = Number(String(value).replace(/,/g, "").trim());
+    return Number.isFinite(numeric) && numeric > 0;
+  };
 
   const [form, setForm] = useState({
     state: "",
@@ -86,56 +93,92 @@ const HouseList = ({ setSelectedHouse }) => {
   return (
     <>
       <div className="mx-auto p-4 sm:p-6 bg-white rounded-md w-full shadow-sm mt-4">
-        {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          <DropDown
-            label="State"
-            options={stateOptions}
-            value={form.state}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                state: val,
-                district: "",
-                city: "",
-                floor: "",
-              })
-            }
-          />
+        {/* Collapsible Filters */}
+        <div className="mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 transition"
+            >
+              <span>Filter</span>
+              {[form.state, form.district, form.city, form.floor].filter(Boolean).length > 0 && (
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+                  {[form.state, form.district, form.city, form.floor].filter(Boolean).length}
+                </span>
+              )}
+            </button>
+            {(form.state || form.district || form.city || form.floor) && (
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    state: "",
+                    district: "",
+                    city: "",
+                    floor: "",
+                  })
+                }
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
 
-          <DropDown
-            label="District"
-            options={districtOptions}
-            value={form.district}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                district: val,
-                city: "",
-                floor: "",
-              })
-            }
-          />
+          {showFilters && (
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <DropDown
+                label="State"
+                options={stateOptions}
+                value={form.state}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    state: val,
+                    district: "",
+                    city: "",
+                    floor: "",
+                  })
+                }
+              />
 
-          <DropDown
-            label="Area"
-            options={cityOptions}
-            value={form.city}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                city: val,
-                floor: "",
-              })
-            }
-          />
+              <DropDown
+                label="District"
+                options={districtOptions}
+                value={form.district}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    district: val,
+                    city: "",
+                    floor: "",
+                  })
+                }
+              />
 
-          <DropDown
-            label="Floor"
-            options={floorOptions}
-            value={form.floor}
-            onChange={(val) => setForm({ ...form, floor: val })}
-          />
+              <DropDown
+                label="Area"
+                options={cityOptions}
+                value={form.city}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    city: val,
+                    floor: "",
+                  })
+                }
+              />
+
+              <DropDown
+                label="Floor"
+                options={floorOptions}
+                value={form.floor}
+                onChange={(val) => setForm({ ...form, floor: val })}
+              />
+            </div>
+          )}
         </div>
 
         {/* Layout */}
@@ -193,7 +236,7 @@ const HouseList = ({ setSelectedHouse }) => {
                 </div>
               ))
             ) : (
-              <p className="text-gray-500">No houses found</p>
+              <p className="text-gray-500">No properties found</p>
             )}
           </div>
 
@@ -230,10 +273,12 @@ const HouseList = ({ setSelectedHouse }) => {
                   <p>
                     <strong>Advance:</strong> ₹{localSelectedHouse.advance}
                   </p>
-                  <p>
-                    <strong>Maintenance:</strong>{" "}
-                    {localSelectedHouse.maintenance}
-                  </p>
+                  {hasPositiveMaintenance(localSelectedHouse.maintenance) && (
+                    <p>
+                      <strong>Maintenance:</strong>{" "}
+                      ₹{Number(String(localSelectedHouse.maintenance).replace(/,/g, "").trim()).toLocaleString("en-IN")}
+                    </p>
+                  )}
                   <p>
                     <strong>Suitable For:</strong>{" "}
                     {localSelectedHouse.suitableFor}
@@ -248,7 +293,7 @@ const HouseList = ({ setSelectedHouse }) => {
                 </div>
               </>
             ) : (
-              <p className="text-gray-500">Click any house to view details</p>
+              <p className="text-gray-500">Click any property to view details</p>
             )}
           </div>
         </div>
