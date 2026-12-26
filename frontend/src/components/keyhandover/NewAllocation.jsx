@@ -504,7 +504,7 @@ const NewAllocation = () => {
         </div>
 
         <DropDown
-          label="House Location"
+          label="Property Location"
           options={[
             ...new Set(
               houses
@@ -523,7 +523,7 @@ const NewAllocation = () => {
         />
 
         <DropDown
-          label="House"
+          label="Property"
           options={filteredHouses.map((house) => {
             const { shared, occupied, capacity, vacant, full } =
               getHouseCapacityInfo(house);
@@ -653,7 +653,7 @@ const NewAllocation = () => {
       {/* OWNER: CLOSE OR REOPEN HOUSE ALLOCATION */}
       <div className="mt-6 border rounded-xl p-4">
         <h3 className="font-semibold text-gray-800 mb-3">
-          Manage House Availability
+          Manage Property Availability
         </h3>
 
         <div className="space-y-3">

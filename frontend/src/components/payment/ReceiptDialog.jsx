@@ -85,13 +85,49 @@ const ReceiptDialog = ({
     return () => clearTimeout(timer);
   }, [open, payment, autoAction, downloadPDF, handlePrint, onActionComplete]);
 
+  const handleShare = async () => {
+    if (!payment) return;
+    const tenantName = tenant?.tenantName || payment.tenantName || "Tenant";
+    const houseNumber = house?.houseNumber || payment.houseNumber || "-";
+    const ebNumber = house?.ebNumber || payment.ebNumber || "-";
+    const rentAmount = Number(payment.rentAmount ?? payment.amount ?? 0);
+    const paidAmount = Number(payment.paidAmount ?? payment.amount ?? 0);
+    const dueAmount = Number(payment.dueAmount ?? 0);
+    const period =
+      payment.monthLabel ||
+      (payment.month && payment.year ? `${payment.month}/${payment.year}` : "");
+
+    const text = `Rent Bill Copy / Receipt
+Receipt No: ${receiptNumber}
+${period ? `Month: ${period}\n` : ""}Tenant: ${tenantName}
+House No: ${houseNumber}
+EB Number: ${ebNumber}
+Monthly Rent: ₹${rentAmount}
+Paid Amount: ₹${paidAmount}
+Due Amount: ₹${dueAmount}
+Status: ${payment.status || "Paid"}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Rent Receipt ${receiptNumber}`,
+          text,
+        });
+        return;
+      } catch {
+        // Fallback to WhatsApp share
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+  };
+
   if (!open || !payment) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3 sm:p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[90vh]">
+      <div className="relative z-10 w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[92dvh] overflow-hidden">
         <ReceiptContent
           ref={receiptRef}
           payment={payment}
@@ -100,24 +136,35 @@ const ReceiptDialog = ({
           receiptNumber={receiptNumber}
         />
 
-        <div className="border-t bg-white p-4 flex justify-end gap-3 sticky bottom-0">
+        <div className="border-t bg-white p-3 sm:p-4 flex flex-wrap justify-end gap-2 sticky bottom-0">
           <button
+            type="button"
             onClick={downloadPDF}
-            className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
           >
-            📄 Download PDF
+            Download PDF
           </button>
 
           <button
+            type="button"
+            onClick={handleShare}
+            className="px-4 py-2 bg-emerald-500 text-white rounded-lg text-sm font-medium hover:bg-emerald-600"
+          >
+            Share
+          </button>
+
+          <button
+            type="button"
             onClick={handlePrint}
-            className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
           >
-            🖨️ Print
+            Print
           </button>
 
           <button
+            type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+            className="px-4 py-2 bg-gray-200 rounded-lg text-sm font-medium hover:bg-gray-300"
           >
             Close
           </button>

@@ -54,7 +54,7 @@ const SummaryCards = ({ tenants = [], allocations = [] }) => {
       color: "bg-blue-50",
     },
     {
-      title: "Occupied Houses",
+      title: "Occupied Properties",
       value: occupiedHouses,
       icon: "🏠",
       color: "bg-green-50",

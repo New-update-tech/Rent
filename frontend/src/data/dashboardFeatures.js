@@ -6,7 +6,7 @@ export const dashboardFeatures = {
       path: "/tenant-details",
     },
     {
-      title: "House360 View",
+      title: "Property View",
       icon: "🏡",
       path: "/house360",
     },
@@ -26,7 +26,7 @@ export const dashboardFeatures = {
       path: "/welcomekey-handover",
     },
     {
-      title: "Sendoff Key",
+      title: "Tenant Exit",
       icon: "📦",
       path: "/sendoff-key",
     },

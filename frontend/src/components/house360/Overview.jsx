@@ -12,6 +12,13 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
   const [allocations, setAllocations] = useState([]);
   const [editingHouse, setEditingHouse] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const hasPositiveMaintenance = (value) => {
+    if (value === null || value === undefined || value === "") return false;
+    const numeric = Number(String(value).replace(/,/g, "").trim());
+    return Number.isFinite(numeric) && numeric > 0;
+  };
 
   const [form, setForm] = useState({
     state: "",
@@ -159,64 +166,100 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
   };
   return (
     <>
-      <div className="mx-auto p-6 bg-white rounded-md w-full shadow-sm mt-4">
+      <div className="mx-auto p-4 sm:p-6 bg-white rounded-md w-full shadow-sm mt-4">
         <StatsCards filteredHouses={filteredHouses} />
-        {/* Filters */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <DropDown
-            label="State"
-            options={stateOptions}
-            value={form.state}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                state: val,
-                district: "",
-                city: "",
-                floor: "",
-              })
-            }
-          />
+        {/* Collapsible Filters */}
+        <div className="my-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 transition"
+            >
+              <span>Filter</span>
+              {[form.state, form.district, form.city, form.floor].filter(Boolean).length > 0 && (
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+                  {[form.state, form.district, form.city, form.floor].filter(Boolean).length}
+                </span>
+              )}
+            </button>
+            {(form.state || form.district || form.city || form.floor) && (
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    state: "",
+                    district: "",
+                    city: "",
+                    floor: "",
+                  })
+                }
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
 
-          <DropDown
-            label="District"
-            options={districtOptions}
-            value={form.district}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                district: val,
-                city: "",
-                floor: "",
-              })
-            }
-          />
+          {showFilters && (
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <DropDown
+                label="State"
+                options={stateOptions}
+                value={form.state}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    state: val,
+                    district: "",
+                    city: "",
+                    floor: "",
+                  })
+                }
+              />
 
-          <DropDown
-            label="Area"
-            options={cityOptions}
-            value={form.city}
-            onChange={(val) =>
-              setForm({
-                ...form,
-                city: val,
-                floor: "",
-              })
-            }
-          />
+              <DropDown
+                label="District"
+                options={districtOptions}
+                value={form.district}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    district: val,
+                    city: "",
+                    floor: "",
+                  })
+                }
+              />
 
-          <DropDown
-            label="Floor"
-            options={floorOptions}
-            value={form.floor}
-            onChange={(val) => setForm({ ...form, floor: val })}
-          />
+              <DropDown
+                label="Area"
+                options={cityOptions}
+                value={form.city}
+                onChange={(val) =>
+                  setForm({
+                    ...form,
+                    city: val,
+                    floor: "",
+                  })
+                }
+              />
+
+              <DropDown
+                label="Floor"
+                options={floorOptions}
+                value={form.floor}
+                onChange={(val) => setForm({ ...form, floor: val })}
+              />
+            </div>
+          )}
         </div>
 
         {/* Layout */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* House Cards */}
-          <div className="col-span-2 grid grid-cols-3 gap-4 items-start">
+          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4 items-start">
             {filteredHouses.length > 0 ? (
               filteredHouses.map((house) => (
                 <div
@@ -278,17 +321,16 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                     {house.floor}
                   </p>
 
-                  {/* Occupied/Vacant */}
-
+                  {/* Occupied / Ready to Occupy */}
                   <span
-                    className={`mt-2 text-xs px-2 py-1 rounded-full ${
+                    className={`mt-2 text-[11px] font-semibold px-2.5 py-1 rounded-full text-center ${
                       house.status === "occupied"
-                        ? "bg-red-100 text-red-600"
+                        ? "bg-red-100 text-red-700"
                         : house.status === "partially-occupied"
-                          ? "bg-yellow-100 text-yellow-700"
+                          ? "bg-yellow-100 text-yellow-800"
                           : house.status === "closed"
                             ? "bg-gray-200 text-gray-700"
-                            : "bg-green-100 text-green-600"
+                            : "bg-green-100 text-green-700"
                     }`}
                   >
                     {house.status === "occupied"
@@ -297,7 +339,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                         ? "Partially Occupied"
                         : house.status === "closed"
                           ? "Closed"
-                          : "Vacant"}
+                          : "Ready to Occupy"}
                   </span>
 
                   {/* Tenant Name */}
@@ -316,7 +358,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                 </div>
               ))
             ) : (
-              <p className="text-gray-500">No houses found</p>
+              <p className="text-gray-500">No properties found</p>
             )}
           </div>
 
@@ -333,7 +375,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                     onClick={() => setEditingHouse(localSelectedHouse)}
                     className="rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-600"
                   >
-                    Edit House
+                    Edit Property
                   </button>
                 </div>
 
@@ -362,10 +404,12 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                   <p>
                     <strong>Advance:</strong> ₹{localSelectedHouse.advance}
                   </p>
-                  <p>
-                    <strong>Maintenance:</strong>{" "}
-                    {localSelectedHouse.maintenance}
-                  </p>
+                  {hasPositiveMaintenance(localSelectedHouse.maintenance) && (
+                    <p>
+                      <strong>Maintenance:</strong>{" "}
+                      ₹{Number(String(localSelectedHouse.maintenance).replace(/,/g, "").trim()).toLocaleString("en-IN")}
+                    </p>
+                  )}
                   <p>
                     <strong>Suitable For:</strong>{" "}
                     {localSelectedHouse.suitableFor}
@@ -440,7 +484,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">
-                        No tenants currently allocated to this house.
+                        No tenants currently allocated to this property.
                       </p>
                     )}
                   </div>
@@ -451,7 +495,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                 </div> */}
               </>
             ) : (
-              <p className="text-gray-500">Click any house to view details</p>
+              <p className="text-gray-500">Click any property to view details</p>
             )}
           </div>
         </div>

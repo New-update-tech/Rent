@@ -1,5 +1,5 @@
-import React from "react";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/dashboard/Sidebar";
 import NewAllocation from "../components/keyhandover/NewAllocation";
 import Header from "../components/dashboard/Header";
@@ -19,10 +19,13 @@ import autoTable from "jspdf-autotable";
 import { useAuth } from "@clerk/clerk-react";
 import useApi from "../hook/useApi";
 
-const SendOffKeyPage = (text) => {
+const SendOffKeyPage = () => {
   const api = useApi();
+  const navigate = useNavigate();
   const { isLoaded, isSignedIn } = useAuth();
   const [sendOffs, setSendOffs] = useState([]);
+  const [rentPayments, setRentPayments] = useState([]);
+  const [rentCheckNote, setRentCheckNote] = useState(null);
   const [loading, setLoading] = useState(false);
   const [handoverDate, setHandoverDate] = useState(new Date());
   const formattedDate = handoverDate
@@ -115,6 +118,7 @@ const SendOffKeyPage = (text) => {
     if (!isLoaded || !isSignedIn) return;
     fetchAllocations();
     fetchSendOffs();
+    fetchRentPayments();
   }, [isLoaded, isSignedIn]);
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
@@ -156,6 +160,19 @@ const SendOffKeyPage = (text) => {
       console.log(error);
     }
   };
+
+  const fetchRentPayments = async () => {
+    try {
+      const res = await api.get("/api/rent-payment");
+      setRentPayments(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (error) {
+      console.log("Rent payments load error:", error);
+    }
+  };
+
+  const activeAllocations = allocations.filter(
+    (item) => !item.isDeleted && item.status === "Active",
+  );
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -270,7 +287,7 @@ Status: ${item.status}`,
   /* ---------------- SHARE ---------------- */
   const handleShare = () => {
     const text = `
-🏠 Send Off Details
+🏠 Tenant Exit Details
 
 👤 Tenant: ${form.tenantName}
 🏡 House: ${form.vacantHouseNumber}
@@ -310,6 +327,7 @@ Status: ${item.status}`,
     }
 
     try {
+      setLoading(true);
       console.log("Submitted");
       const cleanedDeductions = deductions
         .map((row) => ({
@@ -324,6 +342,7 @@ Status: ${item.status}`,
       }
 
       const payload = {
+        allocationId: form.allocationId || undefined,
         tenantId: form.tenantId,
         tenantName: form.tenantName,
         houseNumber: form.vacantHouseNumber,
@@ -341,13 +360,39 @@ Status: ${item.status}`,
         expenseNote: form.expenseNote,
         tenantPayable,
         tenantCollectible,
+        status: "Pending",
       };
 
-      await api.post("/api/sendoff/create", payload);
+      const createRes = await api.post("/api/sendoff/create", payload);
+      const createdId = createRes.data?.data?._id;
+
+      // Exact-zero refunds still need global status sync (Tenant, Allocation, Property).
+      if (finalRefund === 0 && createdId) {
+        try {
+          await api.patch(`/api/sendoff/settle/${createdId}`);
+          toast.success(
+            "Zero-balance tenant exit settled and statuses synced across all pages",
+          );
+        } catch (settleErr) {
+          console.error(
+            "Auto-settle failed:",
+            settleErr?.response?.status,
+            settleErr?.response?.data || settleErr,
+          );
+          const settleMsg =
+            settleErr?.response?.data?.message ||
+            (settleErr?.response?.status
+              ? `Saved, but auto-settle failed (HTTP ${settleErr.response.status}).`
+              : settleErr?.message || "Saved, but auto-settle failed.");
+          toast.error(settleMsg);
+        }
+      } else {
+        toast.success("Tenant exit settlement saved");
+      }
 
       await fetchSendOffs();
-
-      toast.success("Send off saved");
+      await fetchAllocations();
+      await fetchRentPayments();
       setForm({
         allocationId: "",
         tenantId: "",
@@ -361,6 +406,7 @@ Status: ${item.status}`,
         expensePaidBy: "",
         expenseNote: "",
       });
+      setRentCheckNote(null);
       setDeductions([{ label: "Drainage", amount: "" }]);
 
       setHandoverDate(new Date());
@@ -376,18 +422,18 @@ Status: ${item.status}`,
     <div className="flex h-full bg-[#F3F2F9]">
       <Sidebar />
       <div className="flex-1 min-w-0 overflow-x-hidden flex flex-col ml-0 md:ml-64">
-        <Header title="Sendoff key handover" showBack={true} />
+        <Header title="Tenant Exit" showBack={true} />
         <div className="mx-auto p-4 md:p-6 bg-white rounded-md w-full max-w-350 shadow-sm mt-2">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <DropDown
               label="Tenant Name"
-              options={allocations.map((item) => ({
-                label: item.tenantName,
+              options={activeAllocations.map((item) => ({
+                label: `${item.tenantName}${item.houseNumber || item.houseId?.houseNumber ? ` (House ${item.houseNumber || item.houseId?.houseNumber})` : ""}`,
                 value: item._id, // Keep allocation ID for dropdown selection
               }))}
               value={form.allocationId || ""}
               onChange={(id) => {
-                const selected = allocations.find((item) => item._id === id);
+                const selected = activeAllocations.find((item) => item._id === id);
 
                 if (!selected) return;
 
@@ -397,20 +443,61 @@ Status: ${item.status}`,
                     ? selected.tenantId?._id
                     : selected.tenantId;
 
-                console.log("SELECTED ALLOCATION:", selected);
-                console.log("ALLOCATION ID:", selected._id);
-                console.log("ACTUAL TENANT ID:", tenantId);
-
                 const houseNumber =
                   selected.houseId?.houseNumber || selected.houseNumber || "";
                 const tenantName = selected.tenantName || "";
 
-                // Auto-pull maintenance expenses for the selected house / tenant
-                // (exclude prior Send-Off Key handover records so they are never double-counted)
+                // Auto-check current-month rent payment status
                 const norm = (val) =>
                   String(val || "")
                     .trim()
                     .toLowerCase();
+                const matchedPayment = rentPayments.find((p) => {
+                  const pAllocId =
+                    typeof p.allocationId === "object"
+                      ? p.allocationId?._id
+                      : p.allocationId;
+                  if (pAllocId && String(pAllocId) === String(selected._id)) {
+                    return true;
+                  }
+                  const pTenantId =
+                    typeof p.tenantId === "object"
+                      ? p.tenantId?._id
+                      : p.tenantId;
+                  if (tenantId && pTenantId && String(pTenantId) === String(tenantId)) {
+                    return true;
+                  }
+                  return norm(tenantName) && norm(p.tenantName) === norm(tenantName);
+                });
+
+                let autoPendingRent = String(selected.rentAmount ?? 0);
+                if (matchedPayment) {
+                  const due = Number(matchedPayment.dueAmount ?? 0);
+                  const paid = Number(matchedPayment.paidAmount ?? 0);
+                  const isPaid =
+                    matchedPayment.status === "Paid" || (paid > 0 && due === 0);
+                  if (isPaid) {
+                    autoPendingRent = "0";
+                    setRentCheckNote({
+                      type: "paid",
+                      text: `Current-month rent already paid (₹${paid.toLocaleString("en-IN")}). Pending Rent auto-filled as ₹0 (editable).`,
+                    });
+                  } else {
+                    autoPendingRent = String(due);
+                    setRentCheckNote({
+                      type: "unpaid",
+                      text: `Current-month unpaid balance: ₹${due.toLocaleString("en-IN")} (Paid ₹${paid.toLocaleString("en-IN")} of ₹${Number(matchedPayment.rentAmount || 0).toLocaleString("en-IN")}) — editable.`,
+                    });
+                  }
+                } else {
+                  setRentCheckNote({
+                    type: "info",
+                    text: `No current-month payment record found. Defaulted to monthly rent ₹${Number(selected.rentAmount || 0).toLocaleString("en-IN")} (editable).`,
+                  });
+                }
+
+                // Auto-pull maintenance expenses for the selected house / tenant
+                // (exclude prior Send-Off Key handover records so they are never double-counted)
                 const isSendOffKeyRecord = (exp) => {
                   const hasHandoverFinancials =
                     (exp.advance != null && Number(exp.advance) > 0) ||
@@ -471,7 +558,7 @@ Status: ${item.status}`,
                   houseLocation:
                     selected.houseLocation || selected.houseId?.city || "",
                   advanceGiven: selected.advanceAmount ?? "",
-                  rentBalance: selected.rentAmount ?? "",
+                  rentBalance: autoPendingRent,
                   tenantPaidExpense: tenantPaidSum > 0 ? String(tenantPaidSum) : "",
                 }));
 
@@ -484,7 +571,7 @@ Status: ${item.status}`,
             />
 
             <div>
-              <label className="text-sm text-gray-600">House Number</label>
+              <label className="text-sm text-gray-600">Property Number</label>
               <input
                 value={form.vacantHouseNumber || ""}
                 readOnly
@@ -493,7 +580,7 @@ Status: ${item.status}`,
             </div>
 
             <div>
-              <label className="text-sm text-gray-600">House Location</label>
+              <label className="text-sm text-gray-600">Property Location</label>
               <input
                 value={form.houseLocation}
                 readOnly
@@ -523,9 +610,10 @@ Status: ${item.status}`,
                 readOnly: true,
               },
               {
-                label: "Pending Dues (Rent Balance)",
+                label: "Pending Rent (Auto-checked)",
                 key: "rentBalance",
                 readOnly: false,
+                note: rentCheckNote,
               },
               {
                 label: "Expense Paid by Tenant (Adds to Refund)",
@@ -533,13 +621,13 @@ Status: ${item.status}`,
                 readOnly: false,
               },
             ].map((field, index) => (
-              <div key={`${field.key}-${index}`} className="flex flex-col m-2">
+              <div key={`${field.key}-${index}`} className="flex flex-col">
                 <label className="text-sm text-gray-600">{field.label}</label>
 
                 <input
                   type={field.readOnly ? "text" : "number"}
                   min={field.readOnly ? undefined : "0"}
-                  value={form[field.key] || ""}
+                  value={form[field.key] ?? ""}
                   readOnly={field.readOnly || false}
                   onChange={(e) =>
                     setForm((prev) => ({
@@ -552,6 +640,19 @@ Status: ${item.status}`,
                   }`}
                   placeholder={`Enter ${field.label.toLowerCase()}`}
                 />
+                {field.note && (
+                  <p
+                    className={`mt-1 text-xs font-medium ${
+                      field.note.type === "paid"
+                        ? "text-green-700"
+                        : field.note.type === "unpaid"
+                          ? "text-amber-700"
+                          : "text-gray-500"
+                    }`}
+                  >
+                    {field.note.text}
+                  </p>
+                )}
               </div>
             ))}
 
@@ -663,6 +764,7 @@ Status: ${item.status}`,
               selected={handoverDate}
               onChange={(date) => setHandoverDate(date)}
               dateFormat="dd/MM/yyyy"
+              wrapperClassName="w-full block"
               className="w-full border rounded-lg p-3 mt-1"
             />
           </div>
@@ -687,28 +789,44 @@ Status: ${item.status}`,
           </div>
 
           {/* Table */}
-          <div className="w-full overflow-x-auto my-10">
-            <SendOffTable sendOffs={sendOffs} fetchSendOffs={fetchSendOffs} />
+          <div className="w-full my-8">
+            <h3 className="text-base font-semibold text-gray-800 mb-3">
+              Tenant Exit & Refund Settlement Records
+            </h3>
+            <SendOffTable
+              sendOffs={sendOffs}
+              fetchSendOffs={fetchSendOffs}
+              onSettled={() => {
+                fetchSendOffs();
+                fetchAllocations();
+                fetchRentPayments();
+              }}
+            />
           </div>
 
-          <div className="flex flex-wrap gap-3 justify-end mb-2">
-            <Button
-              text={loading ? "Saving..." : "Submit"}
+          <div className="flex flex-wrap gap-3 justify-end items-center mb-2">
+            <button
+              type="button"
+              disabled={loading}
               onClick={handleSubmit}
-            />
-            <Button text={"Share"} />
-            <div className="flex justify-end pr-4 py-2">
-              <button className=" group px-4 py-1.5 bg-white outline  outline-blue-400  rounded-sm text-blue-500 cursor-pointer active:scale-95 transition duration-300 hover:bg-blue-700">
-                <p className="relative h-6 overflow-hidden">
-                  <span className="block transition-transform duration-300 group-hover:-translate-y-full">
-                    + Allocate
-                  </span>
-                  <span className="absolute w-full top-full left-1/2 -translate-x-1/2 block transition-transform duration-300 group-hover:-translate-y-full">
-                    + Allocate
-                  </span>
-                </p>
-              </button>
-            </div>
+              className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 disabled:opacity-50 transition"
+            >
+              {loading ? "Saving Settlement..." : "Save Tenant Exit Settlement"}
+            </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="px-4 py-2.5 rounded-lg border border-green-500 bg-green-50 text-green-700 font-medium text-sm hover:bg-green-100 transition"
+            >
+              Share Summary
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/welcomekey-handover")}
+              className="px-4 py-2.5 rounded-lg border border-blue-500 bg-white text-blue-600 font-medium text-sm hover:bg-blue-50 transition"
+            >
+              + Allocate New Tenant
+            </button>
           </div>
         </div>
       </div>

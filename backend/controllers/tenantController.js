@@ -157,6 +157,9 @@ export const getTenantList = async (req, res) => {
               $project: {
                 totalMembers: 1,
                 rentAmount: 1,
+                status: 1,
+                keyHandoverDate: 1,
+                vacateDate: 1,
               },
             },
           ],
@@ -173,6 +176,13 @@ export const getTenantList = async (req, res) => {
         $addFields: {
           totalMembers: "$allocation.totalMembers",
           rentAmount: "$allocation.rentAmount",
+          allocationStatus: "$allocation.status",
+          occupiedDate: {
+            $ifNull: ["$occupiedDate", "$allocation.keyHandoverDate"],
+          },
+          vacatedDate: {
+            $ifNull: ["$vacatedDate", "$allocation.vacateDate"],
+          },
         },
       },
       {
@@ -306,6 +316,13 @@ export const updateTenant = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Tenant not found",
+      });
+    }
+
+    if (tenant.status === "Inactive / Vacated") {
+      return res.status(403).json({
+        success: false,
+        message: "Vacated / inactive tenant records are view-only and cannot be edited.",
       });
     }
 

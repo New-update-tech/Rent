@@ -453,7 +453,7 @@ Security Deposit / Advance: ₹${form.advanceAmount || 0}`;
         onClick={() => navigate(-1)}
       />
 
-      <div className="relative bg-white w-[96%] max-w-5xl h-[92vh] rounded-2xl shadow-xl z-10 flex flex-col overflow-hidden">
+      <div className="relative bg-white w-[96%] max-w-5xl h-[92dvh] rounded-2xl shadow-xl z-10 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b">
           <div className="flex flex-wrap items-center gap-3">
@@ -525,7 +525,7 @@ Security Deposit / Advance: ₹${form.advanceAmount || 0}`;
         {showPreview ? (
           <div className="flex-1 overflow-y-auto bg-gray-100 p-4 sm:p-6 space-y-6">
             {/* Page 1 Preview (top ~2/3 blank for physical stamp paper) */}
-            <div className="mx-auto w-full max-w-[210mm] aspect-[210/297] bg-white shadow-md border flex flex-col justify-end p-8">
+            <div className="mx-auto w-full max-w-[210mm] aspect-[210/297] bg-white shadow-md border flex flex-col justify-end p-4 sm:p-8 overflow-y-auto">
               <div className="mb-auto border-b border-dashed border-gray-300 py-8 text-center text-xs text-gray-400">
                 Top ~2/3 intentionally left blank for physical Stamp Paper
               </div>

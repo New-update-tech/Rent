@@ -166,7 +166,7 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
 
     const requiredFields = [
       ["propertyName", "Property Name"],
-      ["houseNumber", "House Number"],
+      ["houseNumber", "Property Number"],
       ["doorNumber", "Door Number"],
       ["roomType", "Room Type"],
       ["suitableFor", "Suitable For"],
@@ -290,9 +290,9 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
       required: true,
     },
     {
-      label: "House Number",
+      label: "Property Number",
       name: "houseNumber",
-      placeholder: "Enter House Number",
+      placeholder: "Enter Property Number",
       required: true,
     },
     {
@@ -427,7 +427,7 @@ const AddHouseDetails = ({ houseToEdit = null, onClose, onSaved }) => {
 
           <h2 className="flex items-center gap-2 text-lg font-semibold text-black">
             <Home size={21} className="text-orange-500" />
-            {isEditing ? "Edit House Details" : "Add House Details"}
+            {isEditing ? "Edit Property Details" : "Add Property Details"}
           </h2>
         </div>
 

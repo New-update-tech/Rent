@@ -227,6 +227,19 @@ export const addAllocation = async (req, res) => {
 
     await newAllocation.save();
 
+    if (parsedData.tenantId) {
+      await Tenant.findOneAndUpdate(
+        { _id: parsedData.tenantId, userId },
+        {
+          $set: {
+            status: "Active",
+            occupiedDate: parsedData.keyHandoverDate,
+            vacatedDate: null,
+          },
+        },
+      );
+    }
+
     try {
       await createNotification({
         userId,

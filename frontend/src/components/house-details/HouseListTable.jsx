@@ -112,14 +112,14 @@ const HouseList = ({ refreshRef }) => {
 
   return (
     <div className="p-5">
-      <h2 className="text-xl font-bold mb-4">House List</h2>
-      {loading && <p className="mb-4 text-gray-600">Loading houses...</p>}
+      <h2 className="text-xl font-bold mb-4">Property List</h2>
+      {loading && <p className="mb-4 text-gray-600">Loading properties...</p>}
 
       {errorMessage && <p className="mb-4 text-red-600">{errorMessage}</p>}
 
       {!loading && !errorMessage && houses.length === 0 && (
         <p className="mb-4 text-gray-600">
-          No houses found. Add a house to see it here.
+          No properties found. Add a property to see it here.
         </p>
       )}
 
@@ -128,7 +128,7 @@ const HouseList = ({ refreshRef }) => {
           <thead className="bg-[#E2E4FF]">
             <tr className="text-center">
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
-                House No
+                Property No
               </th>
               <th className="border border-gray-300 px-4 py-2 font-semibold whitespace-nowrap">
                 Address
@@ -251,7 +251,9 @@ const HouseList = ({ refreshRef }) => {
                   {house.roomType}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
-                  {house.maintenance}
+                  {Number(String(house.maintenance ?? "").replace(/,/g, "").trim()) > 0
+                    ? house.maintenance
+                    : ""}
                 </td>
                 <td className="border border-gray-300 px-4 py-1.5 whitespace-nowrap">
                   {house.suitableFor}

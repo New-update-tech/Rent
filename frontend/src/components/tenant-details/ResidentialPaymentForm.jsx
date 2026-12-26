@@ -11,6 +11,8 @@ const ResidentialPaymentForm = ({ payment, onClose, onSuccess }) => {
     remarks: "",
   });
 
+  const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
     if (payment) {
       setFormData({
@@ -30,28 +32,47 @@ const ResidentialPaymentForm = ({ payment, onClose, onSuccess }) => {
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     try {
-      console.log("Selected payment:", payment);
-      console.log("Allocation ID being submitted:", payment?.allocationId);
+      setSubmitting(true);
       const res = await api.post("/api/rent-payment/receive", {
         allocationId: payment.allocationId,
+        rentPaymentId: payment.rentPaymentId || undefined,
+        month: payment.month || undefined,
+        year: payment.year || undefined,
         amount: Number(formData.amount),
         paymentMethod: formData.paymentMethod,
         paymentDate: formData.paymentDate,
         remarks: formData.remarks,
       });
 
-      onSuccess?.(res.data.data);
+      onSuccess?.({
+        ...payment,
+        ...res.data.data,
+      });
       onClose?.();
     } catch (error) {
       console.log(error);
 
       alert(error.response?.data?.message || "Payment Failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {payment?.monthLabel && (
+        <div className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+          Billing Period: <strong>{payment.monthLabel}</strong>
+          {payment.paidAmount > 0 && (
+            <span className="ml-2 text-xs text-blue-700">
+              (Paid ₹{Number(payment.paidAmount).toLocaleString("en-IN")} · Due ₹
+              {Number(payment.dueAmount ?? 0).toLocaleString("en-IN")})
+            </span>
+          )}
+        </div>
+      )}
       <div>
         <label className="font-medium">Tenant</label>
 
@@ -140,10 +161,12 @@ const ResidentialPaymentForm = ({ payment, onClose, onSuccess }) => {
         </button>
 
         <button
+          type="button"
+          disabled={submitting}
           onClick={handleSubmit}
-          className="px-5 py-2 bg-blue-600 text-white rounded-lg"
+          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50"
         >
-          Save Payment
+          {submitting ? "Saving..." : "Save Payment"}
         </button>
       </div>
     </div>
