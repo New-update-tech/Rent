@@ -530,6 +530,7 @@ const PaymentHistoryTable = () => {
       <PaymentDialog
         open={Boolean(collectTarget)}
         payment={collectTarget}
+        defaultBusinessType="Residential"
         onClose={() => setCollectTarget(null)}
         onSuccess={(paymentData) => {
           setCollectTarget(null);

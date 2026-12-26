@@ -7,10 +7,22 @@ import ResidentialPaymentForm from "../tenant-details/ResidentialPaymentForm";
 import CommercialPaymentForm from "../commercial/CommercialPaymentForm";
 import HotelPaymentForm from "../hotel/HotelPaymentForm";
 
-const PaymentDialog = ({ open, onClose, payment, onSuccess }) => {
+const PaymentDialog = ({
+  open,
+  onClose,
+  payment,
+  onSuccess,
+  defaultBusinessType = "",
+}) => {
   const { businessType } = useBusiness();
 
   if (!open) return null;
+
+  const activeType =
+    defaultBusinessType ||
+    (businessType === "Commercial" || businessType === "Hotel"
+      ? businessType
+      : "Residential");
 
   return (
     <div
@@ -38,24 +50,20 @@ const PaymentDialog = ({ open, onClose, payment, onSuccess }) => {
 
         {/* Scrollable form content */}
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
-          {businessType === "Residential" && (
-            <ResidentialPaymentForm
-              payment={payment}
-              onClose={onClose}
-              onSuccess={onSuccess}
-            />
-          )}
-
-          {businessType === "Commercial" && (
+          {activeType === "Commercial" ? (
             <CommercialPaymentForm
               payment={payment}
               onClose={onClose}
               onSuccess={onSuccess}
             />
-          )}
-
-          {businessType === "Hotel" && (
+          ) : activeType === "Hotel" ? (
             <HotelPaymentForm
+              payment={payment}
+              onClose={onClose}
+              onSuccess={onSuccess}
+            />
+          ) : (
+            <ResidentialPaymentForm
               payment={payment}
               onClose={onClose}
               onSuccess={onSuccess}
