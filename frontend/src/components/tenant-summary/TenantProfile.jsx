@@ -15,7 +15,7 @@ const TenantProfile = () => {
 
   useEffect(() => {
     fetchSummary();
-  }, []);
+  }, [id]);
 
   const fetchSummary = async () => {
     try {
@@ -42,6 +42,14 @@ const TenantProfile = () => {
   }
 
   const { tenant, allocation, house } = summary;
+  const isVacated =
+    tenant.status === "Inactive / Vacated" || allocation?.status === "Vacated";
+  const displayStatus = isVacated
+    ? "Inactive / Vacated"
+    : allocation?.status || tenant.status || "Not Allocated";
+  const occupiedDate =
+    allocation?.keyHandoverDate || tenant.occupiedDate || tenant.joinDate;
+  const vacatedDate = allocation?.vacateDate || tenant.vacatedDate || null;
   const documents = [
     {
       title: "Aadhaar Card",
@@ -72,14 +80,28 @@ const TenantProfile = () => {
 
   return (
     <div className="space-y-6">
+      {isVacated && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>View Only — Inactive / Vacated:</strong> This tenant has
+            completed send-off settlement and cannot be edited.
+          </span>
+          {vacatedDate && (
+            <span className="font-semibold">
+              Vacated on {new Date(vacatedDate).toLocaleDateString("en-GB")}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Profile Card */}
-      <div className="bg-white rounded-2xl shadow-md p-6">
-        <div className="flex items-center gap-6">
+      <div className="bg-white rounded-2xl shadow-md p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
           <img
             key={tenant.photoFile || tenant._id}
             src={tenant.photoFile || "/default-avatar.png"}
             alt={tenant.tenantName || "Tenant"}
-            className="w-32 h-32 rounded-full object-cover border-4 border-orange-400"
+            className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-orange-400 shrink-0"
             onError={(e) => {
               console.error("Profile photo failed:", tenant.photoFile);
               e.currentTarget.onerror = null;
@@ -87,21 +109,38 @@ const TenantProfile = () => {
             }}
           />
 
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold">{tenant.tenantName}</h1>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold truncate">
+              {tenant.tenantName}
+            </h1>
 
             <p className="text-gray-500 mt-1">📞 {tenant.phone}</p>
 
             <p className="text-gray-500">📍 {house?.city || tenant.city}</p>
 
-            <div className="mt-4 flex gap-3">
-              <span className="px-4 py-1 rounded-full bg-green-100 text-green-700">
-                {allocation?.status || "Not Allocated"}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span
+                className={`px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${
+                  isVacated
+                    ? "bg-red-100 text-red-700"
+                    : "bg-green-100 text-green-700"
+                }`}
+              >
+                {displayStatus}
               </span>
 
-              <span className="px-4 py-1 rounded-full bg-blue-100 text-blue-700">
-                Joined : {tenant.joinDate}
+              <span className="px-3 py-1 rounded-full text-xs sm:text-sm bg-blue-100 text-blue-700">
+                Occupied:{" "}
+                {occupiedDate
+                  ? new Date(occupiedDate).toLocaleDateString("en-GB")
+                  : "-"}
               </span>
+
+              {vacatedDate && (
+                <span className="px-3 py-1 rounded-full text-xs sm:text-sm bg-gray-200 text-gray-800">
+                  Vacated: {new Date(vacatedDate).toLocaleDateString("en-GB")}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -185,10 +224,11 @@ const TenantProfile = () => {
               <p className="text-gray-500">Status</p>
 
               <span
-                className={`px-3 py-1 rounded-full text-white
-            ${allocation.status === "Active" ? "bg-green-500" : "bg-red-500"}`}
+                className={`px-3 py-1 rounded-full text-white text-xs font-semibold ${
+                  isVacated ? "bg-red-500" : "bg-green-500"
+                }`}
               >
-                {allocation.status}
+                {displayStatus}
               </span>
             </div>
 
@@ -376,7 +416,10 @@ const TenantProfile = () => {
             <h3 className="font-bold text-lg">Current Status</h3>
 
             <p className="text-gray-500">
-              {allocation?.status || "Not Allocated"}
+              {displayStatus}
+              {vacatedDate
+                ? ` (Vacated ${new Date(vacatedDate).toLocaleDateString("en-GB")})`
+                : ""}
             </p>
           </div>
         </div>

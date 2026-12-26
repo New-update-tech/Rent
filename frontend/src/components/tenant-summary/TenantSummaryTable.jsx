@@ -77,6 +77,13 @@ const TenantSummaryTable = () => {
 
       matchingAllocations.forEach((a) => matchedAllocationIds.add(getId(a._id)));
 
+      const isVacated =
+        tenant.status === "Inactive / Vacated" ||
+        allocation?.status === "Vacated";
+      const displayStatus = isVacated
+        ? "Inactive / Vacated"
+        : allocation?.status || tenant.status || "Not Allocated";
+
       return {
         ...tenant,
         houseNumber:
@@ -85,8 +92,15 @@ const TenantSummaryTable = () => {
           tenant.houseNumber ||
           "",
         monthlyRent: allocation?.rentAmount ?? tenant.monthlyRent ?? 0,
-        status: allocation?.status || tenant.status || "Not Allocated",
-        hasActiveAllocation: allocation?.status === "Active",
+        occupiedDate:
+          allocation?.keyHandoverDate ||
+          tenant.occupiedDate ||
+          tenant.joinDate ||
+          "",
+        vacatedDate: allocation?.vacateDate || tenant.vacatedDate || "",
+        status: displayStatus,
+        isVacated,
+        hasActiveAllocation: !isVacated && allocation?.status === "Active",
         isManualAllocation: false,
       };
     });
@@ -147,22 +161,20 @@ const TenantSummaryTable = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-md p-6">
+    <div className="bg-white rounded-2xl shadow-md p-4 sm:p-6">
       <SummaryCards tenants={combinedTenants} allocations={allocations} />
 
       {/* Heading */}
-      <div className="flex justify-between items-center mb-6">
-        {/* Left */}
-        <h2 className="text-2xl font-bold">Tenant Summary</h2>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+        <h2 className="text-xl sm:text-2xl font-bold">Tenant Summary</h2>
 
-        {/* Right */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="text"
-            placeholder="🔍 Search Tenant..."
+            placeholder="Search Tenant..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="border rounded-xl px-4 py-2 w-72 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="border rounded-xl px-4 py-2 w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
 
           <DownloadMenu
@@ -174,16 +186,125 @@ const TenantSummaryTable = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="min-w-full border border-gray-300">
+      {/* Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {(filteredTenants || []).length > 0 ? (
+          filteredTenants.map((tenant) => (
+            <div
+              key={tenant._id}
+              onClick={() => {
+                if (!tenant.isManualAllocation) {
+                  navigate(`/tenant-summary/${tenant._id}`);
+                }
+              }}
+              className={`rounded-xl border p-4 space-y-2.5 cursor-pointer ${
+                tenant.isVacated
+                  ? "border-gray-300 bg-gray-50"
+                  : "border-gray-200 bg-white"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  {tenant.photoFile ? (
+                    <img
+                      src={tenant.photoFile}
+                      alt={`${tenant.tenantName || "Tenant"} profile`}
+                      className="h-11 w-11 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="h-11 w-11 rounded-full bg-gray-200 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{tenant.tenantName}</p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {tenant.phone || "-"} · House {tenant.houseNumber || "-"}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                    tenant.isVacated
+                      ? "bg-red-100 text-red-700"
+                      : tenant.status === "Notice"
+                        ? "bg-yellow-100 text-yellow-700"
+                        : tenant.status === "Not Allocated"
+                          ? "bg-gray-100 text-gray-700"
+                          : "bg-green-100 text-green-700"
+                  }`}
+                >
+                  {tenant.status || "Active"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-xs text-center">
+                <div className="rounded bg-white border p-1.5">
+                  <p className="text-gray-500">Rent</p>
+                  <p className="font-semibold text-green-700">
+                    ₹{tenant.monthlyRent}
+                  </p>
+                </div>
+                <div className="rounded bg-white border p-1.5">
+                  <p className="text-gray-500">Occupied</p>
+                  <p className="font-medium">
+                    {formatDate(tenant.occupiedDate || tenant.joinDate)}
+                  </p>
+                </div>
+                <div className="rounded bg-white border p-1.5">
+                  <p className="text-gray-500">Vacated</p>
+                  <p className="font-medium">
+                    {tenant.vacatedDate ? formatDate(tenant.vacatedDate) : "-"}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="flex justify-end gap-2 pt-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!tenant.isManualAllocation) {
+                      navigate(`/tenant-summary/${tenant._id}`);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-medium"
+                >
+                  <FiEye size={14} />
+                  {tenant.isVacated ? "View Only" : "View"}
+                </button>
+                <button
+                  type="button"
+                  disabled={tenant.isVacated}
+                  title={
+                    tenant.isVacated
+                      ? "Editing disabled for vacated tenant"
+                      : "Edit"
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-yellow-100 text-yellow-700 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <FiEdit2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-center py-8 text-gray-500 text-sm">
+            No tenants found
+          </p>
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block overflow-x-auto">
+        <table className="min-w-full border border-gray-300 text-sm">
           <thead className="bg-gray-100">
             <tr>
-              <th className="border p-3">Tenant Details</th>
-              <th className="border p-3">Tenant</th>
+              <th className="border p-3 text-left">Tenant Details</th>
               <th className="border p-3">House No</th>
               <th className="border p-3">Monthly Rent</th>
-              <th className="border p-3">Join Date</th>
+              <th className="border p-3">Occupied Date</th>
+              <th className="border p-3">Vacated Date</th>
               <th className="border p-3">Status</th>
               <th className="border p-3 text-center">Actions</th>
             </tr>
@@ -199,7 +320,11 @@ const TenantSummaryTable = () => {
                       navigate(`/tenant-summary/${tenant._id}`);
                     }
                   }}
-                  className="hover:bg-blue-50 cursor-pointer transition"
+                  className={`cursor-pointer transition ${
+                    tenant.isVacated
+                      ? "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                      : "hover:bg-blue-50"
+                  }`}
                 >
                   <td className="border p-3">
                     <div className="flex items-center gap-3">
@@ -207,7 +332,7 @@ const TenantSummaryTable = () => {
                         <img
                           src={tenant.photoFile}
                           alt={`${tenant.tenantName || "Tenant"} profile`}
-                          className="h-12 w-12 rounded-full object-cover"
+                          className="h-11 w-11 rounded-full object-cover"
                           onError={(e) => {
                             console.error(
                               "Tenant photo failed to load:",
@@ -216,61 +341,100 @@ const TenantSummaryTable = () => {
                           }}
                         />
                       ) : (
-                        <div className="h-12 w-12 rounded-full bg-gray-200" />
+                        <div className="h-11 w-11 rounded-full bg-gray-200" />
                       )}
 
                       <div>
-                        <p className="font-semibold">{tenant.tenantName}</p>
-
-                        <p className="text-sm text-gray-500">{tenant.phone}</p>
+                        <p className="font-semibold text-gray-900">
+                          {tenant.tenantName}
+                        </p>
+                        <p className="text-xs text-gray-500">{tenant.phone}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="border p-3">{tenant.tenantName}</td>
 
-                  <td className="border p-3">{tenant.houseNumber}</td>
+                  <td className="border p-3 text-center">
+                    {tenant.houseNumber || "-"}
+                  </td>
 
-                  <td className="border p-3 text-green-600 font-medium">
+                  <td className="border p-3 text-center text-green-600 font-medium">
                     ₹ {tenant.monthlyRent}
                   </td>
 
-                  <td className="border p-3">{formatDate(tenant.joinDate)}</td>
+                  <td className="border p-3 text-center">
+                    {formatDate(tenant.occupiedDate || tenant.joinDate)}
+                  </td>
+
+                  <td className="border p-3 text-center">
+                    {tenant.vacatedDate ? formatDate(tenant.vacatedDate) : "-"}
+                  </td>
+
                   <td className="border p-3 text-center">
                     <span
-                      className={`px-3 py-1 rounded-full text-sm font-semibold
-                        ${
-                          tenant.status === "Vacated"
-                            ? "bg-red-100 text-red-700"
-                            : tenant.status === "Notice"
-                              ? "bg-yellow-100 text-yellow-700"
+                      className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
+                        tenant.isVacated
+                          ? "bg-red-100 text-red-700"
+                          : tenant.status === "Notice"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : tenant.status === "Not Allocated"
+                              ? "bg-gray-100 text-gray-700"
                               : "bg-green-100 text-green-700"
-                        }`}
+                      }`}
                     >
                       {tenant.status || "Active"}
                     </span>
                   </td>
-                  <td className="border p-3">
-                    <div className="flex justify-center gap-3">
-                      {/* View */}
+                  <td
+                    className="border p-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex justify-center gap-2">
+                      {/* View Only / View */}
                       <button
-                        className="p-2 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 transition"
-                        title="View"
+                        type="button"
+                        onClick={() => {
+                          if (!tenant.isManualAllocation) {
+                            navigate(`/tenant-summary/${tenant._id}`);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 transition text-xs font-medium"
+                        title={
+                          tenant.isVacated ? "View Only" : "View Details"
+                        }
                       >
                         <FiEye />
+                        {tenant.isVacated && <span>View Only</span>}
                       </button>
 
-                      {/* Edit */}
+                      {/* Edit (disabled for vacated tenants) */}
                       <button
-                        className="p-2 rounded-lg bg-yellow-100 text-yellow-600 hover:bg-yellow-200 transition"
-                        title="Edit"
+                        type="button"
+                        disabled={tenant.isVacated}
+                        onClick={() => {
+                          if (!tenant.isVacated && !tenant.isManualAllocation) {
+                            navigate("/tenant-details");
+                          }
+                        }}
+                        className="p-2 rounded-lg bg-yellow-100 text-yellow-600 hover:bg-yellow-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={
+                          tenant.isVacated
+                            ? "Editing disabled (Inactive / Vacated)"
+                            : "Edit"
+                        }
                       >
                         <FiEdit2 />
                       </button>
 
-                      {/* Delete */}
+                      {/* Delete (disabled for vacated tenants) */}
                       <button
-                        className="p-2 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 transition"
-                        title="Delete"
+                        type="button"
+                        disabled={tenant.isVacated}
+                        className="p-2 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={
+                          tenant.isVacated
+                            ? "Archive record (View Only)"
+                            : "Delete"
+                        }
                       >
                         <FiTrash2 />
                       </button>

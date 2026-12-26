@@ -159,10 +159,10 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
   };
   return (
     <>
-      <div className="mx-auto p-6 bg-white rounded-md w-full shadow-sm mt-4">
+      <div className="mx-auto p-4 sm:p-6 bg-white rounded-md w-full shadow-sm mt-4">
         <StatsCards filteredHouses={filteredHouses} />
         {/* Filters */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
           <DropDown
             label="State"
             options={stateOptions}
@@ -214,9 +214,9 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
         </div>
 
         {/* Layout */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* House Cards */}
-          <div className="col-span-2 grid grid-cols-3 gap-4 items-start">
+          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4 items-start">
             {filteredHouses.length > 0 ? (
               filteredHouses.map((house) => (
                 <div
@@ -278,17 +278,16 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                     {house.floor}
                   </p>
 
-                  {/* Occupied/Vacant */}
-
+                  {/* Occupied / Ready to Occupy */}
                   <span
-                    className={`mt-2 text-xs px-2 py-1 rounded-full ${
+                    className={`mt-2 text-[11px] font-semibold px-2.5 py-1 rounded-full text-center ${
                       house.status === "occupied"
-                        ? "bg-red-100 text-red-600"
+                        ? "bg-red-100 text-red-700"
                         : house.status === "partially-occupied"
-                          ? "bg-yellow-100 text-yellow-700"
+                          ? "bg-yellow-100 text-yellow-800"
                           : house.status === "closed"
                             ? "bg-gray-200 text-gray-700"
-                            : "bg-green-100 text-green-600"
+                            : "bg-green-100 text-green-700"
                     }`}
                   >
                     {house.status === "occupied"
@@ -297,7 +296,7 @@ const Overview = ({ setSelectedHouse, setFilteredHouses }) => {
                         ? "Partially Occupied"
                         : house.status === "closed"
                           ? "Closed"
-                          : "Vacant"}
+                          : "Ready to Occupy"}
                   </span>
 
                   {/* Tenant Name */}

@@ -36,6 +36,20 @@ const tenantSchema = new mongoose.Schema(
     rationFile: String,
     idFile: String,
     photoFile: String,
+
+    status: {
+      type: String,
+      enum: ["Active", "Inactive / Vacated"],
+      default: "Active",
+    },
+    occupiedDate: {
+      type: Date,
+      default: null,
+    },
+    vacatedDate: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true },
 );

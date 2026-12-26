@@ -13,15 +13,15 @@ const StatsCards = ({ filteredHouses = [] }) => {
 
   const stats = [
     {
-      label: "Portion",
+      label: "Total Units",
       value: totalHouses,
     },
     {
-      label: "Filled",
+      label: "Occupied",
       value: occupied,
     },
     {
-      label: "Vacant",
+      label: "Ready to Occupy",
       value: vacant,
     },
   ];

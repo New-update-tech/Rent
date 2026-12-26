@@ -1,8 +1,13 @@
 import mongoose from "mongoose";
 import SendOff from "../models/SendOff.js";
 import Tenant from "../models/Tenant.js";
+import Allocation from "../models/Allocation.js";
+import House from "../models/House.js";
+import Refund from "../models/refundModel.js";
+import { createNotification } from "../services/notificationService.js";
 
 const editableFields = [
+  "allocationId",
   "tenantName",
   "houseNumber",
   "houseLocation",
@@ -20,6 +25,9 @@ const editableFields = [
   "tenantPayable",
   "tenantCollectible",
   "status",
+  "refundSettled",
+  "settledAt",
+  "settledAmount",
 ];
 
 const normalizeDeductions = (deductions) => {
@@ -117,6 +125,26 @@ export const createSendOff = async (req, res) => {
         payload.drainage !== undefined ? Number(payload.drainage) : totalDeductions;
       payload.tenantPayable = totalDeductions + pendingDues;
       payload.tenantCollectible = finalRefund;
+    }
+
+    // Verify allocation ownership when an allocation is linked.
+    if (payload.allocationId) {
+      if (!mongoose.isValidObjectId(payload.allocationId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid allocation ID",
+        });
+      }
+      const allocationDoc = await Allocation.findOne({
+        _id: payload.allocationId,
+        userId,
+      });
+      if (!allocationDoc) {
+        return res.status(403).json({
+          success: false,
+          message: "You cannot create a record for this allocation",
+        });
+      }
     }
 
     // Verify tenant ownership when a tenant is linked.
@@ -440,6 +468,174 @@ export const deleteSendOff = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+// SETTLE REFUND & SYNC GLOBAL STATUS (SendOff + Refund + Allocation + Tenant + House)
+export const settleSendOffRefund = async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid send-off record ID",
+      });
+    }
+
+    const ownershipFilter = await getOwnedRecordFilter(userId);
+    const sendoff = await SendOff.findOne({
+      $and: [{ _id: id }, ownershipFilter],
+    });
+
+    if (!sendoff) {
+      return res.status(404).json({
+        success: false,
+        message: "Send-off record not found or access denied",
+      });
+    }
+
+    const now = new Date();
+    const effectiveVacateDate = sendoff.handoverDate
+      ? new Date(sendoff.handoverDate)
+      : now;
+    const settledAmount = Number(
+      sendoff.finalRefund ?? sendoff.tenantCollectible ?? 0,
+    );
+
+    // 1. Mark Send-Off record settled
+    sendoff.status = "Settled";
+    sendoff.refundSettled = true;
+    sendoff.settledAt = now;
+    sendoff.settledAmount = settledAmount;
+    await sendoff.save();
+
+    // 2. Sync any matching Refund records
+    await Refund.updateMany(
+      { sendoffId: sendoff._id, userId },
+      { $set: { status: "Settled" } },
+    );
+
+    // 3. Find and mark the matching Allocation as Vacated (Inactive / Vacated)
+    let allocation = null;
+    if (sendoff.allocationId && mongoose.isValidObjectId(sendoff.allocationId)) {
+      allocation = await Allocation.findOne({
+        _id: sendoff.allocationId,
+        userId,
+      });
+    }
+    if (!allocation && sendoff.tenantId) {
+      allocation = await Allocation.findOne({
+        tenantId: sendoff.tenantId,
+        userId,
+        status: "Active",
+        isDeleted: { $ne: true },
+      }).sort({ createdAt: -1 });
+    }
+    if (!allocation && sendoff.houseNumber) {
+      const matchedHouses = await House.find({
+        userId,
+        houseNumber: sendoff.houseNumber,
+      }).distinct("_id");
+      if (matchedHouses.length > 0) {
+        allocation = await Allocation.findOne({
+          userId,
+          houseId: { $in: matchedHouses },
+          status: "Active",
+          isDeleted: { $ne: true },
+          ...(sendoff.tenantName
+            ? {
+                tenantName: new RegExp(
+                  `^${String(sendoff.tenantName).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+                  "i",
+                ),
+              }
+            : {}),
+        }).sort({ createdAt: -1 });
+      }
+    }
+
+    const houseIdToReopen = allocation?.houseId || null;
+
+    if (allocation) {
+      allocation.status = "Vacated";
+      allocation.vacateDate = effectiveVacateDate;
+      await allocation.save();
+    }
+
+    // 4. Mark Tenant as Inactive / Vacated with occupied/vacated dates
+    const targetTenantId = sendoff.tenantId || allocation?.tenantId || null;
+    let updatedTenant = null;
+    if (targetTenantId && mongoose.isValidObjectId(targetTenantId)) {
+      const tenantUpdates = {
+        status: "Inactive / Vacated",
+        vacatedDate: effectiveVacateDate,
+      };
+      if (allocation?.keyHandoverDate) {
+        tenantUpdates.occupiedDate = allocation.keyHandoverDate;
+      }
+      updatedTenant = await Tenant.findOneAndUpdate(
+        { _id: targetTenantId, userId },
+        { $set: tenantUpdates },
+        { new: true },
+      );
+    }
+
+    // 5. Ensure House is open & ready to occupy immediately
+    let updatedHouse = null;
+    if (houseIdToReopen && mongoose.isValidObjectId(houseIdToReopen)) {
+      updatedHouse = await House.findOneAndUpdate(
+        { _id: houseIdToReopen, userId },
+        { $set: { allocationClosed: false } },
+        { new: true },
+      );
+    } else if (sendoff.houseNumber) {
+      updatedHouse = await House.findOneAndUpdate(
+        { userId, houseNumber: sendoff.houseNumber },
+        { $set: { allocationClosed: false } },
+        { new: true },
+      );
+    }
+
+    try {
+      await createNotification({
+        userId,
+        title: "Send-Off Refund Settled",
+        message: `${sendoff.tenantName || "Tenant"} vacated House ${sendoff.houseNumber || "-"}. Refund settled (₹${settledAmount}). House is now Ready to Occupy.`,
+        type: "success",
+        priority: "Medium",
+        tenantId: targetTenantId || undefined,
+        houseId: updatedHouse?._id || undefined,
+      });
+    } catch (notificationError) {
+      console.error("Settle notification failed:", notificationError.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Refund settled. Tenant marked Inactive / Vacated, allocation closed, and house is now Ready to Occupy.",
+      data: {
+        sendoff,
+        allocation,
+        tenant: updatedTenant,
+        house: updatedHouse,
+      },
+    });
+  } catch (error) {
+    console.error("Settle SendOff Refund Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to settle send-off refund",
     });
   }
 };

@@ -121,6 +121,14 @@ const isInCurrentMonth = (dateValue) => {
 };
 
 const getPaymentCardTheme = (paymentState) => {
+  if (paymentState === "vacated") {
+    return {
+      key: "vacated",
+      label: "Inactive / Vacated",
+      cardClass: "bg-gray-50 border-gray-300",
+      badgeClass: "bg-gray-500 text-white",
+    };
+  }
   if (paymentState === "paid") {
     return {
       key: "paid",
@@ -375,6 +383,14 @@ const Dashboard360 = () => {
             .toLowerCase() === normName
         );
       });
+
+      const isVacated =
+        tenant?.status === "Inactive / Vacated" ||
+        allocation?.status === "Vacated";
+
+      if (isVacated) {
+        return getPaymentCardTheme("vacated");
+      }
 
       return resolveMonthlyPaymentState({
         hasAllocation: allocation?.status === "Active",
@@ -649,7 +665,7 @@ const Dashboard360 = () => {
     <div className="flex min-h-screen bg-[#F3F2F9]">
       <Sidebar />
 
-      <div className="ml-0 md:ml-64 flex min-w-0 flex-1 flex-col">
+      <div className="ml-0 md:ml-64 flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <Header title="Dashboard 360" showBack />
 
         <main className="space-y-5 p-4 md:p-6">
@@ -755,7 +771,7 @@ const Dashboard360 = () => {
             </div>
 
             <div className="rounded-xl bg-[#4D9EFF] p-5 text-center text-white shadow-sm">
-              <p className="text-sm">Vacant properties found</p>
+              <p className="text-sm">Ready to Occupy</p>
               <p className="mt-1 text-3xl font-bold">{vacantHouses.length}</p>
             </div>
 
@@ -930,50 +946,55 @@ const Dashboard360 = () => {
               </section>
 
               <section>
-                <h2 className="mb-3 text-lg font-bold text-gray-800">
-                  Vacant Properties
-                </h2>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-gray-800">
+                    Ready to Occupy Properties
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-green-400 bg-green-50 px-3 py-0.5 text-xs font-semibold text-green-700">
+                    <span className="h-2 w-2 rounded-full bg-green-600" />
+                    {vacantHouses.length} ready
+                  </span>
+                </div>
 
                 {vacantHouses.length === 0 ? (
                   <div className="rounded-xl bg-white p-6 text-sm text-gray-500">
-                    No vacant properties were identified in the returned house
-                    records.
+                    All properties are currently occupied.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {vacantHouses.map((house, index) => (
                       <article
                         key={getId(house._id ?? house.id) || index}
-                        className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
+                        className="rounded-xl border-2 border-green-300 bg-green-50 p-4 shadow-sm"
                       >
                         <div className="flex items-center gap-3">
                           <div
-                            className="flex h-12 w-12 items-center
-                            justify-center rounded-xl bg-gray-100 text-2xl"
+                            className="flex h-12 w-12 shrink-0 items-center
+                            justify-center rounded-xl bg-white text-2xl border border-green-200"
                           >
                             🏠
                           </div>
-                          <div>
-                            <h3 className="font-bold text-gray-800">
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-gray-800 truncate">
                               {getPropertyName(house)}
                             </h3>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-gray-600 truncate">
                               {getLocation(house)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between gap-2">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-3 py-1 text-xs font-semibold ${
                               house.status === "partially-occupied"
                                 ? "bg-yellow-100 text-yellow-800"
-                                : "bg-red-50 text-red-700"
+                                : "bg-green-600 text-white"
                             }`}
                           >
                             {house.allowsMultipleTenants && house.capacity != null
-                              ? `${house.occupiedSlots ?? house.activeTenantCount ?? 0}/${house.capacity} occupied · ${house.vacantSlots ?? 0} vacant`
-                              : "Vacant"}
+                              ? `${house.occupiedSlots ?? house.activeTenantCount ?? 0}/${house.capacity} Occupied · ${house.vacantSlots ?? 0} Ready to Occupy`
+                              : "Ready to Occupy"}
                           </span>
                           <span className="font-semibold text-gray-800">
                             {house.rentAmount != null
@@ -981,6 +1002,14 @@ const Dashboard360 = () => {
                               : "Rent not available"}
                           </span>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate("/welcomekey-handover")}
+                          className="mt-3 w-full rounded-lg bg-green-600 hover:bg-green-700 text-white py-2 text-xs font-semibold transition"
+                        >
+                          Allocate New Tenant
+                        </button>
                       </article>
                     ))}
                   </div>

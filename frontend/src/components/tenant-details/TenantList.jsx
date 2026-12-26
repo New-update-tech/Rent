@@ -316,25 +316,32 @@ const TenantList = ({ refreshRef }) => {
                 ))}
 
                 <td className="border px-4 py-3">
-                  <div className="flex justify-center gap-3">
-                    <button
-                      type="button"
-                      title="Edit tenant"
-                      onClick={() => openEditor(tenant)}
-                      className="text-blue-600"
-                    >
-                      <Pencil size={16} />
-                    </button>
+                  {tenant.status === "Inactive / Vacated" ||
+                  tenant.allocationStatus === "Vacated" ? (
+                    <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 whitespace-nowrap">
+                      Inactive / Vacated
+                    </span>
+                  ) : (
+                    <div className="flex justify-center gap-3">
+                      <button
+                        type="button"
+                        title="Edit tenant"
+                        onClick={() => openEditor(tenant)}
+                        className="text-blue-600"
+                      >
+                        <Pencil size={16} />
+                      </button>
 
-                    <button
-                      type="button"
-                      title="Delete tenant"
-                      onClick={() => handleDelete(tenant._id)}
-                      className="text-red-600"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        title="Delete tenant"
+                        onClick={() => handleDelete(tenant._id)}
+                        className="text-red-600"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}

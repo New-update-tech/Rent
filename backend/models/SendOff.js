@@ -11,6 +11,12 @@ const sendOffSchema = new mongoose.Schema(
       ref: "Tenant",
     },
 
+    allocationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Allocation",
+      default: null,
+    },
+
     tenantName: String,
 
     houseNumber: String,
@@ -68,6 +74,21 @@ const sendOffSchema = new mongoose.Schema(
     status: {
       type: String,
       default: "Completed",
+    },
+
+    refundSettled: {
+      type: Boolean,
+      default: false,
+    },
+
+    settledAt: {
+      type: Date,
+      default: null,
+    },
+
+    settledAmount: {
+      type: Number,
+      default: 0,
     },
   },
   { timestamps: true },

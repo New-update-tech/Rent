@@ -2,10 +2,12 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Button from "../common/Button";
 import DropDown from "../common/DropDown";
+import { useNavigate } from "react-router-dom";
 import useApi from "../../hook/useApi";
 
 const HouseList = ({ setSelectedHouse }) => {
   const api = useApi();
+  const navigate = useNavigate();
   const [houses, setHouses] = useState([]);
   const [localSelectedHouse, setLocalSelectedHouse] = useState(null);
 
@@ -83,9 +85,9 @@ const HouseList = ({ setSelectedHouse }) => {
 
   return (
     <>
-      <div className="mx-auto p-6 bg-white rounded-md w-full shadow-sm mt-4">
+      <div className="mx-auto p-4 sm:p-6 bg-white rounded-md w-full shadow-sm mt-4">
         {/* Filters */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
           <DropDown
             label="State"
             options={stateOptions}
@@ -137,9 +139,9 @@ const HouseList = ({ setSelectedHouse }) => {
         </div>
 
         {/* Layout */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* House Cards */}
-          <div className="col-span-2 grid grid-cols-3 gap-4 items-start">
+          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4 items-start">
             {filteredHouses.length > 0 ? (
               filteredHouses.map((house) => (
                 <div
@@ -163,15 +165,25 @@ const HouseList = ({ setSelectedHouse }) => {
                   {/* Floor */}
                   <p className="text-sm text-gray-500">{house.floor}</p>
 
-                  {/* ✅ STATUS BADGE */}
+                  {/* STATUS BADGE */}
                   <span
-                    className={`inline-block mt-2 px-2 py-1 text-xs rounded-full ${
+                    className={`inline-block mt-2 px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                       house.status === "occupied"
-                        ? "bg-red-100 text-red-600"
-                        : "bg-green-100 text-green-600"
+                        ? "bg-red-100 text-red-700"
+                        : house.status === "partially-occupied"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : house.status === "closed"
+                            ? "bg-gray-200 text-gray-700"
+                            : "bg-green-100 text-green-700"
                     }`}
                   >
-                    {house.status === "occupied" ? "Occupied" : "Vacant"}
+                    {house.status === "occupied"
+                      ? "Occupied"
+                      : house.status === "partially-occupied"
+                        ? "Partially Occupied"
+                        : house.status === "closed"
+                          ? "Closed"
+                          : "Ready to Occupy"}
                   </span>
                   {house.status === "occupied" && house.tenantName && (
                     <p className="text-xs text-red-500 mt-1">
@@ -229,7 +241,10 @@ const HouseList = ({ setSelectedHouse }) => {
                 </div>
 
                 <div className="mt-6">
-                  <Button text={"+ Allocate"} />
+                  <Button
+                    text={"+ Allocate"}
+                    onClick={() => navigate("/welcomekey-handover")}
+                  />
                 </div>
               </>
             ) : (
