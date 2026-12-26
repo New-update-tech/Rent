@@ -228,7 +228,116 @@ const TenantList = ({ refreshRef }) => {
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto">
+      {/* Mobile Cards (390px friendly) */}
+      <div className="space-y-3 md:hidden">
+        {filteredTenants.length > 0 ? (
+          filteredTenants.map((tenant) => {
+            const isVacated =
+              tenant.status === "Inactive / Vacated" ||
+              tenant.allocationStatus === "Vacated";
+            return (
+              <div
+                key={tenant._id}
+                className={`rounded-xl border p-4 space-y-2.5 ${
+                  isVacated
+                    ? "border-gray-300 bg-gray-50"
+                    : "border-gray-200 bg-white"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {tenant.photoFile ? (
+                      <img
+                        src={
+                          tenant.photoFile.startsWith("http")
+                            ? tenant.photoFile
+                            : `/uploads/${tenant.photoFile}`
+                        }
+                        alt={tenant.tenantName || "Tenant"}
+                        className="h-11 w-11 rounded-full object-cover border shrink-0"
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = "/default-avatar.png";
+                        }}
+                      />
+                    ) : (
+                      <div className="h-11 w-11 rounded-full bg-gray-200 shrink-0 flex items-center justify-center text-[10px] text-gray-500">
+                        N/A
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 truncate">
+                        {tenant.tenantName || "-"}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {tenant.phone || "-"} · House {tenant.houseNumber || "-"}
+                      </p>
+                    </div>
+                  </div>
+                  {isVacated && (
+                    <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                      Inactive / Vacated
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs text-gray-700">
+                  <p className="truncate">
+                    City: <strong>{tenant.city || "-"}</strong>
+                  </p>
+                  <p className="truncate">
+                    Rent: <strong>₹{tenant.rentAmount ?? tenant.monthlyRent ?? 0}</strong>
+                  </p>
+                  <p className="truncate">
+                    Advance: <strong>₹{tenant.advanceAmount ?? 0}</strong>
+                  </p>
+                  <p className="truncate">
+                    Joined: <strong>{tenant.joinDate || "-"}</strong>
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1 border-t">
+                  <button
+                    type="button"
+                    disabled={isVacated}
+                    title={
+                      isVacated
+                        ? "Editing disabled (Inactive / Vacated)"
+                        : "Edit tenant"
+                    }
+                    onClick={() => !isVacated && openEditor(tenant)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isVacated}
+                    title={
+                      isVacated
+                        ? "Delete disabled (Inactive / Vacated)"
+                        : "Delete tenant"
+                    }
+                    onClick={() => !isVacated && handleDelete(tenant._id)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <p className="py-8 text-center text-sm text-gray-400">
+            No tenants found
+          </p>
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block w-full overflow-x-auto">
         <table className="min-w-350 border border-gray-300 text-center text-sm">
           <thead className="sticky top-0 z-10 bg-gray-100 text-gray-600">
             <tr>

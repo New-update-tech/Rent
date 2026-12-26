@@ -750,6 +750,7 @@ Status: ${item.status}`,
               selected={handoverDate}
               onChange={(date) => setHandoverDate(date)}
               dateFormat="dd/MM/yyyy"
+              wrapperClassName="w-full block"
               className="w-full border rounded-lg p-3 mt-1"
             />
           </div>

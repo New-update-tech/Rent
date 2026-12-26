@@ -31,7 +31,8 @@ const ReceiptContent = forwardRef(
       : "-";
 
     return (
-      <div ref={ref} className="p-4 sm:p-6 overflow-y-auto flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={ref} className="bg-white p-4 sm:p-6">
         <div className="text-center border-b pb-4">
           <img
             src="/logo.png"
@@ -208,6 +209,7 @@ const ReceiptContent = forwardRef(
             Thank you for your payment. Please keep this receipt for future
             reference.
           </p>
+        </div>
         </div>
       </div>
     );
