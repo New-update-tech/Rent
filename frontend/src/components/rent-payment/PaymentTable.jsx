@@ -336,6 +336,7 @@ const PaymentTable = ({
       <PaymentDialog
         open={openDialog}
         payment={selectedPayment}
+        defaultBusinessType="Residential"
         onClose={() => setOpenDialog(false)}
         onSuccess={(paymentData) => {
           fetchPayments();

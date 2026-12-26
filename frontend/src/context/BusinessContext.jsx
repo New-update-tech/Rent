@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useState } from "react";
 const BusinessContext = createContext();
 
 export const BusinessProvider = ({ children }) => {
-  const [businessType, setBusinessType] = useState("");
+  const [businessType, setBusinessType] = useState(
+    () => localStorage.getItem("businessType") || "Residential",
+  );
 
   useEffect(() => {
     const saved = localStorage.getItem("businessType");
