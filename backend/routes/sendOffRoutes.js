@@ -17,6 +17,7 @@ router.get("/all", getAllSendOffs);
 router.put("/update/:id", updateSendOff);
 
 router.patch("/settle/:id", settleSendOffRefund);
+router.put("/settle/:id", settleSendOffRefund);
 
 router.delete("/delete/:id", deleteSendOff);
 

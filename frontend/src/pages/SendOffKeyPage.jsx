@@ -366,12 +366,26 @@ Status: ${item.status}`,
       const createRes = await api.post("/api/sendoff/create", payload);
       const createdId = createRes.data?.data?._id;
 
-      // Exact-zero refunds still need global status sync (Tenant, Allocation, House).
+      // Exact-zero refunds still need global status sync (Tenant, Allocation, Property).
       if (finalRefund === 0 && createdId) {
-        await api.patch(`/api/sendoff/settle/${createdId}`);
-        toast.success(
-          "Zero-balance tenant exit settled and statuses synced across all pages",
-        );
+        try {
+          await api.patch(`/api/sendoff/settle/${createdId}`);
+          toast.success(
+            "Zero-balance tenant exit settled and statuses synced across all pages",
+          );
+        } catch (settleErr) {
+          console.error(
+            "Auto-settle failed:",
+            settleErr?.response?.status,
+            settleErr?.response?.data || settleErr,
+          );
+          const settleMsg =
+            settleErr?.response?.data?.message ||
+            (settleErr?.response?.status
+              ? `Saved, but auto-settle failed (HTTP ${settleErr.response.status}).`
+              : settleErr?.message || "Saved, but auto-settle failed.");
+          toast.error(settleMsg);
+        }
       } else {
         toast.success("Tenant exit settlement saved");
       }

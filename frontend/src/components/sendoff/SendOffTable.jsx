@@ -190,10 +190,21 @@ Status: ${statusInfo.label}`;
         fetchSendOffs?.();
       }
     } catch (error) {
-      console.error("Settle refund failed:", error);
-      toast.error(
-        error.response?.data?.message || "Failed to settle refund.",
-      );
+      console.error("Settle refund failed:", error?.response?.status, error?.response?.data || error);
+      const apiMessage =
+        typeof error?.response?.data?.message === "string"
+          ? error.response.data.message
+          : typeof error?.response?.data === "string" &&
+              error.response.data.length < 180
+            ? error.response.data
+            : "";
+      const status = error?.response?.status;
+      const fallbackMsg = status
+        ? status === 404
+          ? "Settle endpoint not found (HTTP 404). Make sure the latest backend is deployed."
+          : `Failed to settle refund (HTTP ${status}).`
+        : error?.message || "Failed to settle refund.";
+      toast.error(apiMessage || fallbackMsg);
     } finally {
       setSettlingId(null);
     }
